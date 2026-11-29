@@ -441,6 +441,28 @@ button.rad-matrix__blocks:hover {
  * as one of two answers — they pick it because it is there, not because it is true.
  */
 
+/* A single-column screen taller than the frame: the body scrolls, the footbar stays. */
+.rad-gate-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* The server question, sized below the kit display so both answers fit beside it. */
+.rad-display--gate {
+    font-size: 2rem;
+}
+
+/* Left-aligned content (steps, choices) under a centred gate head. */
+.rad-gate-head__block {
+    width: 100%;
+    max-width: 560px;
+    margin-top: 14px;
+    text-align: left;
+}
+
 .rad-gate-head {
     flex: 0 0 auto;
     display: flex;
@@ -743,6 +765,15 @@ button.rad-matrix__blocks:hover {
 
     .rad-choice__note {
         max-width: none;
+    }
+
+    /* A note that repeats what the screen already says, dropped to keep the answers above the fold. */
+    .rad-choice__note--desktop-only {
+        display: none;
+    }
+
+    .rad-display--gate {
+        font-size: 1.4444rem;
     }
 
     .rad-choice__action {

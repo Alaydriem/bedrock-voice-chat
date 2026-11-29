@@ -1,65 +1,57 @@
 <script lang="ts">
     import { I18n } from "#lib/i18n/index.js";
-    import Ring from "$radial/components/Ring.svelte";
     import RadScreen from "../shell/RadScreen.svelte";
 
     interface Props {
+        ondeal: () => void;
+        onnodecraftguide: () => void;
         onguide: () => void;
         oncopyinvite: () => void;
-        onwatch: () => void;
-        onwiki: () => void;
-        ondiscord: () => void;
+        onback: () => void;
         onsignin: () => void;
     }
-    let { onguide, oncopyinvite, onwatch, onwiki, ondiscord, onsignin }: Props = $props();
+    let { ondeal, onnodecraftguide, onguide, oncopyinvite, onback, onsignin }: Props = $props();
 </script>
 
 <RadScreen label={I18n.t("No server yet")}>
-    <div class="rad-split">
-        <div class="rad-visual-pane">
-            <div class="rad-visual">
-                <Ring mode="empty" class="rad-ring--fill" />
-                <span class="rad-caption">
-                    <span class="rad-label">{I18n.t("Nothing in range")}</span>
-                    <span class="rad-caption__value">{I18n.t("ONE INSTALL AWAY")}</span>
-                </span>
-            </div>
-        </div>
-        <div class="rad-content-pane rad-content-pane--top">
-            <span class="rad-label rad-rise" style="--d: 50">{I18n.t("No server yet")}</span>
-            <h2 class="rad-display rad-rise" style="--d: 120; margin-top: 12px; font-size: 2rem">
-                {I18n.t("Set it up once.")}<br /><b>{I18n.t("Then everyone just signs in.")}</b>
+    <div class="rad-gate-scroll">
+        <div class="rad-gate-head">
+            <span class="rad-label rad-rise" style="--d: 30"
+                >{I18n.t("Bedrock or Java server hosting with BVC")}</span
+            >
+            <h2 class="rad-gate-head__question rad-rise" style="--d: 90">
+                {I18n.t("Create a")} <b>{I18n.t("Nodecraft Server")}</b>
             </h2>
-            <p class="rad-body rad-rise" style="--d: 200">
+            <p class="rad-gate-head__note rad-rise" style="--d: 150">
                 {I18n.t(
-                    "Voice chat needs two things: a mod on your world, and a BVC server running somewhere you control. Nothing at all on your players' machines.",
+                    "Need a Minecraft Server? Don't know where to start? Run BVC on Nodecraft, and get 30% off your first month of hosting.",
                 )}
             </p>
 
-            <span class="rad-label rad-rise" style="--d: 240; display: block; margin-top: 26px">
-                {I18n.t("What's involved")}
-            </span>
-            <div class="rad-steps rad-rise" style="--d: 270">
+            <button class="rad-btn rad-btn--primary rad-btn--lg rad-rise" style="--d: 210" onclick={ondeal}>
+                {I18n.t("Get a Minecraft Server with BVC")} &#8599;
+            </button>
+
+            <div class="rad-steps rad-gate-head__block rad-rise" style="--d: 270">
                 <div class="rad-step">
                     <span class="rad-step__n">1</span>
                     <span
-                        ><span class="rad-step__title">{I18n.t("Run the BVC server")}</span>
+                        ><span class="rad-step__title">{I18n.t("Order a Pro server with the deal")}</span>
                         <span class="rad-step__note"
-                            >{I18n.t(
-                                "On a machine you control — your PC, a VPS, or a home box",
-                            )}</span
+                            >{I18n.t("BVC needs the Pro plan and its Dedicated IP")}</span
                         ></span
                     >
                 </div>
                 <div class="rad-step">
                     <span class="rad-step__n">2</span>
                     <span
-                        ><span class="rad-step__title">{I18n.t("Add the mod to your world")}</span>
+                        ><span class="rad-step__title">{I18n.t("Follow the Nodecraft guide")}</span>
                         <span class="rad-step__note"
-                            >{I18n.t(
-                                "Wherever your world is hosted, including Aternos and Realms",
-                            )}</span
-                        ></span
+                            >{I18n.t("Install BVC and add its config file")}</span
+                        >
+                        <button class="rad-pill-link" onclick={onnodecraftguide}>
+                            {I18n.t("Nodecraft guide")} <span class="rad-pill-link__ext">&#8599;</span>
+                        </button></span
                     >
                 </div>
                 <div class="rad-step">
@@ -72,17 +64,12 @@
                 </div>
             </div>
 
-            <span class="rad-label rad-rise" style="--d: 320; display: block; margin-top: 28px">
-                {I18n.t("Which one are you?")}
-            </span>
-            <div class="rad-choices rad-rise" style="--d: 350">
+            <div class="rad-choices rad-gate-head__block rad-rise" style="--d: 330">
                 <button class="rad-choice" onclick={onguide}>
                     <span>
-                        <span class="rad-choice__title">{I18n.t("I run the server")}</span>
+                        <span class="rad-choice__title">{I18n.t("Your own server")}</span>
                         <span class="rad-choice__note">
-                            {I18n.t(
-                                "Do both installs yourself. The guide covers the server and the mod, start to finish, in about fifteen minutes.",
-                            )}
+                            {I18n.t("Run your own BVC instance alongside your server")}
                         </span>
                     </span>
                     <span class="rad-choice__action">{I18n.t("Install guide →")}</span>
@@ -98,36 +85,13 @@
                     </span>
                     <span class="rad-choice__action">{I18n.t("Copy message →")}</span>
                 </button>
-                <button class="rad-choice" onclick={onwatch}>
-                    <span>
-                        <span class="rad-choice__title">{I18n.t("I'm just looking")}</span>
-                        <span class="rad-choice__note">
-                            {I18n.t(
-                                "Watch the setup walkthrough and see it running before you commit to anything.",
-                            )}
-                        </span>
-                    </span>
-                    <span class="rad-choice__action">{I18n.t("Watch it →")}</span>
-                </button>
-            </div>
-
-            <div class="rad-swatchrow" style="margin-top: 22px">
-                <button class="rad-pill-link" onclick={onwiki}>
-                    {I18n.t("Wiki")} <span class="rad-pill-link__ext">&#8599;</span>
-                </button>
-                <button class="rad-pill-link" onclick={ondiscord}>
-                    Discord <span class="rad-pill-link__ext">&#8599;</span>
-                </button>
-                <button class="rad-pill-link" onclick={onwatch}>
-                    bedrockvoicechat.com <span class="rad-pill-link__ext">&#8599;</span>
-                </button>
             </div>
         </div>
     </div>
 
     {#snippet footbar()}
-        <span class="rad-label">{I18n.t("Come back any time from the sign-in screen")}</span>
-        <button class="rad-btn rad-btn--lg" onclick={onsignin}
+        <button class="rad-btn rad-btn--quiet" onclick={onback}>{I18n.t("Back")}</button>
+        <button class="rad-btn rad-btn--quiet" onclick={onsignin}
             >{I18n.t("I have an address — sign in")}</button
         >
     {/snippet}

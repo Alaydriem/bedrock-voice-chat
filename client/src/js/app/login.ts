@@ -186,9 +186,6 @@ export default class Login extends BVCApp {
         this.appVersionStore.set(await getVersion());
 
         const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get("logout") === "true") {
-            await this.escapeHatchLogout();
-        }
 
         await invoke("reset_asm").catch(() => {});
 
@@ -219,6 +216,20 @@ export default class Login extends BVCApp {
                 ),
             ),
         ]);
+    }
+
+    /**
+     * Runs the preloader escape hatch when the launch is `/login?logout=true`, and does
+     * nothing otherwise.
+     *
+     * The login page calls this before it reads the server list: the logout removes the
+     * current server, and the first screen depends on whether any server is left.
+     */
+    async runEscapeHatch(): Promise<void> {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get("logout") === "true") {
+            await this.escapeHatchLogout();
+        }
     }
 
     /**

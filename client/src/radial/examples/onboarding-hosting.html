@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Radial · onboarding, hosted path</title>
+        <link rel="stylesheet" href="./standalone.css" />
+        <!-- Proposal-only override. In the product this rule moves into the phone block of
+             components/onboarding.css: the 200px ring row pushes "No" below the fold. -->
+        <style>
+            @container rad (max-width: 560px) {
+                .rad-gate__option {
+                    grid-template-rows: auto;
+                    padding: 20px 20px 22px;
+                }
+                .rad-gate__option .rad-ring {
+                    display: none;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="g-wrap">
+            <header class="g-head">
+                <p class="g-kick">Radial · onboarding · proposal</p>
+                <h1 class="g-title">Sign in, or get a server</h1>
+                <p class="g-lede">
+                    Over 30 days, 3,545 people saw the introduction. 1,916 of them answered "no
+                    server", and 28 of those ever signed in. The server question is now the first
+                    screen, and "No" goes to the Nodecraft deal.
+                </p>
+            </header>
+
+            <nav class="g-nav" data-g-nav></nav>
+
+            <section class="g-sec" id="flow">
+                <p class="g-sec__kick">The flow</p>
+                <h2 class="g-sec__title">Server check, sign in, no server yet</h2>
+                <p class="g-sec__note">
+                    The server check is the first screen on every launch until a server is saved.
+                    On phones the ring rows are removed, so both answers show without scrolling.
+                    The four-step introduction moves behind "What is BVC?". Sign in is the existing
+                    screen, unchanged. Copy is from the reference page and from bedrockvoicechat.com
+                    (<code>src/copy/en.ts</code>).
+                </p>
+
+                <div class="g-bar">
+                    <span class="g-ctls">
+                        <label>Screen</label>
+                        <button data-screen="gate" aria-pressed="true">Server check</button>
+                        <button data-screen="login">Sign in</button>
+                        <button data-screen="hosted">No server yet</button>
+                    </span>
+                    <span class="g-seg" data-g-device="ob-frame">
+                        <button data-g-size="desktop" aria-pressed="true">Desktop</button>
+                        <button data-g-size="phone" aria-pressed="false">Phone</button>
+                    </span>
+                </div>
+
+                <div class="g-frame-stage">
+                    <div class="rad-frame rad-frame--desktop" id="ob-frame">
+                        <div class="rad-grain"></div>
+
+                        <!-- ============ SERVER CHECK ============
+                 First screen on every launch until a server is saved. -->
+                        <section class="rad-screen is-on" data-rad-screen="gate">
+                            <div class="rad-topbar">
+                                <span class="rad-brand">
+                                    <canvas data-rad-mark></canvas>
+                                    <span class="rad-wordmark">Bedrock Voice Chat</span>
+                                </span>
+                                <span class="rad-label">Server check</span>
+                            </div>
+
+                            <div class="rad-gate-head rad-rise" style="--d: 30">
+                                <span class="rad-label">Before you sign in</span>
+                                <h2 class="rad-gate-head__question">
+                                    Is a BVC server already set up for <b>your world?</b>
+                                </h2>
+                                <p class="rad-gate-head__note">
+                                    Your world needs a BVC server running somewhere before anyone
+                                    can talk. If that is already done, all you need is its address.
+                                </p>
+                            </div>
+
+                            <div class="rad-gate">
+                                <button
+                                    class="rad-gate__option rad-rise"
+                                    style="--d: 70"
+                                    data-rad-goto="login"
+                                >
+                                    <span class="rad-ring"
+                                        ><canvas
+                                            data-rad-ring="live"
+                                            data-rad-id="gate-live"
+                                        ></canvas
+                                    ></span>
+                                    <span class="rad-gate__copy">
+                                        <span class="rad-label"
+                                            >Yes &middot; I have an address</span
+                                        >
+                                        <span class="rad-gate__title"
+                                            >Someone already set it up</span
+                                        >
+                                        <span class="rad-gate__note">
+                                            A BVC server is running for your world and you have its
+                                            address. Sign in with the Microsoft account you play
+                                            Minecraft with.
+                                        </span>
+                                        <span class="rad-gate__action">Sign in &rarr;</span>
+                                    </span>
+                                </button>
+                                <button
+                                    class="rad-gate__option rad-rise"
+                                    style="--d: 170"
+                                    data-rad-goto="hosted"
+                                >
+                                    <span class="rad-ring"
+                                        ><canvas data-rad-ring="empty"></canvas
+                                    ></span>
+                                    <span class="rad-gate__copy">
+                                        <span class="rad-label">No &middot; or I am not sure</span>
+                                        <span class="rad-gate__title"
+                                            >Nobody has set it up yet</span
+                                        >
+                                        <span class="rad-gate__note">
+                                            Need a Minecraft Server? Run BVC on Nodecraft, and get
+                                            30% off your first month of hosting.
+                                        </span>
+                                        <span class="rad-gate__action">Get a server &rarr;</span>
+                                    </span>
+                                </button>
+                            </div>
+                            <div class="rad-footbar">
+                                <button
+                                    class="rad-btn rad-btn--quiet"
+                                    data-toast="Opens the four-step introduction"
+                                >
+                                    What is BVC?
+                                </button>
+                                <span class="rad-label rad-num">v1.0.0-beta.7</span>
+                            </div>
+                        </section>
+
+                        <!-- ============ SIGN IN ============ -->
+                        <section class="rad-screen" data-rad-screen="login">
+                            <div class="rad-topbar">
+                                <span class="rad-brand">
+                                    <canvas data-rad-mark></canvas>
+                                    <span class="rad-wordmark">Bedrock Voice Chat</span>
+                                </span>
+                                <span class="rad-label">Connect</span>
+                            </div>
+                            <div class="rad-split">
+                                <div class="rad-visual-pane">
+                                    <div class="rad-visual">
+                                        <canvas data-rad-ring="lock" data-rad-id="lock"></canvas>
+                                        <span class="rad-caption">
+                                            <span class="rad-label">Acquiring</span>
+                                            <span class="rad-caption__value" data-lock-value
+                                                >RESOLVED &middot; 41 MS</span
+                                            >
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="rad-content-pane">
+                                    <span class="rad-label rad-rise" style="--d: 50">Connect</span>
+                                    <h2
+                                        class="rad-display rad-rise"
+                                        style="--d: 120; margin-top: 12px; font-size: 2.1111rem"
+                                    >
+                                        Which server are you&nbsp;joining?
+                                    </h2>
+                                    <div
+                                        class="rad-rise"
+                                        style="--d: 210; margin-top: 20px; max-width: 370px"
+                                    >
+                                        <span class="rad-label">Server address</span>
+                                        <div class="rad-field">
+                                            <span class="rad-field__prefix">ADDR</span>
+                                            <input
+                                                type="text"
+                                                value="bvc.example.com"
+                                                spellcheck="false"
+                                                autocapitalize="none"
+                                                autocorrect="off"
+                                                data-address
+                                                aria-label="Server address"
+                                            />
+                                        </div>
+                                        <div class="rad-resolve rad-resolve--ok" data-resolve>
+                                            &#9679; Resolved &middot; 41 ms
+                                        </div>
+                                        <button class="rad-ms-signin" data-connect>
+                                            <span class="rad-ms-mark"
+                                                ><i></i><i></i><i></i><i></i></span
+                                            >Sign in with Microsoft
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="rad-footbar">
+                                <span class="rad-label">Privacy notice</span>
+                                <span class="rad-label rad-num">v1.0.0-beta.7</span>
+                            </div>
+                        </section>
+
+                        <!-- ============ NO SERVER YET ============
+                 Replaces "Not yet". "Get the Deal" opens the wiki's Nodecraft page, which
+                 carries the creator code and the setup steps together. No ring. -->
+                        <section class="rad-screen" data-rad-screen="hosted">
+                            <div class="rad-topbar">
+                                <span class="rad-brand">
+                                    <canvas data-rad-mark></canvas>
+                                    <span class="rad-wordmark">Bedrock Voice Chat</span>
+                                </span>
+                                <span class="rad-label">No server yet</span>
+                            </div>
+
+                            <div class="rad-gate-head">
+                                <span class="rad-label rad-rise" style="--d: 30"
+                                    >Bedrock or Java server hosting with BVC</span
+                                >
+                                <h2 class="rad-gate-head__question rad-rise" style="--d: 90">
+                                    Create a <b>Nodecraft Server</b>
+                                </h2>
+                                <p class="rad-gate-head__note rad-rise" style="--d: 150">
+                                    Need a Minecraft Server? Don't know where to start? Run BVC on
+                                    Nodecraft, and get 30% off your first month of hosting.
+                                </p>
+
+                                <button
+                                    class="rad-btn rad-btn--primary rad-btn--lg rad-rise"
+                                    style="--d: 210; margin-top: 18px"
+                                    data-toast="Opens nodecraft.com/r/alaydriem"
+                                >
+                                    Get a Minecraft Server with BVC &#8599;
+                                </button>
+
+                                <div
+                                    class="rad-steps rad-rise"
+                                    style="--d: 270; width: 100%; max-width: 560px; text-align: left"
+                                >
+                                    <div class="rad-step">
+                                        <span class="rad-step__n">1</span>
+                                        <span
+                                            ><span class="rad-step__title"
+                                                >Order a Pro server with the deal</span
+                                            >
+                                            <span class="rad-step__note"
+                                                >BVC needs the Pro plan and its Dedicated IP</span
+                                            ></span
+                                        >
+                                    </div>
+                                    <div class="rad-step">
+                                        <span class="rad-step__n">2</span>
+                                        <span
+                                            ><span class="rad-step__title"
+                                                >Follow the Nodecraft guide</span
+                                            >
+                                            <span class="rad-step__note"
+                                                >Install BVC and add its config file</span
+                                            >
+                                            <button
+                                                class="rad-pill-link"
+                                                style="margin-top: 8px"
+                                                data-toast="Opens bedrockvoicechat.com/wiki/platforms/nodecraft"
+                                            >
+                                                Nodecraft guide
+                                                <span class="rad-pill-link__ext">&#8599;</span>
+                                            </button></span
+                                        >
+                                    </div>
+                                    <div class="rad-step">
+                                        <span class="rad-step__n">3</span>
+                                        <span
+                                            ><span class="rad-step__title"
+                                                >Share the address &mdash; everyone talks</span
+                                            ></span
+                                        >
+                                    </div>
+                                </div>
+
+                                <div
+                                    class="rad-choices rad-rise"
+                                    style="--d: 330; width: 100%; max-width: 560px; text-align: left"
+                                >
+                                    <button
+                                        class="rad-choice"
+                                        data-toast="Opens the wiki install guide"
+                                    >
+                                        <span>
+                                            <span class="rad-choice__title">Your own server</span>
+                                            <span class="rad-choice__note">
+                                                Run your own BVC instance alongside your server
+                                            </span>
+                                        </span>
+                                        <span class="rad-choice__action"
+                                            >Install guide &rarr;</span
+                                        >
+                                    </button>
+                                    <button
+                                        class="rad-choice"
+                                        data-toast="Copied: the guide link and the Nodecraft deal"
+                                    >
+                                        <span>
+                                            <span class="rad-choice__title"
+                                                >A friend runs the server</span
+                                            >
+                                            <span class="rad-choice__note">
+                                                They only have to do it once. Copy a short message
+                                                with the guide link and send it over.
+                                            </span>
+                                        </span>
+                                        <span class="rad-choice__action"
+                                            >Copy message &rarr;</span
+                                        >
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="rad-footbar">
+                                <button class="rad-btn rad-btn--quiet" data-rad-goto="gate">
+                                    Back
+                                </button>
+                                <button class="rad-btn rad-btn--quiet" data-rad-goto="login">
+                                    I have an address &mdash; sign in
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <script type="module" src="./onboarding.ts"></script>
+    </body>
+</html>

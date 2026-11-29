@@ -497,6 +497,11 @@
         border-bottom: 1px solid var(--color-rad-line);
     }
 
+    /* A screen whose answers must be above the fold drops its visual on a phone. */
+    .rad-split--no-visual-on-phone > .rad-visual-pane {
+        display: none;
+    }
+
     .rad-content-pane {
         padding: 26px 20px 30px;
         justify-content: flex-start;

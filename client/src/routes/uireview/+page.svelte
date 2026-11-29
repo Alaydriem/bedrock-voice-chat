@@ -246,7 +246,12 @@
 
         {@render pair("Gate", gateBody)}
         {#snippet gateBody()}
-            <GateScreen onhaveserver={noop} onnoserver={noop} />
+            <GateScreen
+                onhaveserver={noop}
+                onnoserver={noop}
+                onintro={noop}
+                appVersion="1.0.0-beta.8"
+            />
         {/snippet}
 
         {@render pair("Sign in · reachable", signInOkBody)}
@@ -290,11 +295,11 @@
         {@render pair("Nobody has set it up", noServerBody)}
         {#snippet noServerBody()}
             <NoServerScreen
+                ondeal={noop}
+                onnodecraftguide={noop}
                 onguide={noop}
                 oncopyinvite={noop}
-                onwatch={noop}
-                onwiki={noop}
-                ondiscord={noop}
+                onback={noop}
                 onsignin={noop}
             />
         {/snippet}

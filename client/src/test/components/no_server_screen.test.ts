@@ -5,35 +5,49 @@ import NoServerScreen from "../../components/login/NoServerScreen.svelte";
 
 function props(overrides: Record<string, unknown> = {}) {
     return {
+        ondeal: vi.fn(),
+        onnodecraftguide: vi.fn(),
         onguide: vi.fn(),
         oncopyinvite: vi.fn(),
-        onwatch: vi.fn(),
-        onwiki: vi.fn(),
-        ondiscord: vi.fn(),
+        onback: vi.fn(),
         onsignin: vi.fn(),
         ...overrides,
     };
 }
 
 describe("NoServerScreen", () => {
-    it("explains what is involved before asking for a decision", () => {
+    // Most people who arrive here want a server, not an install guide.
+    it("leads with the Nodecraft server", () => {
         render(NoServerScreen, { props: props() });
-        expect(screen.getByText(/run the bvc server/i)).toBeInTheDocument();
-        expect(screen.getByText(/add the mod to your world/i)).toBeInTheDocument();
+        expect(screen.getAllByRole("button")[0]).toHaveAccessibleName(
+            /get a minecraft server with bvc/i,
+        );
     });
 
-    // Three different people arrive here and only one of them wants a guide.
-    it("offers a route out for each kind of visitor", () => {
-        render(NoServerScreen, { props: props() });
-        expect(screen.getByText(/i run the server/i)).toBeInTheDocument();
-        expect(screen.getByText(/a friend runs the server/i)).toBeInTheDocument();
-        expect(screen.getByText(/i'm just looking/i)).toBeInTheDocument();
+    it("opens the referral link from the main button", async () => {
+        const ondeal = vi.fn();
+        render(NoServerScreen, { props: props({ ondeal }) });
+        await userEvent.click(screen.getByRole("button", { name: /get a minecraft server with bvc/i }));
+        expect(ondeal).toHaveBeenCalledOnce();
     });
 
-    it("opens the install guide for someone doing it themselves", async () => {
+    // A Lite server stops when nobody plays, and BVC stops with it.
+    it("says a Pro server is needed", () => {
+        render(NoServerScreen, { props: props() });
+        expect(screen.getByText(/order a pro server/i)).toBeInTheDocument();
+    });
+
+    it("links the Nodecraft guide", async () => {
+        const onnodecraftguide = vi.fn();
+        render(NoServerScreen, { props: props({ onnodecraftguide }) });
+        await userEvent.click(screen.getByRole("button", { name: /nodecraft guide/i }));
+        expect(onnodecraftguide).toHaveBeenCalledOnce();
+    });
+
+    it("keeps the install guide for someone hosting it themselves", async () => {
         const onguide = vi.fn();
         render(NoServerScreen, { props: props({ onguide }) });
-        await userEvent.click(screen.getByText(/i run the server/i));
+        await userEvent.click(screen.getByText(/your own server/i));
         expect(onguide).toHaveBeenCalledOnce();
     });
 
@@ -42,6 +56,13 @@ describe("NoServerScreen", () => {
         render(NoServerScreen, { props: props({ oncopyinvite }) });
         await userEvent.click(screen.getByText(/a friend runs the server/i));
         expect(oncopyinvite).toHaveBeenCalledOnce();
+    });
+
+    it("goes back to the server question", async () => {
+        const onback = vi.fn();
+        render(NoServerScreen, { props: props({ onback }) });
+        await userEvent.click(screen.getByRole("button", { name: /^back$/i }));
+        expect(onback).toHaveBeenCalledOnce();
     });
 
     // Someone who got here by mistake, or who found an address meanwhile, must not be
@@ -53,13 +74,8 @@ describe("NoServerScreen", () => {
         expect(onsignin).toHaveBeenCalledOnce();
     });
 
-    it("offers the wiki and Discord without making them the main route", async () => {
-        const onwiki = vi.fn();
-        const ondiscord = vi.fn();
-        render(NoServerScreen, { props: props({ onwiki, ondiscord }) });
-        await userEvent.click(screen.getByRole("button", { name: /^wiki/i }));
-        await userEvent.click(screen.getByRole("button", { name: /^discord/i }));
-        expect(onwiki).toHaveBeenCalledOnce();
-        expect(ondiscord).toHaveBeenCalledOnce();
+    it("shows no ring", () => {
+        const { container } = render(NoServerScreen, { props: props() });
+        expect(container.querySelector("canvas[data-rad-ring]")).toBeNull();
     });
 });
