@@ -3,7 +3,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use tauri_plugin_curia::curia::{Level, LogEvent, Sink};
 
-use crate::logging::{LogContext, LogThrottle, Telemetry, ThrottleDecision};
+use crate::analytics::{KnownIdentifiers, SessionContext};
+use crate::logging::{LogThrottle, Telemetry, ThrottleDecision};
 
 use super::{QueuedEvent, SentryWorker};
 
@@ -26,6 +27,11 @@ const EXCLUDED_TARGETS: &[&str] = &[
     "rakrs",
 ];
 
+// BVC code and the webview. Any other target is a third-party crate, which reaches Sentry only
+// at Warn or above: below that they log addresses and URLs as a matter of course.
+const FIRST_PARTY_CRATES: &[&str] = &["bvc_client_lib", "common"];
+const WEBVIEW_TARGET: &str = "webview";
+
 pub struct SentrySink {
     telemetry: Arc<Telemetry>,
     throttle: LogThrottle,
@@ -36,19 +42,25 @@ pub struct SentrySink {
 }
 
 impl SentrySink {
-    pub fn new(telemetry: Arc<Telemetry>, context: Arc<LogContext>, level: Level) -> Self {
-        Self::with_capacity(telemetry, context, level, QUEUE_CAPACITY, false)
+    pub fn new(
+        telemetry: Arc<Telemetry>,
+        context: Arc<SessionContext>,
+        known: Arc<KnownIdentifiers>,
+        level: Level,
+    ) -> Self {
+        Self::with_capacity(telemetry, context, known, level, QUEUE_CAPACITY, false)
     }
 
     pub fn with_capacity(
         telemetry: Arc<Telemetry>,
-        context: Arc<LogContext>,
+        context: Arc<SessionContext>,
+        known: Arc<KnownIdentifiers>,
         level: Level,
         capacity: usize,
         start_paused: bool,
     ) -> Self {
         let (tx, rx) = flume::bounded::<QueuedEvent>(capacity);
-        let worker = SentryWorker::spawn(rx, context, start_paused);
+        let worker = SentryWorker::spawn(rx, context, known, start_paused);
 
         Self {
             telemetry,
@@ -71,6 +83,17 @@ impl SentrySink {
 
     pub fn is_excluded(target: &str) -> bool {
         EXCLUDED_TARGETS.iter().any(|t| target.starts_with(t))
+    }
+
+    pub fn is_first_party(target: &str) -> bool {
+        let crate_name = target.split("::").next().unwrap_or(target);
+        if FIRST_PARTY_CRATES.contains(&crate_name) {
+            return true;
+        }
+        target == WEBVIEW_TARGET
+            || target
+                .strip_prefix(WEBVIEW_TARGET)
+                .is_some_and(|rest| rest.starts_with(':'))
     }
 
     // Events lost to a full queue. Never discarded without a count.
@@ -118,6 +141,10 @@ impl Sink for SentrySink {
         }
 
         if Self::is_excluded(&event.target) {
+            return;
+        }
+
+        if !Self::is_first_party(&event.target) && !Self::is_log_worthy(event.level) {
             return;
         }
 

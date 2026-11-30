@@ -6,7 +6,8 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 use tauri_plugin_curia::curia;
 
-use crate::logging::{Defect, LogContext, Vocabulary};
+use crate::analytics::{KnownIdentifiers, SessionContext};
+use crate::logging::{Defect, PseudonymizedFields, Vocabulary};
 
 use super::QueuedEvent;
 
@@ -22,7 +23,8 @@ impl SentryWorker {
     // drain the queue before it observes the flag.
     pub fn spawn(
         rx: flume::Receiver<QueuedEvent>,
-        context: Arc<LogContext>,
+        context: Arc<SessionContext>,
+        known: Arc<KnownIdentifiers>,
         start_paused: bool,
     ) -> Self {
         let paused = Arc::new(AtomicBool::new(start_paused));
@@ -43,7 +45,7 @@ impl SentryWorker {
                     }
 
                     match rx.recv_timeout(Duration::from_millis(100)) {
-                        Ok(queued) => Self::deliver_guarded(&queued, &context, &worker_panics),
+                        Ok(queued) => Self::deliver_guarded(&queued, &context, &known, &worker_panics),
                         Err(flume::RecvTimeoutError::Timeout) => continue,
                         Err(flume::RecvTimeoutError::Disconnected) => break,
                     }
@@ -52,7 +54,7 @@ impl SentryWorker {
                 // Drain before exiting, or the last events of a session are lost
                 // and those are the interesting ones.
                 while let Ok(queued) = rx.try_recv() {
-                    Self::deliver_guarded(&queued, &context, &worker_panics);
+                    Self::deliver_guarded(&queued, &context, &known, &worker_panics);
                 }
             })
             .ok();
@@ -68,8 +70,13 @@ impl SentryWorker {
     // The worker must outlive any single bad event. A panic inside the Sentry
     // SDK kills only this delivery; the loop continues and the count is kept so
     // the failure is visible rather than silent.
-    fn deliver_guarded(queued: &QueuedEvent, context: &LogContext, panics: &AtomicU64) {
-        let result = catch_unwind(AssertUnwindSafe(|| Self::deliver(queued, context)));
+    fn deliver_guarded(
+        queued: &QueuedEvent,
+        context: &SessionContext,
+        known: &KnownIdentifiers,
+        panics: &AtomicU64,
+    ) {
+        let result = catch_unwind(AssertUnwindSafe(|| Self::deliver(queued, context, known)));
 
         if result.is_err() {
             panics.fetch_add(1, Ordering::Relaxed);
@@ -92,8 +99,9 @@ impl SentryWorker {
         }
     }
 
-    fn deliver(queued: &QueuedEvent, _context: &LogContext) {
+    fn deliver(queued: &QueuedEvent, _context: &SessionContext, known: &KnownIdentifiers) {
         let routed = Vocabulary::route(&queued.event.fields);
+        let references = PseudonymizedFields::convert(&routed, known);
 
         let mut body = queued.event.message.clone();
         if queued.suppressed > 0 {
@@ -116,6 +124,9 @@ impl SentryWorker {
         }
         for (key, value) in &routed.tags {
             attributes.insert(key.clone(), value.clone().into());
+        }
+        for (key, value) in &references {
+            attributes.insert(key.clone(), Self::attribute(value));
         }
 
         attributes.insert("logger.target".into(), queued.event.target.clone().into());
@@ -141,6 +152,9 @@ impl SentryWorker {
         for (key, value) in &routed.tags {
             data.insert(key.clone(), serde_json::Value::String(value.clone()));
         }
+        for (key, value) in &references {
+            data.insert(key.clone(), value.clone());
+        }
 
         sentry::add_breadcrumb(sentry::Breadcrumb {
             ty: "log".into(),
@@ -158,6 +172,7 @@ impl SentryWorker {
                 .context
                 .iter()
                 .chain(routed.attributes.iter())
+                .chain(references.iter())
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect();
 

@@ -40,6 +40,7 @@ impl ChannelEventPayload {
             if let Ok(payload) = serde_json::from_str::<ChannelEventPayload>(&event.payload()) {
                 curia::info!("channel event", {
                     player: payload.player_name,
+                    game: "minecraft",
                     event_type: payload.event_type,
                     channel_id: payload.channel_id,
                 });

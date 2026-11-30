@@ -87,7 +87,8 @@ export class BedrockAuthManager {
                 if (payload?.url) {
                     this.deviceUrlStore.set(payload.url);
                 }
-                info(`Device code received: ${payload?.code}`);
+                // The code itself signs an account in and is not logged.
+                info("device code received");
             },
         );
 

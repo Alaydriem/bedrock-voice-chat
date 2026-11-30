@@ -129,7 +129,7 @@ pub(crate) async fn change_network_stream(
             )),
             Err(e) => {
                 curia::warn!("config fetch failed; using the stored port", {
-                    connected_server: server.clone(),
+                    server: server.clone(),
                     error: e.to_string(),
                 });
                 None
@@ -137,7 +137,7 @@ pub(crate) async fn change_network_stream(
         },
         Err(e) => {
             curia::warn!("no API client; using the stored port", {
-                connected_server: server.clone(),
+                server: server.clone(),
                 error: e.to_string(),
             });
             None
@@ -156,7 +156,7 @@ pub(crate) async fn change_network_stream(
         .await;
     if !recording_enabled {
         curia::info!("server does not permit recording", {
-            connected_server: server.clone(),
+            server: server.clone(),
         });
     }
 
@@ -164,7 +164,7 @@ pub(crate) async fn change_network_stream(
         .set_enabled(chat_enabled);
     if !chat_enabled {
         curia::info!("server has chat sync disabled", {
-            connected_server: server.clone(),
+            server: server.clone(),
         });
     }
 
@@ -180,7 +180,7 @@ pub(crate) async fn change_network_stream(
         Ok(request) => request,
         Err(e) => {
             curia::error!("reachability planning failed", {
-                connected_server: server.clone(),
+                server: server.clone(),
                 error: e.to_string(),
             });
             return Err(format!("{}", e));
@@ -193,7 +193,7 @@ pub(crate) async fn change_network_stream(
 
     curia::info!("QUIC candidate ports", {
         transport: "quic",
-        connected_server: server_fqdn.clone(),
+        server: server_fqdn.clone(),
         ports: format!("{ports:?}"),
     });
 
@@ -210,7 +210,7 @@ pub(crate) async fn change_network_stream(
 
     curia::info!("QUIC candidates", {
         transport: "quic",
-        connected_server: server_fqdn.clone(),
+        server: server_fqdn.clone(),
         preference: format!("{:?}", report.preference()),
         candidates: plan
             .candidates()
@@ -223,7 +223,7 @@ pub(crate) async fn change_network_stream(
     // expectation is answerable from one line rather than from the timing of the lines
     // after it.
     curia::info!("voice transport chosen", {
-        connected_server: server_fqdn.clone(),
+        server: server_fqdn.clone(),
         choice: format!("{choice:?}"),
         quic_rtt_us: report.best_rtt_micros(),
         fallback_rtt_us: report.fallback_rtt_micros(),
@@ -274,7 +274,7 @@ pub(crate) async fn change_network_stream(
     match outcome {
         Ok(()) => {
             curia::info!("now streaming", {
-                connected_server: server.clone(),
+                server: server.clone(),
             });
             analytics.set_connected_server(Some(server.clone()));
             analytics.set_player(&gamertag);
@@ -284,15 +284,15 @@ pub(crate) async fn change_network_stream(
                     common::structs::AnalyticsEvent::ServerChanged,
                     Some(
                         common::structs::AnalyticsEventData::new()
-                            .insert("from", previous)
-                            .insert("to", server.clone()),
+                            .insert("from", analytics.server_reference(&previous))
+                            .insert("to", analytics.server_reference(&server)),
                     ),
                 );
             }
         }
         Err((certificate, detail)) => {
             curia::error!("voice connection failed", {
-                connected_server: server.clone(),
+                server: server.clone(),
                 error: detail.clone(),
             });
             // A verdict that led nowhere must not persist to its TTL: the next
@@ -319,7 +319,7 @@ pub(crate) async fn change_network_stream(
                 match verdict {
                     crate::api::CredentialVerdict::Rejected => {
                         curia::error!("server no longer accepts this device's certificate; signing out", {
-                            connected_server: server.clone(),
+                            server: server.clone(),
                         });
 
                         let mut state = state.lock().await;
@@ -330,7 +330,7 @@ pub(crate) async fn change_network_stream(
                             .await
                         {
                             curia::error!("could not clear credentials", {
-                                connected_server: server.clone(),
+                                server: server.clone(),
                                 error: e.to_string(),
                             });
                         }
@@ -341,14 +341,14 @@ pub(crate) async fn change_network_stream(
                     // operator's to fix, and taking a working sign-in away would not help.
                     crate::api::CredentialVerdict::Valid => {
                         curia::error!("server accepts this device's certificate over HTTPS but its voice transport does not", {
-                            connected_server: server.clone(),
+                            server: server.clone(),
                         });
                         return Err(format!("SERVER_CERT: {}", detail));
                     }
                     // Nothing was established. Credentials are never destroyed on this.
                     crate::api::CredentialVerdict::Inconclusive => {
                         curia::warn!("could not confirm whether the server still accepts this device's certificate; keeping it", {
-                            connected_server: server.clone(),
+                            server: server.clone(),
                         });
                     }
                 }

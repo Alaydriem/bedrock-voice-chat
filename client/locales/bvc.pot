@@ -403,7 +403,7 @@ msgstr ""
 msgid "Authentication failed"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:103
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:102
 msgid "Authentication failed. Please try again."
 msgstr ""
 
@@ -597,7 +597,7 @@ msgstr ""
 msgid "Channel"
 msgstr ""
 
-#: src/js/app/managers/ChannelManager.ts:552
+#: src/js/app/managers/ChannelManager.ts:555
 msgid "Channel event received with no payload"
 msgstr ""
 
@@ -948,7 +948,7 @@ msgstr ""
 msgid "Could not resolve the server address. Check that the server URL is correct and that your internet connection is working. If you are using a custom DNS provider, ensure it can resolve the server hostname."
 msgstr ""
 
-#: src/js/app/managers/settings/AccountManager.ts:125
+#: src/js/app/managers/settings/AccountManager.ts:128
 msgid "Could not retrieve Java username."
 msgstr ""
 
@@ -1130,7 +1130,7 @@ msgstr ""
 msgid "Error stopping: {error}"
 msgstr ""
 
-#: src/js/app/managers/bedrock/auth/BedrockAuthManager.ts:130
+#: src/js/app/managers/bedrock/auth/BedrockAuthManager.ts:131
 #: src/js/app/managers/bedrock/proxy/BedrockProxyManager.ts:199
 msgid "Error: {error}"
 msgstr ""
@@ -1176,12 +1176,8 @@ msgstr ""
 msgid "Exporting…"
 msgstr ""
 
-#: src/js/app/managers/settings/AccountManager.ts:133
+#: src/js/app/managers/settings/AccountManager.ts:136
 msgid "Failed to link Java identity."
-msgstr ""
-
-#: src/js/app/dashboard.ts:325
-msgid "Failed to refresh server state, using cached permissions"
 msgstr ""
 
 #: src/js/app/serverList/PlateView.ts:142
@@ -1546,8 +1542,8 @@ msgstr ""
 msgid "Logging smoke test"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:110
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:157
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:109
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:156
 msgid "Login failed. Please check your server URL and try again."
 msgstr ""
 
@@ -1805,7 +1801,7 @@ msgstr ""
 msgid "no registration  ← this window is asking for levels and the feed holds no listener"
 msgstr ""
 
-#: src/js/app/dashboard.ts:257
+#: src/js/app/dashboard.ts:255
 msgid "no response"
 msgstr ""
 
@@ -1833,7 +1829,7 @@ msgstr ""
 msgid "No speakers or headphones were detected on your system. Connect an audio output device, verify it appears in your system sound settings, then try again."
 msgstr ""
 
-#: src/js/app/serverList/ServerRosterManager.ts:310
+#: src/js/app/serverList/ServerRosterManager.ts:326
 msgid "No update has been published yet. That server is ahead of every build of the app."
 msgstr ""
 
@@ -2900,7 +2896,7 @@ msgstr ""
 msgid "Signed in as"
 msgstr ""
 
-#: src/js/app/managers/bedrock/auth/BedrockAuthManager.ts:98
+#: src/js/app/managers/bedrock/auth/BedrockAuthManager.ts:99
 msgid "Signed in to Xbox Live"
 msgstr ""
 
@@ -3087,7 +3083,7 @@ msgstr ""
 msgid "That player is no longer on this server."
 msgstr ""
 
-#: src/js/app/serverList/ServerRosterManager.ts:202
+#: src/js/app/serverList/ServerRosterManager.ts:214
 msgid "That server could not be removed. Try again."
 msgstr ""
 
@@ -3095,10 +3091,10 @@ msgstr ""
 msgid "That server's configuration cannot be read by this version. Check for an app update"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:149
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:227
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:238
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:245
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:148
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:226
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:240
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:247
 msgid "That sign-in could not be completed. Please sign in again."
 msgstr ""
 
@@ -3396,7 +3392,7 @@ msgstr ""
 msgid "Update Now"
 msgstr ""
 
-#: src/js/app/serverList/ServerRosterManager.ts:317
+#: src/js/app/serverList/ServerRosterManager.ts:333
 msgid "Updates are installed from wherever you got the app."
 msgstr ""
 
@@ -3622,7 +3618,7 @@ msgstr ""
 msgid "WSS port"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:153
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:152
 msgid "Xbox Live could not be reached. Please try again in a moment."
 msgstr ""
 

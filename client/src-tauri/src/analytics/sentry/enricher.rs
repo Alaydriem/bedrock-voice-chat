@@ -1,9 +1,10 @@
 use std::sync::Arc;
 
 use common::structs::app::DeviceInfo;
-use sentry::protocol::{Context, DeviceContext, Event, Log, LogAttribute, OsContext};
+use sentry::protocol::{Context, DeviceContext, Event, Log, LogAttribute, OsContext, Value};
 
-use crate::analytics::PlatformId;
+use super::{Scrubbed, Scrubber};
+use crate::analytics::{PlatformId, SessionContext};
 
 /// Stamps the platform ID and the device description onto everything sent to Sentry.
 ///
@@ -11,21 +12,98 @@ use crate::analytics::PlatformId;
 /// copied into each thread's hub the first time that thread reports, so a scope change made later
 /// (a platform ID refreshed from the About pane, on a tokio thread) never reaches threads that
 /// had already reported. The send callbacks run for every event and log from every thread.
+///
+/// The same callbacks add the session context (`session_id`, `player_ref`, `server_ref`,
+/// `server_kind`, `ref_key`) and run the scrubber over every string that can carry free text.
 pub struct SentryEnricher {
     platform_id: Arc<PlatformId>,
     device: Option<DeviceInfo>,
+    session: Arc<SessionContext>,
+    scrubber: Arc<Scrubber>,
 }
 
 impl SentryEnricher {
-    pub fn new(platform_id: Arc<PlatformId>, device: Option<DeviceInfo>) -> Self {
+    const DEVICE_NAME: &'static str = "device_name";
+
+    pub fn new(
+        platform_id: Arc<PlatformId>,
+        device: Option<DeviceInfo>,
+        session: Arc<SessionContext>,
+        scrubber: Arc<Scrubber>,
+    ) -> Self {
         Self {
             platform_id,
             device,
+            session,
+            scrubber,
         }
     }
 
-    pub fn new_shared(platform_id: Arc<PlatformId>, device: Option<DeviceInfo>) -> Arc<Self> {
-        Arc::new(Self::new(platform_id, device))
+    pub fn new_shared(
+        platform_id: Arc<PlatformId>,
+        device: Option<DeviceInfo>,
+        session: Arc<SessionContext>,
+        scrubber: Arc<Scrubber>,
+    ) -> Arc<Self> {
+        Arc::new(Self::new(platform_id, device, session, scrubber))
+    }
+
+    // The session values every event and log carries, absent ones left out.
+    fn session_values(&self) -> Vec<(&'static str, String)> {
+        let refs = self.session.refs();
+        let mut values = vec![
+            ("session_id", refs.session_id),
+            ("ref_key", self.session.key_id().to_string()),
+        ];
+        if let Some(player_ref) = refs.player_ref {
+            values.push(("player_ref", player_ref));
+        }
+        if let Some(server_ref) = refs.server_ref {
+            values.push(("server_ref", server_ref));
+        }
+        if let Some(kind) = refs.server_kind {
+            values.push(("server_kind", kind.as_str().to_string()));
+        }
+        values
+    }
+
+    fn scrub_string(&self, text: &mut String, refs: &mut Scrubbed) {
+        *text = refs.take(self.scrubber.scrub(text));
+    }
+
+    fn scrub_value(&self, value: &mut Value, refs: &mut Scrubbed) {
+        match value {
+            Value::String(text) => self.scrub_string(text, refs),
+            Value::Array(items) => items.iter_mut().for_each(|item| self.scrub_value(item, refs)),
+            Value::Object(map) => map.values_mut().for_each(|item| self.scrub_value(item, refs)),
+            _ => {}
+        }
+    }
+
+    fn scrub_event(&self, event: &mut Event<'static>) -> Scrubbed {
+        let mut refs = Scrubbed::default();
+        if let Some(message) = event.message.as_mut() {
+            self.scrub_string(message, &mut refs);
+        }
+        if let Some(entry) = event.logentry.as_mut() {
+            self.scrub_string(&mut entry.message, &mut refs);
+            entry.params.iter_mut().for_each(|param| self.scrub_value(param, &mut refs));
+        }
+        for exception in event.exception.values.iter_mut() {
+            if let Some(value) = exception.value.as_mut() {
+                self.scrub_string(value, &mut refs);
+            }
+        }
+        for breadcrumb in event.breadcrumbs.values.iter_mut() {
+            if let Some(message) = breadcrumb.message.as_mut() {
+                self.scrub_string(message, &mut refs);
+            }
+            breadcrumb.data.values_mut().for_each(|value| self.scrub_value(value, &mut refs));
+        }
+        if let Some(Context::Other(fields)) = event.contexts.get_mut("fields") {
+            fields.values_mut().for_each(|value| self.scrub_value(value, &mut refs));
+        }
+        refs
     }
 
     pub fn device(&self) -> Option<DeviceInfo> {
@@ -39,6 +117,19 @@ impl SentryEnricher {
     }
 
     pub fn enrich_event(&self, mut event: Event<'static>) -> Event<'static> {
+        let refs = self.scrub_event(&mut event);
+        if !refs.player_refs.is_empty() || !refs.server_refs.is_empty() {
+            let mut context = sentry::protocol::Map::new();
+            context.insert("player_refs".to_string(), refs.player_refs.into());
+            context.insert("server_refs".to_string(), refs.server_refs.into());
+            event.contexts.insert("refs".to_string(), Context::Other(context));
+        }
+        // A reference the event already carries came from its own fields and names the player
+        // or server it is about; the session's fills only what is missing.
+        for (key, value) in self.session_values() {
+            event.tags.entry(key.to_string()).or_insert(value);
+        }
+
         if let Some(id) = self.user_id() {
             let mut user = event.user.take().unwrap_or_default();
             user.id = Some(id);
@@ -86,6 +177,34 @@ impl SentryEnricher {
     }
 
     pub fn enrich_log(&self, mut log: Log) -> Log {
+        let mut refs = Scrubbed::default();
+        log.body = refs.take(self.scrubber.scrub(&log.body));
+        for (key, LogAttribute(value)) in log.attributes.iter_mut() {
+            match value {
+                Value::String(text) if key == Self::DEVICE_NAME => {
+                    *text = refs.take(self.scrubber.scrub_device_name(text));
+                }
+                _ => self.scrub_value(value, &mut refs),
+            }
+        }
+        if !refs.player_refs.is_empty() {
+            log.attributes.insert(
+                "player_refs".to_string(),
+                LogAttribute(refs.player_refs.join(",").into()),
+            );
+        }
+        if !refs.server_refs.is_empty() {
+            log.attributes.insert(
+                "server_refs".to_string(),
+                LogAttribute(refs.server_refs.join(",").into()),
+            );
+        }
+        for (key, value) in self.session_values() {
+            log.attributes
+                .entry(key.to_string())
+                .or_insert_with(|| LogAttribute(value.into()));
+        }
+
         if let Some(id) = self.user_id() {
             log.attributes
                 .insert("user.id".to_string(), LogAttribute(id.into()));

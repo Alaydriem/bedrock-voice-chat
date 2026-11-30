@@ -22,6 +22,7 @@ impl<'a> BedrockPacketHandler for DisconnectedHandler<'a> {
     ) {
         curia::info!("Bedrock session disconnected", {
             player: self.player_name,
+            game: "minecraft",
             reason: format!("{reason:?}"),
         });
         PlayerLeaveHandler.handle(&(), state, emitter);

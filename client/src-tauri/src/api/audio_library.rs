@@ -185,7 +185,7 @@ impl Api {
             }
             Ok(response) => {
                 curia::warn!("credential probe was inconclusive", {
-                    connected_server: self.identity.clone(),
+                    server: self.identity.clone(),
                     status: response.status().as_u16(),
                 });
                 CredentialVerdict::Inconclusive
@@ -195,14 +195,14 @@ impl Api {
             }
             Err(SendError::Transport(e)) => {
                 curia::warn!("credential probe was inconclusive", {
-                    connected_server: self.identity.clone(),
+                    server: self.identity.clone(),
                     error: e.to_string(),
                 });
                 CredentialVerdict::Inconclusive
             }
             Err(SendError::Open) => {
                 curia::warn!("credential probe was inconclusive: the endpoint breaker is open", {
-                    connected_server: self.identity.clone(),
+                    server: self.identity.clone(),
                 });
                 CredentialVerdict::Inconclusive
             }

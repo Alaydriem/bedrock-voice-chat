@@ -181,7 +181,11 @@ export class NearbyManager {
             // `player.gamertag` is the bare display form and would not resolve at the mixer.
             await invoke("player_settings_touch", { cn: player.name });
         } catch (e) {
-            warn(`NearbyManager: could not record ${player.gamertag}: ${e}`);
+            warn("NearbyManager: could not record a nearby player", {
+                player: player.gamertag,
+                game: "minecraft",
+                error: String(e),
+            });
         }
     }
 

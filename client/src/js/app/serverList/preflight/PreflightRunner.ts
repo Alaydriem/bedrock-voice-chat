@@ -155,7 +155,7 @@ export class PreflightRunner {
             done("ok", `signed in as ${credentials.gamertag}`);
             return credentials;
         } catch (e) {
-            warn(`Preflight credentials failed for ${server}: ${e}`);
+            warn("preflight credentials failed", { server, error: String(e) });
             done("bad", "no valid sign-in for this server");
             return null;
         }
@@ -180,7 +180,7 @@ export class PreflightRunner {
             done("ok", "mTLS · TLS 1.3");
             return response;
         } catch (e) {
-            warn(`Preflight handshake failed for ${server}: ${e}`);
+            warn("preflight handshake failed", { server, error: String(e) });
             done("bad", "");
             return null;
         }
@@ -264,7 +264,7 @@ export class PreflightRunner {
             );
             return { transport: "none", port: advertised, rtt: 0 };
         } catch (e) {
-            warn(`Preflight voice path probe failed for ${server}: ${e}`);
+            warn("preflight voice path probe failed", { server, error: String(e) });
             done("bad", `udp/${advertised} could not be probed`);
             return { transport: "none", port: advertised, rtt: 0 };
         }

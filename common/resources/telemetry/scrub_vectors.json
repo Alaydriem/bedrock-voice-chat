@@ -1,0 +1,210 @@
+{
+  "key": "bvc-test-key",
+  "refs": {
+    "player:Steve": "4c0b7f",
+    "player:Big Steve": "1e5abd",
+    "player:a.b": "29d4bd",
+    "player:Name#1234": "3264eb",
+    "player:Ärger": "ee5e5c",
+    "player:İpek": "e8ccf4",
+    "player:url": "bdecaf",
+    "player:Alex": "c620d2",
+    "player:Big Al": "f579c6",
+    "server:play.example.com": "f47fb9",
+    "server:unknown.example.net": "e3f2b0",
+    "server:other.example.org": "13e9e9",
+    "server:steve.example.com": "5d7e8c",
+    "server:localhost": "91c4b0"
+  },
+  "vectors": [
+    {
+      "name": "url to a known server, and a known player",
+      "platforms": ["rust", "ts"],
+      "known_servers": [{ "identity": "play.example.com", "aliases": ["203.0.113.7"] }],
+      "known_players": ["Steve"],
+      "input": "GET https://play.example.com:8443/api failed for Steve",
+      "expected": "GET <url:{ref:server:play.example.com}> failed for <player:{ref:player:Steve}>"
+    },
+    {
+      "name": "url to an unknown host gets a computed reference",
+      "platforms": ["rust"],
+      "input": "request to https://unknown.example.net/x timed out",
+      "expected": "request to <url:{ref:server:unknown.example.net}> timed out"
+    },
+    {
+      "name": "url to an unknown host, without a key",
+      "platforms": ["ts"],
+      "input": "request to https://unknown.example.net/x timed out",
+      "expected": "request to <url> timed out"
+    },
+    {
+      "name": "url with an IPv6 host and trailing punctuation",
+      "platforms": ["rust", "ts"],
+      "known_servers": [{ "identity": "play.example.com", "aliases": ["2001:db8::1"] }],
+      "input": "probe (https://[2001:db8::1]:8443/api).",
+      "expected": "probe (<url:{ref:server:play.example.com}>)."
+    },
+    {
+      "name": "known domain host:port",
+      "platforms": ["rust", "ts"],
+      "known_servers": [{ "identity": "play.example.com", "aliases": [] }],
+      "input": "connect play.example.com:19132 refused",
+      "expected": "connect <host:{ref:server:play.example.com}> refused"
+    },
+    {
+      "name": "unknown domain host:port gets a computed reference",
+      "platforms": ["rust"],
+      "input": "connect other.example.org:19132 refused",
+      "expected": "connect <host:{ref:server:other.example.org}> refused"
+    },
+    {
+      "name": "unknown domain host:port, without a key",
+      "platforms": ["ts"],
+      "input": "connect other.example.org:19132 refused",
+      "expected": "connect <host> refused"
+    },
+    {
+      "name": "a source path is not a host",
+      "platforms": ["rust", "ts"],
+      "input": "panicked at src\\lib.rs:155:5 and client/src/js/app.ts:12",
+      "expected": "panicked at src\\lib.rs:155:5 and client/src/js/app.ts:12"
+    },
+    {
+      "name": "known server address with no port",
+      "platforms": ["rust", "ts"],
+      "known_servers": [{ "identity": "play.example.com", "aliases": [] }],
+      "input": "joined Play.Example.com.",
+      "expected": "joined <server:{ref:server:play.example.com}>."
+    },
+    {
+      "name": "known alias IP keeps its port",
+      "platforms": ["rust", "ts"],
+      "known_servers": [{ "identity": "play.example.com", "aliases": ["203.0.113.7"] }],
+      "input": "dial 203.0.113.7:19132 failed, not 203.0.113.70",
+      "expected": "dial <server:{ref:server:play.example.com}>:19132 failed, not 203.0.113.70"
+    },
+    {
+      "name": "unknown bare IP is the player's own and stays",
+      "platforms": ["rust", "ts"],
+      "input": "local 192.168.1.4 bound",
+      "expected": "local 192.168.1.4 bound"
+    },
+    {
+      "name": "ICE candidate line stays",
+      "platforms": ["rust", "ts"],
+      "input": "Failed to close candidate udp4 host 172.31.208.1:60452",
+      "expected": "Failed to close candidate udp4 host 172.31.208.1:60452"
+    },
+    {
+      "name": "email address",
+      "platforms": ["rust", "ts"],
+      "input": "contact a.b+c@example.com now",
+      "expected": "contact <email> now"
+    },
+    {
+      "name": "possessive in a device name",
+      "platforms": ["rust", "ts"],
+      "field": "device_name",
+      "input": "Headphones (Alex's AirPods)",
+      "expected": "Headphones (<name>'s AirPods)"
+    },
+    {
+      "name": "possessive outside a device name stays",
+      "platforms": ["rust", "ts"],
+      "input": "the server's config",
+      "expected": "the server's config"
+    },
+    {
+      "name": "whole words only",
+      "platforms": ["rust", "ts"],
+      "known_players": ["Steve"],
+      "input": "Steven met steve.",
+      "expected": "Steven met <player:{ref:player:Steve}>."
+    },
+    {
+      "name": "a name inside a rewritten url is not matched again",
+      "platforms": ["rust", "ts"],
+      "known_servers": [{ "identity": "steve.example.com", "aliases": [] }],
+      "known_players": ["Steve"],
+      "input": "see https://steve.example.com/x",
+      "expected": "see <url:{ref:server:steve.example.com}>"
+    },
+    {
+      "name": "a name equal to a placeholder label",
+      "platforms": ["rust", "ts"],
+      "known_servers": [{ "identity": "play.example.com", "aliases": [] }],
+      "known_players": ["url"],
+      "input": "GET https://play.example.com/ by url",
+      "expected": "GET <url:{ref:server:play.example.com}> by <player:{ref:player:url}>"
+    },
+    {
+      "name": "regex metacharacters match literally",
+      "platforms": ["rust", "ts"],
+      "known_players": ["a.b"],
+      "input": "axb said a.b left",
+      "expected": "axb said <player:{ref:player:a.b}> left"
+    },
+    {
+      "name": "a name with a space",
+      "platforms": ["rust", "ts"],
+      "known_players": ["Big Steve"],
+      "input": "kicked BIG STEVE today",
+      "expected": "kicked <player:{ref:player:Big Steve}> today"
+    },
+    {
+      "name": "a name with a discriminator",
+      "platforms": ["rust", "ts"],
+      "known_players": ["Name#1234"],
+      "input": "joined: Name#1234",
+      "expected": "joined: <player:{ref:player:Name#1234}>"
+    },
+    {
+      "name": "names under three characters are never matched",
+      "platforms": ["rust", "ts"],
+      "known_players": ["Al"],
+      "input": "Al joined",
+      "expected": "Al joined"
+    },
+    {
+      "name": "non-ASCII name, any case",
+      "platforms": ["rust", "ts"],
+      "known_players": ["Ärger"],
+      "input": "ÄRGER left",
+      "expected": "<player:{ref:player:Ärger}> left"
+    },
+    {
+      "name": "a rejected longer name does not hide a shorter one inside it",
+      "platforms": ["rust", "ts"],
+      "known_players": ["Big Al", "Alex"],
+      "input": "Big Alex joined",
+      "expected": "Big <player:{ref:player:Alex}> joined"
+    },
+    {
+      "name": "a local app URL keeps its path",
+      "platforms": ["rust", "ts"],
+      "input": "POST http://ipc.localhost/plugin%3Acuria%7Clog failed",
+      "expected": "POST http://ipc.localhost/plugin%3Acuria%7Clog failed"
+    },
+    {
+      "name": "a local app URL loses its query and fragment",
+      "platforms": ["rust", "ts"],
+      "known_servers": [{ "identity": "play.example.com", "aliases": [] }],
+      "input": "page tauri://localhost/dashboard?server=https%3A%2F%2Fplay.example.com#top",
+      "expected": "page tauri://localhost/dashboard"
+    },
+    {
+      "name": "a known server on localhost is still a server",
+      "platforms": ["rust", "ts"],
+      "known_servers": [{ "identity": "localhost", "aliases": [] }],
+      "input": "GET https://localhost:8443/api/config",
+      "expected": "GET <url:{ref:server:localhost}>"
+    },
+    {
+      "name": "dotted capital I",
+      "platforms": ["rust", "ts"],
+      "known_players": ["İpek"],
+      "input": "İpek joined",
+      "expected": "<player:{ref:player:İpek}> joined"
+    }
+  ]
+}

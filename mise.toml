@@ -520,6 +520,11 @@ description = "Run tests for the shared crate, including the debug-only dev-trus
 shell = "pwsh -NoLogo -Command"
 run = "cargo test -p common --features dev-trust,srv"
 
+[tasks.pseudonym]
+description = "Print the telemetry reference for a gamertag or server address: `mise run pseudonym player <gamertag>` or `mise run pseudonym server <address>`. Uses BVC_PSEUDONYM_KEY (set it in the gitignored mise.local.toml) else the dev key"
+shell = "pwsh -NoLogo -Command"
+run = "cargo run -q -p common --example pseudonym --"
+
 [tasks.test-relay]
 description = "Run tests for the relay registry service"
 shell = "pwsh -NoLogo -Command"

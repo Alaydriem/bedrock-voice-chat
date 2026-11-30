@@ -119,7 +119,10 @@ export class AccountManager {
                     value: response.minecraft_username,
                 });
 
-                info(`Linked Java identity: ${response.minecraft_username}`);
+                info("linked Java identity", {
+                    player: response.minecraft_username,
+                    game: "minecraft",
+                });
                 Analytics.track("JavaIdentityLinked");
             } else {
                 this.linkErrorStore.set(I18n.t("Could not retrieve Java username."));

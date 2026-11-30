@@ -630,7 +630,7 @@ export default class Login extends BVCApp {
         }
 
         const sanitizedUrl = this.sanitizeServerUrl(rawValue);
-        info(`Checking ${sanitizedUrl}`);
+        info("checking a server", { server: sanitizedUrl });
 
         try {
             const report = await ServerCheck.report(sanitizedUrl);
@@ -647,7 +647,7 @@ export default class Login extends BVCApp {
 
             // What this proves and no more. The sign-in that follows spends up to half a minute
             // in an exchange with Microsoft that this request never touches.
-            info(`${sanitizedUrl} answered its configuration request`);
+            info("server answered its configuration request", { server: sanitizedUrl });
 
             const clientId = configData.client_id;
             const secretState = self.crypto.randomUUID();
@@ -668,7 +668,7 @@ export default class Login extends BVCApp {
     }
 
     private async openUrlWithLogging(url: string): Promise<void> {
-        info(`Opening URL: ${url}`);
+        info("opening a sign-in URL", { url: url.split(/[?#]/)[0] });
         await openUrl(url);
     }
 }

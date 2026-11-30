@@ -59,9 +59,16 @@ impl LoggingSmokeTest {
         // Unbounded by nature: expect attributes, and no tags at all
         curia::warn!("smoke: unbounded fields", {
             smoke_test: true,
-            player_hash: "9f2c1e",
-            connected_server: "https://example.invalid",
+            error: "timed out",
             device_name: "Focusrite Scarlett 2i2",
+        });
+
+        // Pseudonymized: expect player_ref, server_ref and a server_kind tag, never the raw values
+        curia::warn!("smoke: pseudonymized fields", {
+            smoke_test: true,
+            player: "SmokeTestPlayer",
+            game: "minecraft",
+            server: "https://smoke.example.invalid:8443",
         });
     }
 

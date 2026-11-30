@@ -129,12 +129,15 @@ export class PlayerPresenceManager {
             : rawName;
 
         if (!playerName) {
-            error(`Player presence event missing player name: ${JSON.stringify(payload)}`);
+            error("player presence event is missing the player name", { status: payload?.status });
             return;
         }
 
         if (!status) {
-            error(`Player presence event missing status: ${JSON.stringify(payload)}`);
+            error("player presence event is missing its status", {
+                    player: payload?.player,
+                    game: "minecraft",
+                });
             return;
         }
 
@@ -160,7 +163,7 @@ export class PlayerPresenceManager {
             // store's pruner drops the rows nobody decided anything about.
             this.playerManager.removePlayerSource(playerName, "Proximity");
         } else {
-            error(`Unknown presence status: ${status} for player ${playerName}`);
+            error("unknown presence status", { status, player: playerName, game: "minecraft" });
         }
     }
 
@@ -222,7 +225,11 @@ export class PlayerPresenceManager {
             this.playerManager.updatePlayerGamepic(playerName, dataUrl);
         } catch (err) {
             if (CredentialRejection.handle(err)) return;
-            debug(`Failed to fetch gamerpic for ${playerName}: ${err}`);
+            debug("failed to fetch gamerpic", {
+                player: playerName,
+                game: "minecraft",
+                error: String(err),
+            });
         } finally {
             this.gamerpicFetchInProgress.delete(playerName);
         }

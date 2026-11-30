@@ -7,6 +7,7 @@ pub mod json;
 pub mod link_java_identity_response;
 pub mod login;
 pub mod paginated;
+pub mod telemetry;
 pub mod websocket;
 
 pub use api::config::{
@@ -20,3 +21,4 @@ pub use json::{JsonError, JsonMessage};
 pub use link_java_identity_response::LinkJavaIdentityResponse;
 pub use login::LoginResponse;
 pub use paginated::PaginatedResponse;
+pub use telemetry::TelemetryIdentity;

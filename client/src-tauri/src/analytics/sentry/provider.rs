@@ -18,17 +18,11 @@ impl AnalyticsProvider for Provider {
         false
     }
 
-    fn set_tag(&self, key: &str, value: &str) {
-        sentry::configure_scope(|scope| {
-            scope.set_tag(key, value);
-        });
-    }
+    // A scope tag reaches only the calling thread's hub. Session values live in
+    // `SessionContext`, which `SentryEnricher` reads on every send from every thread.
+    fn set_tag(&self, _key: &str, _value: &str) {}
 
-    fn clear_tag(&self, key: &str) {
-        sentry::configure_scope(|scope| {
-            scope.remove_tag(key);
-        });
-    }
+    fn clear_tag(&self, _key: &str) {}
 
     // `SentryEnricher` reads the shared `PlatformId` on every send, so there is no user to set
     // on a scope.

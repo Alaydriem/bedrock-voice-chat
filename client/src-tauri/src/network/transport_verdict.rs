@@ -38,7 +38,7 @@ impl TransportVerdict {
             curia::warn!("QUIC demoted; the WebSocket transport is preferred for the rest of this run", {
                 defect: crate::logging::Defect::TransportFellBack,
                 transport: "wss",
-                connected_server: host.clone(),
+                server: host.clone(),
             });
         }
     }

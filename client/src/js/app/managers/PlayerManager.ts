@@ -99,7 +99,7 @@ export class PlayerManager {
             },
         );
 
-        info(`PlayerManager: Initialized with current user: ${currentUser || "none"}`);
+        info("PlayerManager: initialized", currentUser ? { player: currentUser, game: "minecraft" } : {});
     }
 
     /**
@@ -137,7 +137,11 @@ export class PlayerManager {
             });
             return true;
         } catch (err) {
-            error(`PlayerManager: Failed to add player ${name}: ${err}`);
+            error("PlayerManager: failed to add player", {
+                player: name,
+                game: "minecraft",
+                error: String(err),
+            });
             return false;
         }
     }
@@ -154,7 +158,11 @@ export class PlayerManager {
             });
             return true;
         } catch (err) {
-            error(`PlayerManager: Failed to remove player ${name}: ${err}`);
+            error("PlayerManager: failed to remove player", {
+                player: name,
+                game: "minecraft",
+                error: String(err),
+            });
             return false;
         }
     }
@@ -171,13 +179,17 @@ export class PlayerManager {
                     player.settings = { ...player.settings, ...settings };
                     map.set(name, { ...player });
                 } else {
-                    warn(`PlayerManager: Player ${name} not found for update`);
+                    warn("PlayerManager: player not found for update", { player: name, game: "minecraft" });
                 }
                 return new Map(map);
             });
             return true;
         } catch (err) {
-            error(`PlayerManager: Failed to update player ${name}: ${err}`);
+            error("PlayerManager: failed to update player", {
+                player: name,
+                game: "minecraft",
+                error: String(err),
+            });
             return false;
         }
     }
@@ -234,7 +246,11 @@ export class PlayerManager {
                 cn: this.identity(playerName),
             });
         } catch (err) {
-            error(`PlayerManager: Failed to load settings for ${playerName}: ${err}`);
+            error("PlayerManager: failed to load player settings", {
+                player: playerName,
+                game: "minecraft",
+                error: String(err),
+            });
             return { gain: 1.0, muted: false, last_seen: null };
         }
     }
@@ -281,7 +297,12 @@ export class PlayerManager {
             });
             return true;
         } catch (err) {
-            error(`PlayerManager: Failed to add ${source} source for player ${name}: ${err}`);
+            error("PlayerManager: failed to add a player source", {
+                source,
+                player: name,
+                game: "minecraft",
+                error: String(err),
+            });
             return false;
         }
     }

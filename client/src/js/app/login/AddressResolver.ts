@@ -283,7 +283,7 @@ export default class AddressResolver {
             if (generation !== this.generation) return;
             this.verdictStore.set(AddressResolver.verdictFor(report));
         } catch (e) {
-            warn(`Address probe failed for ${host}: ${String(e)}`);
+            warn("address probe failed", { host, error: String(e) });
             if (generation !== this.generation) return;
             this.verdictStore.set(AddressResolver.NO_RESPONSE);
         }

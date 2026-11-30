@@ -28,6 +28,7 @@ pub mod relay;
 pub mod server_list_entry;
 pub mod setup;
 pub mod spatial_audio_config;
+pub mod telemetry;
 pub mod voice;
 pub mod websocket;
 
@@ -43,4 +44,5 @@ pub use network::ConnectionHealth;
 pub use players::{PlayerIdentity, PlayerIdentityError, PlayerSource};
 pub use server_list_entry::ServerListEntry;
 pub use spatial_audio_config::SpatialAudioConfig;
+pub use telemetry::{KnownIdentifier, SessionRefs};
 pub use voice::{VoiceMember, VoiceRoster};

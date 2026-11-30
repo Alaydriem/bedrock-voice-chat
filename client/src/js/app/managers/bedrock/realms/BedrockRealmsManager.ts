@@ -165,7 +165,7 @@ export class BedrockRealmsManager implements RealmsLifecycle {
             this.activeRealmIdStore.set(realm.id);
             this.activeRealmNameStore.set(realm.name);
             this.callbacks.setStatus(`Connected to ${realm.name}`);
-            info(`Bedrock realms started: ${realm.name} (${realm.id})`);
+            info("Bedrock realms started", { realm_id: String(realm.id) });
         } catch (e) {
             this.callbacks.setStatus(`Error: ${e}`);
             logError(`Realms start failed: ${e}`);

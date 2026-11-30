@@ -143,7 +143,7 @@ impl KeyringService {
         let state = app.state::<tauri::async_runtime::Mutex<Self>>();
         if let Err(e) = state.lock().await.get_credentials(&server) {
             curia::debug!("keyring warm-up read failed", {
-                connected_server: server.to_string(),
+                server: server.to_string(),
                 error: e.to_string(),
             });
         }

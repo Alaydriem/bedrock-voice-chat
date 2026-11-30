@@ -103,7 +103,7 @@ export default class ChannelManager {
             }),
         );
 
-        info(`ChannelManager: Initialized with server URL: ${serverUrl || "none"}`);
+        info("ChannelManager: initialized", serverUrl ? { server: serverUrl } : {});
     }
 
     /**
@@ -463,10 +463,13 @@ export default class ChannelManager {
                 try {
                     const success = await this.playerManager.addPlayerSource(member, "Group");
                     if (!success) {
-                        warn(`ChannelManager: Failed to add existing group member: ${member}`);
+                        warn("ChannelManager: failed to add an existing group member", { member });
                     }
                 } catch (err) {
-                    logError(`ChannelManager: Error adding group member ${member}: ${err}`);
+                    logError("ChannelManager: error adding a group member", {
+                    member,
+                    error: String(err),
+                });
                 }
             }
         }
@@ -726,7 +729,11 @@ export default class ChannelManager {
             }
         } catch (err) {
             if (CredentialRejection.handle(err)) return;
-            debug(`ChannelManager: Failed to fetch gamerpic for ${playerName}: ${err}`);
+            debug("ChannelManager: failed to fetch gamerpic", {
+                player: playerName,
+                game: "minecraft",
+                error: String(err),
+            });
         }
     }
 

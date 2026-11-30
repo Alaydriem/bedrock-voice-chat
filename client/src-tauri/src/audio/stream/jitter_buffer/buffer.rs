@@ -35,7 +35,7 @@ impl JitterBuffer {
         let buffer_capacity = ((buffer_size_ms / 20) as usize).max(5); // Minimum 5 frames (20ms each)
 
         curia::info!("creating jitter buffer with activity detection", {
-            player: identifier.clone(),
+            sink: identifier.clone(),
             capacity_frames: buffer_capacity,
             buffer_ms: buffer_size_ms,
             sample_rate: sample_rate,

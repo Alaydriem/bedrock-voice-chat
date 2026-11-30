@@ -7,6 +7,7 @@ use moka::future::Cache;
 use tauri_plugin_curia::curia;
 
 use super::{CachedEndpoint, DefaultPortProbe, ServerEndpointExpiry};
+use crate::analytics::KnownIdentifiers;
 
 /// Finds the port a saved server listens on, and remembers it for a short while.
 ///
@@ -20,16 +21,21 @@ pub struct ServerEndpointService {
     // budget (Windows retries a refused connect for about 2 s), and a server does not move
     // its API between connects.
     probed: Cache<String, u16>,
+    // Every address resolved here, and every IP it resolved to, so telemetry scrubbing knows
+    // them as this server.
+    known: Arc<KnownIdentifiers>,
 }
 
 impl ServerEndpointService {
     const CAPACITY: u64 = 64;
     const PROBED_LIFETIME: Duration = Duration::from_secs(24 * 60 * 60);
+    const ALIAS_LOOKUP_BUDGET: Duration = Duration::from_secs(1);
 
-    pub fn new(resolver: SrvResolver, probe: DefaultPortProbe) -> Self {
+    pub fn new(resolver: SrvResolver, probe: DefaultPortProbe, known: Arc<KnownIdentifiers>) -> Self {
         Self {
             resolver,
             probe,
+            known,
             cache: Cache::builder()
                 .max_capacity(Self::CAPACITY)
                 .expire_after(ServerEndpointExpiry)
@@ -41,8 +47,12 @@ impl ServerEndpointService {
         }
     }
 
-    pub fn new_shared(resolver: SrvResolver, probe: DefaultPortProbe) -> Arc<Self> {
-        Arc::new(Self::new(resolver, probe))
+    pub fn new_shared(
+        resolver: SrvResolver,
+        probe: DefaultPortProbe,
+        known: Arc<KnownIdentifiers>,
+    ) -> Arc<Self> {
+        Arc::new(Self::new(resolver, probe, known))
     }
 
     /// The endpoint for a saved server, from the cache while the entry lives.
@@ -66,10 +76,13 @@ impl ServerEndpointService {
 
     /// Resolves again and replaces the cache entry. Called at the start of a session.
     pub async fn refresh(&self, identity: &str) -> Result<ServerEndpoint, String> {
+        // Known before anything can fail and log it.
+        self.known.register_server(identity);
         let address = ServerAddress::parse(identity).map_err(|e| e.to_string())?;
         let resolution = self.resolver.resolve(&address).await;
         let lifetime = Self::lifetime(&resolution);
         let endpoint = self.probe_default(resolution.endpoint).await;
+        self.register_aliases(identity, &endpoint).await;
         self.cache
             .insert(
                 identity.to_string(),
@@ -80,6 +93,21 @@ impl ServerEndpointService {
             )
             .await;
         Ok(endpoint)
+    }
+
+    // The SRV target and the IPs the endpoint resolves to group with the address the player
+    // entered. A lookup that fails or is slow only leaves those IPs unknown; it never delays a
+    // connect by more than the budget.
+    async fn register_aliases(&self, identity: &str, endpoint: &ServerEndpoint) {
+        let host = endpoint.address().host().to_string();
+        self.known.register_server_alias(identity, &host);
+        let lookup = tokio::net::lookup_host((host.trim_matches(['[', ']']), endpoint.port()));
+        if let Ok(Ok(addresses)) = tokio::time::timeout(Self::ALIAS_LOOKUP_BUDGET, lookup).await {
+            for address in addresses {
+                self.known
+                    .register_server_alias(identity, &address.ip().to_string());
+            }
+        }
     }
 
     // A `Default` endpoint is only a guess at 443. The port the probe finds replaces it; when
