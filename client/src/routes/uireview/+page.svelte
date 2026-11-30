@@ -298,7 +298,7 @@
                 ondeal={noop}
                 onnodecraftguide={noop}
                 onguide={noop}
-                oncopyinvite={noop}
+                oncopyinvite={async () => true}
                 onback={noop}
                 onsignin={noop}
             />

@@ -188,9 +188,14 @@
         resolver?.input(value);
     }
 
-    async function copyInvite(): Promise<void> {
+    /** False when there is no clipboard or it refused the write. */
+    async function copyInvite(): Promise<boolean> {
         Analytics.track("WikiCtaClicked", { cta: "invite" });
-        await navigator.clipboard?.writeText(InviteMessage.TEXT).catch(() => {});
+        if (!navigator.clipboard) return false;
+        return navigator.clipboard
+            .writeText(InviteMessage.TEXT)
+            .then(() => true)
+            .catch(() => false);
     }
 
     /**
@@ -351,7 +356,7 @@
                 Analytics.track("WikiCtaClicked", { cta: "install_guide" });
                 openExternal(INSTALL_GUIDE_URL);
             }}
-            oncopyinvite={() => void copyInvite()}
+            oncopyinvite={copyInvite}
             onback={() => flow?.go("gate")}
             onsignin={() => flow?.go("login")}
         />

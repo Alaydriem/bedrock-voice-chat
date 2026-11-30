@@ -146,11 +146,11 @@ msgstr ""
 msgid "A Bedrock add-on, or the Fabric or Paper mod for Java"
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:78
+#: src/components/login/GateScreen.svelte:76
 msgid "A BVC server is running for your world and you have its address. Sign in with the Microsoft account you play Minecraft with."
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:79
+#: src/components/login/NoServerScreen.svelte:121
 msgid "A friend runs the server"
 msgstr ""
 
@@ -416,7 +416,7 @@ msgid "Available now"
 msgstr ""
 
 #: src/components/login/IntroScreen.svelte:475
-#: src/components/login/NoServerScreen.svelte:93
+#: src/components/login/NoServerScreen.svelte:143
 #: src/components/settings/SettingsScreen.svelte:173
 msgid "Back"
 msgstr ""
@@ -473,7 +473,7 @@ msgstr ""
 msgid "Banned"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:20
+#: src/components/login/NoServerScreen.svelte:42
 msgid "Bedrock or Java server hosting with BVC"
 msgstr ""
 
@@ -493,7 +493,7 @@ msgstr ""
 msgid "Bedrock Voice Chat needs access to your microphone to enable voice communication. Please grant microphone permissions in your system settings and return to the dashboard."
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:55
+#: src/components/login/GateScreen.svelte:53
 msgid "Before you sign in"
 msgstr ""
 
@@ -521,8 +521,8 @@ msgstr ""
 msgid "BVC needs"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:41
-msgid "BVC needs the Pro plan and its Dedicated IP"
+#: src/components/login/NoServerScreen.svelte:66
+msgid "BVC needs the Pro plan and its dedicated IP"
 msgstr ""
 
 #: src/components/settings/panes/ManagePlayersPane.svelte:475
@@ -558,7 +558,7 @@ msgstr ""
 #: src/components/settings/ProxyServerEditor.svelte:153
 #: src/components/settings/XboxSignIn.svelte:103
 #: src/js/app/serverList/AddServerRoute.ts:31
-#: src/routes/login/+page.svelte:288
+#: src/routes/login/+page.svelte:293
 msgid "Cancel"
 msgstr ""
 
@@ -832,8 +832,8 @@ msgstr ""
 msgid "connected, last frame {ms}ms ago"
 msgstr ""
 
-#: src/routes/login/+page.svelte:253
-#: src/routes/login/+page.svelte:275
+#: src/routes/login/+page.svelte:258
+#: src/routes/login/+page.svelte:280
 msgid "Connecting"
 msgstr ""
 
@@ -874,6 +874,10 @@ msgstr ""
 msgid "Continue with a code"
 msgstr ""
 
+#: src/components/login/NoServerScreen.svelte:130
+msgid "Copied ✓"
+msgstr ""
+
 #: src/components/settings/XboxSignIn.svelte:70
 msgid "Copied."
 msgstr ""
@@ -899,7 +903,7 @@ msgstr ""
 msgid "Copy id for {name}"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:86
+#: src/components/login/NoServerScreen.svelte:134
 msgid "Copy message →"
 msgstr ""
 
@@ -928,6 +932,10 @@ msgstr ""
 msgid "Copy ws://{address}"
 msgstr ""
 
+#: src/components/login/NoServerScreen.svelte:132
+msgid "Could not copy"
+msgstr ""
+
 #: src/components/audio/PlaybackTest.svelte:40
 msgid "Could not play through that device. Try another one."
 msgstr ""
@@ -952,7 +960,7 @@ msgstr ""
 msgid "Couldn't load the players"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:23
+#: src/components/login/NoServerScreen.svelte:45
 msgid "Create a"
 msgstr ""
 
@@ -1196,7 +1204,7 @@ msgstr ""
 msgid "Finish setup"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:48
+#: src/components/login/NoServerScreen.svelte:73
 msgid "Follow the Nodecraft guide"
 msgstr ""
 
@@ -1238,11 +1246,11 @@ msgstr ""
 msgid "Gamertag"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:32
+#: src/components/login/NoServerScreen.svelte:54
 msgid "Get a Minecraft Server with BVC"
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:103
+#: src/components/login/GateScreen.svelte:101
 msgid "Get a server →"
 msgstr ""
 
@@ -1325,7 +1333,7 @@ msgstr ""
 msgid "HTTP connection succeeded but the voice connection (QUIC/UDP) was blocked. This usually means a firewall is blocking UDP traffic on the voice port. Check your firewall settings or contact your server administrator."
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:95
+#: src/components/login/NoServerScreen.svelte:145
 msgid "I have an address — sign in"
 msgstr ""
 
@@ -1391,11 +1399,11 @@ msgstr ""
 msgid "Install"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:50
+#: src/components/login/NoServerScreen.svelte:75
 msgid "Install BVC and add its config file"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:75
+#: src/components/login/NoServerScreen.svelte:113
 msgid "Install guide →"
 msgstr ""
 
@@ -1403,7 +1411,7 @@ msgstr ""
 msgid "Interface"
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:57
+#: src/components/login/GateScreen.svelte:55
 msgid "Is a BVC server already set up for"
 msgstr ""
 
@@ -1658,11 +1666,11 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:26
+#: src/components/login/NoServerScreen.svelte:48
 msgid "Need a Minecraft Server? Don't know where to start? Run BVC on Nodecraft, and get 30% off your first month of hosting."
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:98
+#: src/components/login/GateScreen.svelte:96
 msgid "Need a Minecraft Server? Run BVC on Nodecraft, and get 30% off your first month of hosting."
 msgstr ""
 
@@ -1690,7 +1698,7 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:95
+#: src/components/login/GateScreen.svelte:93
 msgid "No · or I am not sure"
 msgstr ""
 
@@ -1813,7 +1821,7 @@ msgstr ""
 msgid "No server has that name. Check the spelling"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:16
+#: src/components/login/NoServerScreen.svelte:38
 msgid "No server yet"
 msgstr ""
 
@@ -1841,7 +1849,7 @@ msgstr ""
 msgid "No world to send to yet"
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:96
+#: src/components/login/GateScreen.svelte:94
 msgid "Nobody has set it up yet"
 msgstr ""
 
@@ -1865,11 +1873,11 @@ msgstr ""
 msgid "Nobody you have changed has that name."
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:53
+#: src/components/login/NoServerScreen.svelte:79
 msgid "Nodecraft guide"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:23
+#: src/components/login/NoServerScreen.svelte:45
 msgid "Nodecraft Server"
 msgstr ""
 
@@ -2128,7 +2136,11 @@ msgstr ""
 msgid "Opens above"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:39
+#: src/components/login/NoServerScreen.svelte:100
+msgid "Or"
+msgstr ""
+
+#: src/components/login/NoServerScreen.svelte:64
 msgid "Order a Pro server with the deal"
 msgstr ""
 
@@ -2363,7 +2375,7 @@ msgstr ""
 msgid "Reach"
 msgstr ""
 
-#: src/routes/login/+page.svelte:283
+#: src/routes/login/+page.svelte:288
 msgid "Reaching"
 msgstr ""
 
@@ -2597,7 +2609,7 @@ msgstr ""
 msgid "Run the BVC server"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:72
+#: src/components/login/NoServerScreen.svelte:110
 msgid "Run your own BVC instance alongside your server"
 msgstr ""
 
@@ -2720,7 +2732,7 @@ msgstr ""
 msgid "Server chat"
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:42
+#: src/components/login/GateScreen.svelte:40
 msgid "Server check"
 msgstr ""
 
@@ -2796,6 +2808,10 @@ msgstr ""
 msgid "Session"
 msgstr ""
 
+#: src/components/login/GateScreen.svelte:35
+msgid "SET UP YOUR OWN"
+msgstr ""
+
 #: src/components/dashboard/ServerRail.svelte:52
 #: src/components/settings/SettingsScreen.svelte:150
 msgid "Settings"
@@ -2804,10 +2820,6 @@ msgstr ""
 #: src/components/settings/panes/ManagePlayersPane.svelte:314
 #: src/components/settings/panes/ManagePlayersPane.svelte:375
 msgid "Settings for {name}"
-msgstr ""
-
-#: src/components/login/NoServerScreen.svelte:61
-msgid "Share the address — everyone talks"
 msgstr ""
 
 #: src/components/login/IntroScreen.svelte:423
@@ -2827,12 +2839,13 @@ msgid "Show status"
 msgstr ""
 
 #: src/components/login/CodeScreen.svelte:85
+#: src/components/login/NoServerScreen.svelte:87
 #: src/components/settings/panes/ConnectPane.svelte:229
 #: src/js/app/serverList/PlateView.ts:43
 msgid "Sign in"
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:83
+#: src/components/login/GateScreen.svelte:81
 msgid "Sign in →"
 msgstr ""
 
@@ -2849,7 +2862,7 @@ msgstr ""
 msgid "Sign in to Xbox again"
 msgstr ""
 
-#: src/routes/login/+page.svelte:281
+#: src/routes/login/+page.svelte:286
 msgid "Sign in using your browser"
 msgstr ""
 
@@ -2871,7 +2884,7 @@ msgstr ""
 msgid "Sign out"
 msgstr ""
 
-#: src/routes/login/+page.svelte:269
+#: src/routes/login/+page.svelte:274
 msgid "Sign out and start over"
 msgstr ""
 
@@ -2899,7 +2912,7 @@ msgstr ""
 msgid "Signed out"
 msgstr ""
 
-#: src/routes/login/+page.svelte:303
+#: src/routes/login/+page.svelte:308
 msgid "Signing in with the account you play on"
 msgstr ""
 
@@ -2920,7 +2933,7 @@ msgstr ""
 msgid "Slow enough to hear as a fade, fast enough not to clip a word."
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:76
+#: src/components/login/GateScreen.svelte:74
 msgid "Someone already set it up"
 msgstr ""
 
@@ -3168,7 +3181,7 @@ msgstr ""
 msgid "Then go to"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:81
+#: src/components/login/NoServerScreen.svelte:123
 msgid "They only have to do it once. Copy a short message with the guide link and send it over."
 msgstr ""
 
@@ -3509,6 +3522,10 @@ msgstr ""
 msgid "Waiting for a member"
 msgstr ""
 
+#: src/components/login/GateScreen.svelte:36
+msgid "WAITING ON YOUR ANSWER"
+msgstr ""
+
 #: src/components/login/IntroScreen.svelte:328
 msgid "Walk up to someone."
 msgstr ""
@@ -3538,7 +3555,7 @@ msgstr ""
 msgid "WebSocket server"
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:110
+#: src/components/login/GateScreen.svelte:108
 msgid "What is BVC?"
 msgstr ""
 
@@ -3593,6 +3610,10 @@ msgstr ""
 msgid "Wiki"
 msgstr ""
 
+#: src/components/login/NoServerScreen.svelte:89
+msgid "with your address, then share it with your friends"
+msgstr ""
+
 #: src/js/app/dashboard/DiagnosticsView.ts:415
 msgid "Worst direction"
 msgstr ""
@@ -3605,7 +3626,7 @@ msgstr ""
 msgid "Xbox Live could not be reached. Please try again in a moment."
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:75
+#: src/components/login/GateScreen.svelte:73
 msgid "Yes · I have an address"
 msgstr ""
 
@@ -3696,6 +3717,10 @@ msgstr ""
 msgid "Your device's secure storage rejected the write"
 msgstr ""
 
+#: src/components/login/GateScreen.svelte:33
+msgid "YOUR FRIENDS ARE WAITING"
+msgstr ""
+
 #: src/js/app/dashboard/DiagnosticsCopy.ts:88
 msgid "Your input device is running at {kHz} kHz. BVC expects 48 kHz."
 msgstr ""
@@ -3713,7 +3738,7 @@ msgid "Your operating system will ask. BVC never listens outside a session."
 msgstr ""
 
 #: src/components/login/IntroScreen.svelte:216
-#: src/components/login/NoServerScreen.svelte:70
+#: src/components/login/NoServerScreen.svelte:108
 msgid "Your own server"
 msgstr ""
 
@@ -3741,11 +3766,11 @@ msgstr ""
 msgid "Your sign-in for this server is still valid, but its voice connection presented a certificate this device cannot verify. Only the server operator can fix this. Your saved sign-in has been kept."
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:48
+#: src/components/login/GateScreen.svelte:46
 msgid "Your world"
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:60
+#: src/components/login/GateScreen.svelte:58
 msgid "Your world needs a BVC server running somewhere before anyone can talk. If that is already done, all you need is its address."
 msgstr ""
 

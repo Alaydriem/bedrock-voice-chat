@@ -238,8 +238,8 @@
                                 </button>
 
                                 <div
-                                    class="rad-steps rad-rise"
-                                    style="--d: 270; width: 100%; max-width: 560px; text-align: left"
+                                    class="rad-steps rad-steps--open-end rad-gate-head__block rad-rise"
+                                    style="--d: 270"
                                 >
                                     <div class="rad-step">
                                         <span class="rad-step__n">1</span>
@@ -248,11 +248,11 @@
                                                 >Order a Pro server with the deal</span
                                             >
                                             <span class="rad-step__note"
-                                                >BVC needs the Pro plan and its Dedicated IP</span
+                                                >BVC needs the Pro plan and its dedicated IP</span
                                             ></span
                                         >
                                     </div>
-                                    <div class="rad-step">
+                                    <div class="rad-step rad-step--action">
                                         <span class="rad-step__n">2</span>
                                         <span
                                             ><span class="rad-step__title"
@@ -260,30 +260,43 @@
                                             >
                                             <span class="rad-step__note"
                                                 >Install BVC and add its config file</span
-                                            >
-                                            <button
-                                                class="rad-pill-link"
-                                                style="margin-top: 8px"
-                                                data-toast="Opens bedrockvoicechat.com/wiki/platforms/nodecraft"
-                                            >
-                                                Nodecraft guide
-                                                <span class="rad-pill-link__ext">&#8599;</span>
-                                            </button></span
+                                            ></span
                                         >
+                                        <button
+                                            class="rad-pill-link"
+                                            data-toast="Opens bedrockvoicechat.com/wiki/platforms/nodecraft"
+                                        >
+                                            Nodecraft guide
+                                            <span class="rad-pill-link__ext">&#8599;</span>
+                                        </button>
                                     </div>
                                     <div class="rad-step">
                                         <span class="rad-step__n">3</span>
                                         <span
                                             ><span class="rad-step__title"
-                                                >Share the address &mdash; everyone talks</span
+                                                ><button
+                                                    class="rad-inline-link"
+                                                    data-rad-goto="login"
+                                                >
+                                                    Sign in
+                                                </button>
+                                                with your address, then share it with your
+                                                friends</span
                                             ></span
                                         >
                                     </div>
                                 </div>
 
                                 <div
-                                    class="rad-choices rad-rise"
-                                    style="--d: 330; width: 100%; max-width: 560px; text-align: left"
+                                    class="rad-or rad-gate-head__block rad-gate-head__block--wide rad-rise"
+                                    style="--d: 330"
+                                    role="separator"
+                                >
+                                    Or
+                                </div>
+                                <div
+                                    class="rad-choices rad-choices--split rad-gate-head__block rad-gate-head__block--wide rad-rise"
+                                    style="--d: 330"
                                 >
                                     <button
                                         class="rad-choice"

@@ -103,6 +103,21 @@ describe("GateScreen", () => {
         );
     });
 
+    // A count of dots means nothing before sign-in. The caption says what the answer leads to.
+    it("says your friends are waiting over the answer that has a server", async () => {
+        render(GateScreen, { props: { ...base, onhaveserver: vi.fn(), onnoserver: vi.fn() } });
+        await userEvent.hover(screen.getByText(/someone already set it up/i));
+        expect(screen.getByText(/your friends are waiting/i)).toBeInTheDocument();
+        expect(screen.queryByText(/in earshot/i)).toBeNull();
+    });
+
+    it("says set up your own over the answer that has no server", async () => {
+        render(GateScreen, { props: { ...base, onhaveserver: vi.fn(), onnoserver: vi.fn() } });
+        await userEvent.hover(screen.getByText(/nobody has set it up yet/i));
+        expect(screen.getByText(/^set up your own$/i)).toBeInTheDocument();
+        expect(screen.queryByText(/nobody in range/i)).toBeNull();
+    });
+
     // Polled rather than asserted immediately: the ring decays into `empty` over
     // several frames instead of cutting, so the state arrives a moment after the
     // pointer does. Asserting on the next tick would pass or fail on timing.

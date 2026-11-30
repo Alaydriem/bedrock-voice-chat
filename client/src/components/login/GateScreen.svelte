@@ -28,14 +28,12 @@
         considering === "yes" ? "live" : considering === "no" ? "empty" : "lock",
     );
 
-    let audible = $state(0);
-
     let caption = $derived(
         considering === "yes"
-            ? `${audible} IN EARSHOT`
+            ? I18n.t("YOUR FRIENDS ARE WAITING")
             : considering === "no"
-              ? "NOBODY IN RANGE"
-              : "WAITING ON YOUR ANSWER",
+              ? I18n.t("SET UP YOUR OWN")
+              : I18n.t("WAITING ON YOUR ANSWER"),
     );
 </script>
 
@@ -43,7 +41,7 @@
     <div class="rad-split rad-split--no-visual-on-phone">
         <div class="rad-visual-pane">
             <div class="rad-visual">
-                <ProximityRing {mode} onaudible={(n) => (audible = n)} class="rad-ring--fill" />
+                <ProximityRing {mode} class="rad-ring--fill" />
                 <span class="rad-caption">
                     <span class="rad-label">{I18n.t("Your world")}</span>
                     <span class="rad-caption__value">{caption}</span>
