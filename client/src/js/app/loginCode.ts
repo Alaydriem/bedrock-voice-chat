@@ -53,7 +53,7 @@ export default class LoginCode extends BVCApp {
 
         this.isSubmittingStore.set(true);
         try {
-            info(`Attempting code login to ${this.serverUrl}`);
+            info("attempting code login", { server: this.serverUrl });
             const response = await invoke<LoginResponse>("code_login", {
                 server: this.serverUrl,
                 code,

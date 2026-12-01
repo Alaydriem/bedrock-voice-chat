@@ -149,20 +149,36 @@ pub fn run() {
     // Created empty ahead of Sentry so the enricher holds the one identity analytics and feature
     // flags share. Setup fills it in once the store is readable.
     let platform_id = analytics::PlatformId::new_shared(String::new());
-    let sentry_enricher =
-        analytics::sentry::SentryEnricher::new_shared(platform_id.clone(), analytics::DeviceProbe::current());
+    let pseudonym = common::telemetry::Pseudonym::baked_shared();
+    let session_context = analytics::SessionContext::new_shared(pseudonym.clone());
+    let known_identifiers = analytics::KnownIdentifiers::new_shared(pseudonym.clone());
+    let sentry_enricher = analytics::sentry::SentryEnricher::new_shared(
+        platform_id.clone(),
+        analytics::DeviceProbe::current(),
+        session_context.clone(),
+        analytics::sentry::Scrubber::new_shared(pseudonym.clone(), known_identifiers.clone()),
+    );
+
+    let sentry_environment = match Variant::get() {
+        Variant::Dev => "development",
+        Variant::Release => "production",
+    };
+    // The webview reports under the same release and environment, read through this service.
+    let telemetry_identity = analytics::TelemetryIdentityService::new_shared(
+        platform_id.clone(),
+        session_context.clone(),
+        known_identifiers.clone(),
+        env!("SENTRY_RELEASE").to_string(),
+        sentry_environment.to_string(),
+    );
 
     let mut sentry_options = sentry::ClientOptions {
         release: Some(env!("SENTRY_RELEASE").into()),
+        // Left as None, the contexts integration fills in the computer's hostname.
+        server_name: Some(std::env::consts::OS.into()),
         enable_logs: true,
         traces_sample_rate: 0.1,
-        environment: Some(
-            match Variant::get() {
-                Variant::Dev => "development",
-                Variant::Release => "production",
-            }
-            .into(),
-        ),
+        environment: Some(sentry_environment.into()),
         ..Default::default()
     };
     sentry_enricher.install(&mut sentry_options);
@@ -260,6 +276,8 @@ pub fn run() {
             crate::commands::about::get_platform_id,
             crate::commands::about::get_device_info,
             crate::commands::about::refresh_platform_id,
+            crate::commands::telemetry::register_known_identifiers,
+            crate::commands::telemetry::get_telemetry_identity,
             // Authentication
             crate::auth::commands::check_server,
             crate::auth::commands::server_login,
@@ -485,7 +503,10 @@ pub fn run() {
 
             app.manage(sentry_enricher.clone());
 
-            let log_context = crate::logging::LogContext::new_shared();
+            app.manage(session_context.clone());
+            app.manage(known_identifiers.clone());
+            app.manage(telemetry_identity.clone());
+            telemetry_identity.spawn_watcher(app.handle().clone());
 
             let mut sinks = vec![crate::logging::LogSinkType::Console(
                 tauri_plugin_curia::ConsoleSink::new(
@@ -502,7 +523,7 @@ pub fn run() {
                     dir,
                     "bedrock-voice-chat".to_string(),
                     curia::Level::Info,
-                    crate::logging::JsonFormatter::new(log_context.clone()).formatter(),
+                    crate::logging::JsonFormatter::new(session_context.clone()).formatter(),
                     crate::logging::LOG_MAX_FILE_SIZE,
                     tauri_plugin_curia::RotationStrategy::KeepSome(
                         crate::logging::LOG_ARCHIVES_KEPT,
@@ -521,7 +542,8 @@ pub fn run() {
             if sentry_enabled {
                 let sentry_sink = Arc::new(crate::logging::SentrySink::new(
                     telemetry.clone(),
-                    log_context.clone(),
+                    session_context.clone(),
+                    known_identifiers.clone(),
                     curia::Level::Info,
                 ));
                 app.manage(sentry_sink.clone());
@@ -711,6 +733,8 @@ pub fn run() {
             let mut analytics_service = analytics::AnalyticsService::new(
                 telemetry.clone(),
                 platform_id.clone(),
+                session_context.clone(),
+                known_identifiers.clone(),
             );
 
             if let (Some(key), Some(host)) = (option_env!("POSTHOG_KEY"), option_env!("POSTHOG_HOST")) {
@@ -892,6 +916,7 @@ pub fn run() {
                     common::net::srv::SrvResolverConfig::production(),
                 ),
                 network::DefaultPortProbe::standard(),
+                known_identifiers.clone(),
             );
             app.manage(endpoints);
             let app_state = AppState::new(store.clone(), handle.clone());

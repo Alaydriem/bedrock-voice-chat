@@ -70,7 +70,7 @@
 
         try {
             await invoke("set_audio_device", { device });
-            info(`Audio device changed to ${device.display_name} for ${io}`);
+            info("audio device changed", { device_name: device.display_name, io });
             Analytics.track("AudioDeviceChanged", { device_type: io });
             await invoke("change_audio_device");
         } catch (e) {

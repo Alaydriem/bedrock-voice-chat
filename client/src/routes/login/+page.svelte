@@ -106,8 +106,6 @@
         unsubs.push(instance.authUrl.subscribe((v) => (authUrl = v)));
         unsubs.push(instance.attachVisibilityTracking());
 
-        Analytics.track("LoginShown");
-
         // Read on mount rather than when a connect fails, so the failure screen has it the
         // moment it appears.
         void invoke<string>("get_platform_id")
@@ -116,11 +114,11 @@
 
         /*
          * Built before anything awaits, so no store read can leave it null — every screen
-         * change on this page goes through it, including "What is this?", which is the only
-         * route back into the introduction.
+         * change on this page goes through it, including "What is BVC?" and "What is this?",
+         * the two routes into the introduction.
          *
-         * It opens on sign-in because that is the answer for anyone who has signed in before.
-         * The gate below only has to move someone forward into the introduction.
+         * It opens on sign-in because that is the answer for anyone with a saved server.
+         * The gate below only has to move someone with none to the server check.
          */
         flow = new ScreenFlow({
             screens: SCREENS,
@@ -135,12 +133,18 @@
 
         (async () => {
             const params = new URLSearchParams(window.location.search);
-            // An unreadable store is not evidence of a first run. Someone who has been through the
-            // introduction should not be handed it again because a read failed, so the benefit of
-            // the doubt goes to the sign-in screen.
-            const seen = await gate.hasSeenOnboarding().catch(() => true);
-            const entry = LaunchGate.resolveEntry(seen, params);
+            // The escape-hatch logout removes the current server, so it runs before the
+            // server list is read. Logging out of the last server then shows the server check.
+            await instance.runEscapeHatch();
+            // A callback that completed before this mount — a cold-started OAuth return —
+            // leaves its error in the store. It is read before the entry is chosen, because it
+            // belongs on the sign-in screen, and surfaced once the page is initialised.
+            const pendingError = await instance.consumeAuthError().catch(() => null);
+            const entry = await gate.resolve(params, pendingError !== null);
             if (entry !== "login") flow?.go(entry);
+            // Fired once the first screen is known, so the funnel can count launches that
+            // showed the server check apart from launches that went to sign-in.
+            Analytics.track("LoginShown", { entry });
 
             const pageState = await instance.initializePage();
             if (pageState.isAddServer) {
@@ -151,9 +155,6 @@
                 resolver?.input(pageState.prefilledServer);
             }
 
-            // A callback that completed before this mount — a cold-started OAuth return —
-            // leaves its error in the store; surface it now.
-            const pendingError = await instance.consumeAuthError();
             if (pendingError) instance.surfaceAuthError(pendingError);
 
             // Failures from a callback that resolves while this page stays mounted.
@@ -174,16 +175,27 @@
     });
 
     const INSTALL_GUIDE_URL = "https://bedrockvoicechat.com/wiki";
-    const SITE_URL = "https://bedrockvoicechat.com";
+    const NODECRAFT_REFERRAL_URL = "https://nodecraft.com/r/alaydriem";
+    const NODECRAFT_GUIDE_URL = "https://bedrockvoicechat.com/wiki/platforms/nodecraft/";
+
+    /** A failed opener must not throw out of the click that asked for it. */
+    function openExternal(url: string): void {
+        void openUrl(url).catch(() => {});
+    }
 
     function handleInput(value: string): void {
         app?.setServerInput(value);
         resolver?.input(value);
     }
 
-    async function copyInvite(): Promise<void> {
-        Analytics.track("WikiCtaClicked");
-        await navigator.clipboard?.writeText(InviteMessage.TEXT).catch(() => {});
+    /** False when there is no clipboard or it refused the write. */
+    async function copyInvite(): Promise<boolean> {
+        Analytics.track("WikiCtaClicked", { cta: "invite" });
+        if (!navigator.clipboard) return false;
+        return navigator.clipboard
+            .writeText(InviteMessage.TEXT)
+            .then(() => true)
+            .catch(() => false);
     }
 
     /**
@@ -252,7 +264,7 @@
                         slowAfterSeconds={4}
                     >
                         <!--
-              The escape hatch. `?logout=true` is read by Login.initializePage, which
+              The escape hatch. `?logout=true` is read by Login.runEscapeHatch, which
               stops the input device, the output device and the network stream, each
               behind its own timeout — bounded because the subsystem that hung is the
               one being torn down. Do not rename the parameter.
@@ -299,8 +311,9 @@
         </RadScreen>
     {:else if screen === "intro"}
         <!--
-      Leaving the introduction is what retires it, whether that was the last step or the
-      skip. Opening it is not: quitting the app part-way through should bring it back.
+      Leaving the introduction, by the last step or the skip, records that it was read.
+      The record routes nothing: the introduction opens only from "What is BVC?" and
+      "What is this?".
     -->
         <IntroScreen
             {step}
@@ -321,6 +334,8 @@
         />
     {:else if screen === "gate"}
         <GateScreen
+            {appVersion}
+            onintro={() => flow?.go("intro")}
             onhaveserver={() => flow?.go("login")}
             onnoserver={() => {
                 Analytics.track("NoServerClicked");
@@ -329,20 +344,20 @@
         />
     {:else if screen === "notyet"}
         <NoServerScreen
+            ondeal={() => {
+                Analytics.track("HostingCtaClicked", { cta: "nodecraft" });
+                openExternal(NODECRAFT_REFERRAL_URL);
+            }}
+            onnodecraftguide={() => {
+                Analytics.track("WikiCtaClicked", { cta: "nodecraft_guide" });
+                openExternal(NODECRAFT_GUIDE_URL);
+            }}
             onguide={() => {
-                Analytics.track("WikiCtaClicked");
-                void openUrl(INSTALL_GUIDE_URL);
+                Analytics.track("WikiCtaClicked", { cta: "install_guide" });
+                openExternal(INSTALL_GUIDE_URL);
             }}
-            oncopyinvite={() => void copyInvite()}
-            onwatch={() => {
-                Analytics.track("HostingCtaClicked");
-                void openUrl(SITE_URL);
-            }}
-            onwiki={() => {
-                Analytics.track("WikiCtaClicked");
-                void app?.openWiki();
-            }}
-            ondiscord={() => void app?.openDiscord()}
+            oncopyinvite={copyInvite}
+            onback={() => flow?.go("gate")}
             onsignin={() => flow?.go("login")}
         />
     {:else if screen === "code"}

@@ -74,6 +74,8 @@ function build(fixture: Fixture) {
         return fixture.setupComplete ?? true;
     });
 
+    const registerKnown = vi.fn(async (_servers: string[], _players: string[]) => {});
+
     const manager = new ServerRosterManager({
         serverList: serverList as never,
         preflight,
@@ -83,10 +85,12 @@ function build(fixture: Fixture) {
         credentials,
         isCertificateExpired,
         isSetupComplete,
+        registerKnown,
     });
 
     return {
         manager,
+        registerKnown,
         serverList,
         preflight,
         forgetCredentials,
@@ -99,6 +103,18 @@ function build(fixture: Fixture) {
 }
 
 describe("loading the list", () => {
+    // Telemetry scrubbing must know every saved server and gamertag before a preflight can
+    // fail and report one of them.
+    it("tells the Rust side every saved server and gamertag", async () => {
+        const { manager, registerKnown } = build({ servers: ["https://a", "https://b"] });
+        await manager.load();
+
+        expect(registerKnown).toHaveBeenCalledWith(
+            ["https://a", "https://b"],
+            ["Alaydriem", "Alaydriem"],
+        );
+    });
+
     it("draws every saved server before any of them is checked", async () => {
         const { manager, preflight } = build({ servers: ["https://a", "https://b"] });
         const count = await manager.load();

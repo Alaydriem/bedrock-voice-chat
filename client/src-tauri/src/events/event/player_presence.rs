@@ -26,6 +26,7 @@ impl Presence {
             if let Ok(payload) = serde_json::from_str::<Presence>(&event.payload()) {
                 curia::info!("player presence changed", {
                     player: payload.player,
+                    game: "minecraft",
                     status: payload.status,
                 });
             }

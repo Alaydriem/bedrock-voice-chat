@@ -18,6 +18,7 @@ pub mod response;
 #[cfg(any(feature = "quic", feature = "net"))]
 pub mod rustls;
 pub mod structs;
+pub mod telemetry;
 pub mod tls;
 pub mod traits;
 

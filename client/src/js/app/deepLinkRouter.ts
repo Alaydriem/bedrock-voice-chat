@@ -48,7 +48,7 @@ export class DeepLinkRouter {
      * Route a deep link URL to the appropriate handler
      */
     async route(url: string): Promise<void> {
-        info(`DeepLinkRouter: Routing URL: ${url.split(/[?#]/)[0]}`);
+        info("DeepLinkRouter: routing a deep link", { url: url.split(/[?#]/)[0] });
 
         if (DeepLinkRouter.routedUrls.has(url)) {
             info(`DeepLinkRouter: URL already routed this session, skipping`);
@@ -86,7 +86,7 @@ export class DeepLinkRouter {
             return false;
         }
 
-        info(`DeepLinkRouter: Found pending deep link: ${url}`);
+        info("DeepLinkRouter: found a pending deep link", { url: url.split(/[?#]/)[0] });
         await this.route(url);
         return true;
     }

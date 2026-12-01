@@ -35,6 +35,12 @@ impl Connector {
             crate::analytics::PlatformId::new_shared(
                 "00000000-0000-0000-0000-000000000000".to_string(),
             ),
+            crate::analytics::SessionContext::new_shared(
+                common::telemetry::Pseudonym::baked_shared(),
+            ),
+            crate::analytics::KnownIdentifiers::new_shared(
+                common::telemetry::Pseudonym::baked_shared(),
+            ),
         ))
     }
 

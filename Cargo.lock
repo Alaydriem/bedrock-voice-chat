@@ -1264,6 +1264,7 @@ dependencies = [
 name = "bedrock-voice-chat-client"
 version = "1.0.0-beta.27"
 dependencies = [
+ "aho-corasick",
  "anyhow",
  "async-mutex",
  "async-trait",
@@ -1306,6 +1307,7 @@ dependencies = [
  "rand 0.10.2",
  "rcgen 0.14.10",
  "redb",
+ "regex",
  "reqwest 0.12.28",
  "ringbuf",
  "rodio",
@@ -2247,6 +2249,7 @@ dependencies = [
  "erased-serde",
  "hickory-proto",
  "hickory-resolver",
+ "hmac 0.12.1",
  "leb128",
  "moka",
  "nanoid",

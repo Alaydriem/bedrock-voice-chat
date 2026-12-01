@@ -25,4 +25,6 @@ export interface ServerRosterDeps {
     readonly isCertificateExpired: (server: string) => Promise<boolean>;
     /** Whether device setup has been finished. A store read, so no server or certificate is needed to ask. */
     readonly isSetupComplete: () => Promise<boolean>;
+    /** Tells telemetry scrubbing the saved servers and their gamertags. Never sends them anywhere. */
+    readonly registerKnown: (servers: string[], players: string[]) => Promise<void>;
 }

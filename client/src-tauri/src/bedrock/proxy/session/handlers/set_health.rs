@@ -50,6 +50,7 @@ impl<'a> BedrockPacketHandler for SetHealthHandler<'a> {
         };
         curia::info!("Bedrock proxy: emitting player death", {
             player: state.name().to_string(),
+            game: "minecraft",
         });
         emitter.try_send(event, world_uuid);
     }

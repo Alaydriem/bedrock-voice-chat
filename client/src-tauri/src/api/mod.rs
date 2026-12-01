@@ -134,7 +134,7 @@ impl Api {
                     // reported by the final failure below. Neither is worth a record of
                     // its own; as a breadcrumb it still rides along on any real report.
                     curia::debug!("request attempt failed; retrying", {
-                        connected_server: self.identity.clone(),
+                        server: self.identity.clone(),
                         attempt: attempt,
                         max_attempts: MAX_SEND_ATTEMPTS,
                         error: common::net::ErrorChain::render(&e),
@@ -153,13 +153,13 @@ impl Api {
                     // the first says nothing the first did not.
                     if report.first {
                         curia::error!("request failed", {
-                            connected_server: self.identity.clone(),
+                            server: self.identity.clone(),
                             attempts: attempt,
                             error: chain,
                         });
                     } else {
                         curia::debug!("request failed", {
-                            connected_server: self.identity.clone(),
+                            server: self.identity.clone(),
                             attempts: attempt,
                             error: chain,
                         });
@@ -167,7 +167,7 @@ impl Api {
 
                     if report.opened {
                         curia::debug!("repeated connection failures; backing off further requests", {
-                            connected_server: self.identity.clone(),
+                            server: self.identity.clone(),
                         });
                     }
 
@@ -209,7 +209,7 @@ impl Api {
             Err(circuit_breaker::SendError::Open) => Err(false),
             Err(circuit_breaker::SendError::Transport(e)) => {
                 curia::error!("unable to connect to the BVC server", {
-                    connected_server: self.identity.clone(),
+                    server: self.identity.clone(),
                     error: e.to_string(),
                 });
                 Err(false)
@@ -258,7 +258,7 @@ impl Api {
             }
             Err(circuit_breaker::SendError::Transport(e)) => {
                 curia::error!("failed to link the Java identity", {
-                    connected_server: self.identity.clone(),
+                    server: self.identity.clone(),
                     error: e.to_string(),
                 });
                 Err(format!("Connection failed: {}", e))
@@ -350,7 +350,7 @@ impl Api {
 
                     if let Ok(legacy) = serde_json::from_str::<LegacyApiConfig>(&body) {
                         curia::warn!("config parsed via legacy fallback; the server predates the bedrock/protocol fields", {
-                            connected_server: self.identity.clone(),
+                            server: self.identity.clone(),
                         });
                         return Ok(ApiConfigResponse {
                             status: legacy.status,
@@ -382,7 +382,7 @@ impl Api {
             }
             Err(circuit_breaker::SendError::Transport(e)) => {
                 curia::error!("unable to get config from the BVC server", {
-                    connected_server: self.identity.clone(),
+                    server: self.identity.clone(),
                     error: e.to_string(),
                 });
                 Err(format!("Connection failed: {}", e))

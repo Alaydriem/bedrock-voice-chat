@@ -2,9 +2,11 @@ use tauri_plugin_curia::curia::Fields;
 
 use crate::logging::Defect;
 
-use super::{Destination, FieldSpec, RoutedFields};
+use common::telemetry::ServerKind;
 
-const RESERVED: &[&str] = &["ts", "level", "target", "msg"];
+use super::{Destination, FieldSpec, PseudonymKind, RoutedFields};
+
+const RESERVED: &[&str] = &["ts", "level", "target", "msg", "session_id"];
 
 // AudioDeviceHost's variants are cfg-gated per platform, so the union is
 // declared here rather than a per-target set: a Windows user's log file read on
@@ -46,13 +48,18 @@ const DECLARED: &[FieldSpec] = &[
         variants: &[],
     },
     FieldSpec {
-        name: "player_hash",
-        destination: Destination::Attribute,
+        name: "player",
+        destination: Destination::Pseudonym(PseudonymKind::Player),
         variants: &[],
     },
     FieldSpec {
-        name: "connected_server",
-        destination: Destination::Attribute,
+        name: "server",
+        destination: Destination::Pseudonym(PseudonymKind::Server),
+        variants: &[],
+    },
+    FieldSpec {
+        name: "host",
+        destination: Destination::Pseudonym(PseudonymKind::Server),
         variants: &[],
     },
     FieldSpec {
@@ -72,11 +79,6 @@ const DECLARED: &[FieldSpec] = &[
     },
     FieldSpec {
         name: "seq",
-        destination: Destination::Attribute,
-        variants: &[],
-    },
-    FieldSpec {
-        name: "user_id",
         destination: Destination::Attribute,
         variants: &[],
     },
@@ -125,6 +127,19 @@ impl Vocabulary {
                     }
                     Destination::Context => {
                         routed.context.insert(key.clone(), value.clone());
+                    }
+                    Destination::Pseudonym(kind) => {
+                        // The kind of address identifies no one and separates LAN, CGNAT and
+                        // hosted failures, so it is a tag and joins the throttle fingerprint.
+                        if kind == PseudonymKind::Server {
+                            if let Some(address) = value.as_str() {
+                                routed.tags.push((
+                                    "server_kind".to_string(),
+                                    ServerKind::of(address).as_str().to_string(),
+                                ));
+                            }
+                        }
+                        routed.pseudonymized.insert(key.clone(), (kind, value.clone()));
                     }
                 },
                 // An undeclared field is still evidence. Context costs nothing

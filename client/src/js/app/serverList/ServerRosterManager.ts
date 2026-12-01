@@ -69,6 +69,10 @@ export class ServerRosterManager {
                     if (state) flow.hydrate(state);
                     return flow.isComplete();
                 }),
+            registerKnown:
+                deps?.registerKnown ??
+                ((servers: string[], players: string[]) =>
+                    invoke<void>("register_known_identifiers", { servers, players })),
         };
 
         this.entriesStore = writable<ServerRosterEntry[]>([]);
@@ -87,6 +91,14 @@ export class ServerRosterManager {
     async load(): Promise<number> {
         const saved = await this.deps.serverList.getServerList();
         BootTimeline.shared().mark("  ↳ server list read");
+
+        // Before any preflight runs, so a failure that names one of these is scrubbed.
+        void this.deps
+            .registerKnown(
+                saved.map((entry) => entry.server),
+                saved.map((entry) => entry.player).filter((player): player is string => !!player),
+            )
+            .catch(() => {});
 
         this.entriesStore.set(
             saved.map((entry) => ({
@@ -186,7 +198,7 @@ export class ServerRosterManager {
     async remove(server: string): Promise<NextAction> {
         try {
             await this.deps.forgetCredentials(server).catch((e) => {
-                info(`Could not clear credentials for ${server}: ${e}`);
+                info("could not clear credentials", { server, error: String(e) });
             });
 
             const remaining = await this.deps.serverList.removeServer(server);
@@ -198,7 +210,7 @@ export class ServerRosterManager {
             }
             return { kind: "none" };
         } catch (e) {
-            logError(`Failed to remove ${server}: ${e}`);
+            logError("failed to remove a saved server", { server, error: String(e) });
             this.patch(server, { note: I18n.t("That server could not be removed. Try again.") });
             return { kind: "none" };
         }
@@ -232,7 +244,7 @@ export class ServerRosterManager {
         // nothing saved goes to sign-in, which is where the introduction lives, and setup is a
         // device concern that cannot come before an account.
         if (!complete) {
-            info(`Device setup is not finished, going to setup before ${entry.server}`);
+            info("device setup is not finished, going to setup first", { server: entry.server });
             return { kind: "navigate", href: ServerRosterManager.SETUP_HREF };
         }
 
@@ -265,9 +277,10 @@ export class ServerRosterManager {
         ]);
 
         if (credentials.status === "rejected") {
-            info(
-                `No usable credentials for ${entry.server}, going to sign-in: ${credentials.reason}`,
-            );
+            info("no usable credentials, going to sign-in", {
+                server: entry.server,
+                error: String(credentials.reason),
+            });
             return { kind: "navigate", href: ServerRosterManager.SIGN_IN_HREF };
         }
 
@@ -275,9 +288,12 @@ export class ServerRosterManager {
             // An unreadable expiry is not an expired certificate. The dashboard checks this
             // again and does redirect on expiry, so guessing wrong here would send somebody to
             // re-authenticate over a keyring hiccup.
-            warn(`Could not read certificate expiry for ${entry.server}: ${expired.reason}`);
+            warn("could not read certificate expiry", {
+                server: entry.server,
+                error: String(expired.reason),
+            });
         } else if (expired.value) {
-            info(`Certificate expired for ${entry.server}, going to reauth`);
+            info("certificate expired, going to reauth", { server: entry.server });
             return {
                 kind: "navigate",
                 href: `/login?reauth=true&server=${entry.server}`,

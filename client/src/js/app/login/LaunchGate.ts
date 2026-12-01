@@ -4,18 +4,17 @@ import { ServerListStore } from "../services/ServerListStore";
 import { AppStore } from "../services/AppStore";
 
 /**
- * Whether a launch owes the user an explanation before a credential prompt.
+ * Where a launch opens: the server check, or sign-in.
  *
- * The introduction is shown once. It is marked seen when someone leaves it — finishing the
- * last step or skipping — so quitting part-way through brings it back, and reaching the end
- * retires it for good. Signing out of every server does not: the explanation has been read,
- * and reading it again is not part of signing back in.
+ * The server check ("Is a BVC server already set up for your world?") is the first screen on
+ * every launch until a server is saved. Without it, people with no server reach the address
+ * field, have nothing to type, and ask support what goes there. A saved server is the only
+ * evidence the app has that someone has an address, so the check stays until there is one,
+ * including after a logout empties the list.
  *
- * An existing server list also counts as seen. Anyone who has signed in has been through
- * this, and an install that predates the flag should not be handed the introduction on its
- * next launch.
- *
- * It stays reachable from the sign-in screen's "What is this?" for anyone who wants it.
+ * The introduction is not on this path. It is reached from "What is BVC?" on the server check
+ * and "What is this?" on sign-in. `onboarding_seen` records that it was read and routes
+ * nothing.
  */
 export default class LaunchGate {
     static readonly SEEN_KEY = "onboarding_seen";
@@ -26,26 +25,39 @@ export default class LaunchGate {
         this.serverListStore = serverListStore;
     }
 
-    static resolveEntry(seen: boolean, params: URLSearchParams): string {
-        // Arriving with a server in hand is never a first-run situation: the
-        // dashboard and the server list both land here that way.
+    static resolveEntry(
+        hasServer: boolean,
+        params: URLSearchParams,
+        hasPendingError = false,
+    ): "gate" | "login" {
+        // A launch that names a server is mid-task: the dashboard, the server list and a deep
+        // link all land here that way.
         if (params.has("addserver") || params.has("reauth") || params.has("server")) {
             return "login";
         }
-        return seen ? "login" : "intro";
+        // So is a sign-in that failed while the app was cold-started: its error is shown on
+        // the sign-in screen, and the server check would hide it.
+        if (hasPendingError) return "login";
+        return hasServer ? "login" : "gate";
     }
 
-    /** Whether the introduction has been read, or been made redundant by signing in. */
-    async hasSeenOnboarding(): Promise<boolean> {
-        if (await this.isMarkedSeen()) return true;
-        return this.hasServers();
+    /**
+     * The first screen for this launch, read from the server list as it is now.
+     *
+     * Call it after anything that changes the list, such as the escape-hatch logout. An
+     * unreadable list is not evidence of having no server: someone who has signed in before
+     * is not asked the question again because a read failed, so a failed read gives sign-in.
+     */
+    async resolve(params: URLSearchParams, hasPendingError = false): Promise<"gate" | "login"> {
+        const hasServer = await this.hasServers().catch(() => true);
+        return LaunchGate.resolveEntry(hasServer, params, hasPendingError);
     }
 
     /**
      * Record that the introduction has been read.
      *
-     * Failing to persist this costs one repeat of the introduction, so it is logged and
-     * swallowed rather than allowed to interrupt the flow it is being called from.
+     * Failing to persist this costs nothing on the launch path, so it is logged and swallowed
+     * rather than allowed to interrupt the flow it is being called from.
      */
     async markSeen(): Promise<void> {
         try {
@@ -60,16 +72,6 @@ export default class LaunchGate {
     async hasServers(): Promise<boolean> {
         const servers = await this.serverListStore.getServerList();
         return servers.length > 0;
-    }
-
-    private async isMarkedSeen(): Promise<boolean> {
-        try {
-            const store = await this.store();
-            return (await store.get<boolean>(LaunchGate.SEEN_KEY)) === true;
-        } catch (e) {
-            logError(`LaunchGate: could not read the onboarding marker: ${e}`);
-            return false;
-        }
     }
 
     private store(): Promise<Store> {

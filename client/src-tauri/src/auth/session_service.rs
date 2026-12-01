@@ -91,18 +91,18 @@ impl SessionService {
     ) -> bool {
         if state.current_server.as_deref() != Some(endpoint) {
             curia::warn!("a server that is no longer current rejected this device's certificate; keeping the current session", {
-                connected_server: endpoint.to_string(),
+                server: endpoint.to_string(),
             });
             return false;
         }
 
         curia::error!("server no longer accepts this device's certificate; signing out", {
-            connected_server: endpoint.to_string(),
+            server: endpoint.to_string(),
         });
 
         if let Err(e) = self.forget_current_server(state, keyring, analytics).await {
             curia::error!("could not clear credentials", {
-                connected_server: endpoint.to_string(),
+                server: endpoint.to_string(),
                 error: e,
             });
         }

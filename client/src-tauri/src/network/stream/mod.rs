@@ -333,7 +333,7 @@ impl NetworkStreamManager {
             VoiceChoice::None => {
                 curia::error!("no voice transport answered the probe", {
                     defect: crate::logging::Defect::QuicHandshakeFailed,
-                    connected_server: server_fqdn.to_string(),
+                    server: server_fqdn.to_string(),
                 });
                 Err(ConnectFailure::Unreachable {
                     detail: "no voice transport is reachable on this server".to_string(),
@@ -349,7 +349,7 @@ impl NetworkStreamManager {
             {
                 curia::info!("QUIC is demoted for this server; connecting over WebSocket", {
                     transport: "wss",
-                    connected_server: server_fqdn.to_string(),
+                    server: server_fqdn.to_string(),
                 });
                 outcome.chose(TransportKind::WebSocket);
                 outcome.fell_back(FallbackReason::Demoted);

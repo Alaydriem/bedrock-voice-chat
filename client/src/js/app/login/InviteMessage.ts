@@ -23,6 +23,11 @@ export default class InviteMessage {
             "https://bedrockvoicechat.com/wiki",
             "",
             I18n.t(
+                "No server yet? Nodecraft hosts Minecraft with BVC, and this link gets 30% off the first month:",
+            ),
+            "https://nodecraft.com/r/alaydriem",
+            "",
+            I18n.t(
                 "Takes about fifteen minutes. Once it's running, send me the server address and everyone signs in with the account they already play on.",
             ),
         ].join("\n");

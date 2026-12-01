@@ -687,6 +687,7 @@ impl LinkDiagnosticsService {
     fn log_peer(peer: &PeerDiagnostics, rtt: &str, uplink_loss: f32, family: &str) {
         curia::info!("receive diagnostics", {
             player: peer.name.clone(),
+            game: "minecraft",
             underruns: peer.underruns,
             overflow_drops: peer.overflow_drops,
             ooo_drops: peer.ooo_drops,

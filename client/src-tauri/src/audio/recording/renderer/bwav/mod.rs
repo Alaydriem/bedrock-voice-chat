@@ -169,6 +169,7 @@ impl AudioRenderer for BwavRenderer {
 
         curia::info!("BWav rendering complete", {
             player: player_name,
+            game: "minecraft",
             frames: frames_processed,
             silence_chunks: silence_chunks_written,
         });

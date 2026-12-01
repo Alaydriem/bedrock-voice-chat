@@ -97,9 +97,8 @@ export class AuthCallbackHandler {
         const authStateEndpoint = await this.store.get<string>("auth_state_endpoint");
 
         if (state !== authStateToken) {
-            logError(
-                `AuthCallbackHandler: Auth state mismatch - Expected: ${authStateToken}, Got: ${state}`,
-            );
+            // The state tokens are single-use secrets and are not logged.
+            logError("AuthCallbackHandler: auth state mismatch");
             await this.failLogin(I18n.t("Authentication failed. Please try again."));
             return;
         }
@@ -233,7 +232,10 @@ export class AuthCallbackHandler {
         try {
             credentials = await invoke<LoginResponse>("get_credentials", { server: endpoint });
         } catch (e) {
-            logError(`AuthCallbackHandler: no session for ${endpoint} after a spent code: ${e}`);
+            logError("AuthCallbackHandler: no session after a spent code", {
+                server: endpoint,
+                error: String(e),
+            });
             await this.failLogin(
                 I18n.t("That sign-in could not be completed. Please sign in again."),
             );
@@ -247,7 +249,7 @@ export class AuthCallbackHandler {
             return;
         }
 
-        info(`AuthCallbackHandler: session for ${endpoint} already exists, continuing`);
+        info("AuthCallbackHandler: session already exists, continuing", { server: endpoint });
         await this.establishSession(endpoint, credentials);
     }
 

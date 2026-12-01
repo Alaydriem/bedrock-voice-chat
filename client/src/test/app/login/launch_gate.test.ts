@@ -4,45 +4,34 @@ import LaunchGate from "../../../js/app/login/LaunchGate";
 const none = new URLSearchParams("");
 
 describe("LaunchGate.resolveEntry", () => {
-    // Someone who has not read the introduction has not been onboarded. Defaulting the other
-    // way sends a brand-new user to a credential prompt for a server they do not have.
-    it("onboards an install that has not seen it", () => {
-        expect(LaunchGate.resolveEntry(false, none)).toBe("intro");
+    // Someone with no saved server does not have an address yet, as far as the app knows.
+    // Sending them to the address field is what filled the support queue.
+    it("asks the server question on a launch with no saved server", () => {
+        expect(LaunchGate.resolveEntry(false, none)).toBe("gate");
     });
 
-    it("goes straight to sign in once it has been seen", () => {
+    it("goes straight to sign in when a server is saved", () => {
         expect(LaunchGate.resolveEntry(true, none)).toBe("login");
     });
 
-    it("skips the introduction when adding a server", () => {
-        expect(LaunchGate.resolveEntry(true, new URLSearchParams("addserver"))).toBe("login");
+    // Signing out of every server empties the list. The question costs one tap, and the
+    // introduction is not part of signing back in.
+    it("asks again after a logout emptied the server list", () => {
+        expect(LaunchGate.resolveEntry(false, new URLSearchParams("logout=true"))).toBe("gate");
     });
 
-    it("skips the introduction when re-authenticating a known server", () => {
-        expect(
-            LaunchGate.resolveEntry(
-                true,
-                new URLSearchParams("server=bvc.example.com&reauth=true"),
-            ),
-        ).toBe("login");
+    // A sign-in that failed while the app was cold-started returns here with its error
+    // saved and no server yet. The error is on the sign-in screen; the question would hide it.
+    it("goes to sign in when a failed sign-in is waiting to be shown", () => {
+        expect(LaunchGate.resolveEntry(false, none, true)).toBe("login");
     });
 
-    // Belt and braces: an install arriving with these params has necessarily been through
-    // this, but a future caller must not be able to drop someone into an explainer mid-task.
-    it("never onboards a launch that arrived with a server in hand", () => {
-        expect(LaunchGate.resolveEntry(false, new URLSearchParams("server=bvc.example.com"))).toBe(
-            "login",
-        );
-    });
-
-    /**
-     * The behaviour this marker exists for. Signing out empties the server list, and the
-     * introduction is not part of signing back in — someone who has read it should reach the
-     * credential prompt directly.
-     */
-    it("does not re-onboard after a logout", () => {
-        expect(LaunchGate.resolveEntry(true, new URLSearchParams("logout=true"))).toBe("login");
-    });
+    // A launch that names a server is mid-task: the dashboard and the server list both
+    // land here that way, and so does a deep link.
+    it.each(["addserver", "reauth=true", "server=bvc.example.com"])(
+        "goes to sign in when the launch carries %s, even with no saved server",
+        (q) => expect(LaunchGate.resolveEntry(false, new URLSearchParams(q))).toBe("login"),
+    );
 });
 
 function fakeStore(seed: Record<string, unknown> = {}) {
@@ -71,30 +60,49 @@ function gate(servers: string[], seed: Record<string, unknown> = {}) {
     return new LaunchGate(serverListStore as never);
 }
 
-describe("whether the introduction has been seen", () => {
-    it("is unseen on a fresh install", async () => {
-        expect(await gate([]).hasSeenOnboarding()).toBe(false);
+describe("whether a server is saved", () => {
+    it("has none on a fresh install", async () => {
+        expect(await gate([]).hasServers()).toBe(false);
     });
 
-    it("is seen once the marker is set", async () => {
-        expect(await gate([], { onboarding_seen: true }).hasSeenOnboarding()).toBe(true);
+    // The intro marker records reading, not having an address.
+    it("has none when only the intro marker is set", async () => {
+        expect(await gate([], { onboarding_seen: true }).hasServers()).toBe(false);
     });
 
-    /**
-     * An install that predates the marker has a server list and nothing else. Reading that as
-     * unseen would hand the introduction to someone who has been using the app for months.
-     */
-    it("counts an existing server list as having been through it", async () => {
-        expect(await gate(["bvc.example.com"]).hasSeenOnboarding()).toBe(true);
+    it("has one once a server is in the list", async () => {
+        expect(await gate(["bvc.example.com"]).hasServers()).toBe(true);
+    });
+});
+
+describe("LaunchGate.resolve", () => {
+    // The escape-hatch logout runs before this read. When it removed the last server, the
+    // list is empty here and the launch asks the question.
+    it("asks the server question when the list is empty at the time of the read", async () => {
+        expect(await gate([]).resolve(none)).toBe("gate");
     });
 
-    // The marker survives signing out, which is the whole point of storing it rather than
-    // inferring it from the server list.
-    it("stays seen when the server list is emptied", async () => {
-        const marked = gate([], { onboarding_seen: true });
-        expect(await marked.hasSeenOnboarding()).toBe(true);
+    it("goes to sign in when a server is saved", async () => {
+        expect(await gate(["bvc.example.com"]).resolve(none)).toBe("login");
     });
 
+    // An unreadable list is not evidence of having no server.
+    it("goes to sign in when the server list cannot be read", async () => {
+        store = fakeStore();
+        const broken = new LaunchGate({
+            getServerList: vi.fn(async () => {
+                throw new Error("store unavailable");
+            }),
+        } as never);
+        expect(await broken.resolve(none)).toBe("login");
+    });
+
+    it("goes to sign in when a failed sign-in is waiting, with no saved server", async () => {
+        expect(await gate([]).resolve(none, true)).toBe("login");
+    });
+});
+
+describe("recording that the introduction was read", () => {
     it("records having been read", async () => {
         const fresh = gate([]);
         await fresh.markSeen();

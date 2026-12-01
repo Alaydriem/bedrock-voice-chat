@@ -158,7 +158,13 @@ mod tests {
             None,
         ));
         let telemetry = Arc::new(crate::logging::Telemetry::new(false));
-        let analytics = Arc::new(AnalyticsService::new(telemetry, platform_id));
+        let pseudonym = common::telemetry::Pseudonym::baked_shared();
+        let analytics = Arc::new(AnalyticsService::new(
+            telemetry,
+            platform_id,
+            crate::analytics::SessionContext::new_shared(pseudonym.clone()),
+            crate::analytics::KnownIdentifiers::new_shared(pseudonym),
+        ));
         ProtocolGatingService::new(flag_service, analytics)
     }
 

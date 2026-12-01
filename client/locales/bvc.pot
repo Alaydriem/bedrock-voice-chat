@@ -150,7 +150,7 @@ msgstr ""
 msgid "A BVC server is running for your world and you have its address. Sign in with the Microsoft account you play Minecraft with."
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:92
+#: src/components/login/NoServerScreen.svelte:121
 msgid "A friend runs the server"
 msgstr ""
 
@@ -247,7 +247,6 @@ msgid "Add player"
 msgstr ""
 
 #: src/components/login/IntroScreen.svelte:410
-#: src/components/login/NoServerScreen.svelte:57
 msgid "Add the mod to your world"
 msgstr ""
 
@@ -404,7 +403,7 @@ msgstr ""
 msgid "Authentication failed"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:103
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:102
 msgid "Authentication failed. Please try again."
 msgstr ""
 
@@ -417,6 +416,7 @@ msgid "Available now"
 msgstr ""
 
 #: src/components/login/IntroScreen.svelte:475
+#: src/components/login/NoServerScreen.svelte:143
 #: src/components/settings/SettingsScreen.svelte:173
 msgid "Back"
 msgstr ""
@@ -473,6 +473,10 @@ msgstr ""
 msgid "Banned"
 msgstr ""
 
+#: src/components/login/NoServerScreen.svelte:42
+msgid "Bedrock or Java server hosting with BVC"
+msgstr ""
+
 #: src/js/app/managers/bedrock/connection/BedrockConnectErrorMapper.ts:21
 msgid "Bedrock server rejected the login"
 msgstr ""
@@ -517,8 +521,8 @@ msgstr ""
 msgid "BVC needs"
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:108
-msgid "BVC server + world mod · installed once"
+#: src/components/login/NoServerScreen.svelte:66
+msgid "BVC needs the Pro plan and its dedicated IP"
 msgstr ""
 
 #: src/components/settings/panes/ManagePlayersPane.svelte:475
@@ -554,7 +558,7 @@ msgstr ""
 #: src/components/settings/ProxyServerEditor.svelte:153
 #: src/components/settings/XboxSignIn.svelte:103
 #: src/js/app/serverList/AddServerRoute.ts:31
-#: src/routes/login/+page.svelte:281
+#: src/routes/login/+page.svelte:293
 msgid "Cancel"
 msgstr ""
 
@@ -593,7 +597,7 @@ msgstr ""
 msgid "Channel"
 msgstr ""
 
-#: src/js/app/managers/ChannelManager.ts:552
+#: src/js/app/managers/ChannelManager.ts:555
 msgid "Channel event received with no payload"
 msgstr ""
 
@@ -769,10 +773,6 @@ msgstr ""
 msgid "Code {code}"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:129
-msgid "Come back any time from the sign-in screen"
-msgstr ""
-
 #: src/components/settings/panes/WebSocketPane.svelte:240
 msgid "Commands"
 msgstr ""
@@ -832,8 +832,8 @@ msgstr ""
 msgid "connected, last frame {ms}ms ago"
 msgstr ""
 
-#: src/routes/login/+page.svelte:246
-#: src/routes/login/+page.svelte:268
+#: src/routes/login/+page.svelte:258
+#: src/routes/login/+page.svelte:280
 msgid "Connecting"
 msgstr ""
 
@@ -874,6 +874,10 @@ msgstr ""
 msgid "Continue with a code"
 msgstr ""
 
+#: src/components/login/NoServerScreen.svelte:130
+msgid "Copied ✓"
+msgstr ""
+
 #: src/components/settings/XboxSignIn.svelte:70
 msgid "Copied."
 msgstr ""
@@ -899,7 +903,7 @@ msgstr ""
 msgid "Copy id for {name}"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:99
+#: src/components/login/NoServerScreen.svelte:134
 msgid "Copy message →"
 msgstr ""
 
@@ -928,6 +932,10 @@ msgstr ""
 msgid "Copy ws://{address}"
 msgstr ""
 
+#: src/components/login/NoServerScreen.svelte:132
+msgid "Could not copy"
+msgstr ""
+
 #: src/components/audio/PlaybackTest.svelte:40
 msgid "Could not play through that device. Try another one."
 msgstr ""
@@ -940,7 +948,7 @@ msgstr ""
 msgid "Could not resolve the server address. Check that the server URL is correct and that your internet connection is working. If you are using a custom DNS provider, ensure it can resolve the server hostname."
 msgstr ""
 
-#: src/js/app/managers/settings/AccountManager.ts:125
+#: src/js/app/managers/settings/AccountManager.ts:128
 msgid "Could not retrieve Java username."
 msgstr ""
 
@@ -950,6 +958,10 @@ msgstr ""
 
 #: src/components/settings/panes/ManagePlayersPane.svelte:261
 msgid "Couldn't load the players"
+msgstr ""
+
+#: src/components/login/NoServerScreen.svelte:45
+msgid "Create a"
 msgstr ""
 
 #: src/js/app/error/FaultCatalog.ts:261
@@ -1017,10 +1029,6 @@ msgstr ""
 msgid "Device"
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:109
-msgid "Device setup continues after sign-in"
-msgstr ""
-
 #: src/components/settings/panes/AudioPane.svelte:64
 #: src/components/setup/DevicesScreen.svelte:37
 msgid "Devices"
@@ -1057,10 +1065,6 @@ msgstr ""
 
 #: src/js/app/error/FaultCatalog.ts:160
 msgid "DNS Resolution Failed"
-msgstr ""
-
-#: src/components/login/NoServerScreen.svelte:83
-msgid "Do both installs yourself. The guide covers the server and the mod, start to finish, in about fifteen minutes."
 msgstr ""
 
 #: src/components/dashboard/SafetyCodeDialog.svelte:58
@@ -1126,7 +1130,7 @@ msgstr ""
 msgid "Error stopping: {error}"
 msgstr ""
 
-#: src/js/app/managers/bedrock/auth/BedrockAuthManager.ts:130
+#: src/js/app/managers/bedrock/auth/BedrockAuthManager.ts:131
 #: src/js/app/managers/bedrock/proxy/BedrockProxyManager.ts:199
 msgid "Error: {error}"
 msgstr ""
@@ -1172,12 +1176,8 @@ msgstr ""
 msgid "Exporting…"
 msgstr ""
 
-#: src/js/app/managers/settings/AccountManager.ts:133
+#: src/js/app/managers/settings/AccountManager.ts:136
 msgid "Failed to link Java identity."
-msgstr ""
-
-#: src/js/app/dashboard.ts:325
-msgid "Failed to refresh server state, using cached permissions"
 msgstr ""
 
 #: src/js/app/serverList/PlateView.ts:142
@@ -1198,6 +1198,10 @@ msgstr ""
 
 #: src/components/setup/DevicesScreen.svelte:72
 msgid "Finish setup"
+msgstr ""
+
+#: src/components/login/NoServerScreen.svelte:73
+msgid "Follow the Nodecraft guide"
 msgstr ""
 
 #: src/components/settings/panes/AboutPane.svelte:227
@@ -1236,6 +1240,14 @@ msgstr ""
 #: src/components/settings/panes/ManagePlayersPane.svelte:439
 #: src/components/settings/panes/ManagePlayersPane.svelte:440
 msgid "Gamertag"
+msgstr ""
+
+#: src/components/login/NoServerScreen.svelte:54
+msgid "Get a Minecraft Server with BVC"
+msgstr ""
+
+#: src/components/login/GateScreen.svelte:101
+msgid "Get a server →"
 msgstr ""
 
 #: src/components/audio/AudioDeviceSelector.svelte:93
@@ -1317,16 +1329,8 @@ msgstr ""
 msgid "HTTP connection succeeded but the voice connection (QUIC/UDP) was blocked. This usually means a firewall is blocking UDP traffic on the voice port. Check your firewall settings or contact your server administrator."
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:131
+#: src/components/login/NoServerScreen.svelte:145
 msgid "I have an address — sign in"
-msgstr ""
-
-#: src/components/login/NoServerScreen.svelte:81
-msgid "I run the server"
-msgstr ""
-
-#: src/components/login/NoServerScreen.svelte:103
-msgid "I'm just looking"
 msgstr ""
 
 #: src/js/app/error/FaultCatalog.ts:211
@@ -1391,7 +1395,11 @@ msgstr ""
 msgid "Install"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:88
+#: src/components/login/NoServerScreen.svelte:75
+msgid "Install BVC and add its config file"
+msgstr ""
+
+#: src/components/login/NoServerScreen.svelte:113
 msgid "Install guide →"
 msgstr ""
 
@@ -1534,8 +1542,8 @@ msgstr ""
 msgid "Logging smoke test"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:110
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:157
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:109
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:156
 msgid "Login failed. Please check your server URL and try again."
 msgstr ""
 
@@ -1652,6 +1660,14 @@ msgstr ""
 #: src/components/settings/ProxyServerEditor.svelte:104
 #: src/components/settings/ProxyServerEditor.svelte:105
 msgid "Name"
+msgstr ""
+
+#: src/components/login/NoServerScreen.svelte:48
+msgid "Need a Minecraft Server? Don't know where to start? Run BVC on Nodecraft, and get 30% off your first month of hosting."
+msgstr ""
+
+#: src/components/login/GateScreen.svelte:96
+msgid "Need a Minecraft Server? Run BVC on Nodecraft, and get 30% off your first month of hosting."
 msgstr ""
 
 #: src/js/app/serverList/PlateView.ts:138
@@ -1785,7 +1801,7 @@ msgstr ""
 msgid "no registration  ← this window is asking for levels and the feed holds no listener"
 msgstr ""
 
-#: src/js/app/dashboard.ts:257
+#: src/js/app/dashboard.ts:255
 msgid "no response"
 msgstr ""
 
@@ -1801,16 +1817,19 @@ msgstr ""
 msgid "No server has that name. Check the spelling"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:17
-#: src/components/login/NoServerScreen.svelte:29
+#: src/components/login/NoServerScreen.svelte:38
 msgid "No server yet"
+msgstr ""
+
+#: src/js/app/login/InviteMessage.ts:25
+msgid "No server yet? Nodecraft hosts Minecraft with BVC, and this link gets 30% off the first month:"
 msgstr ""
 
 #: src/js/app/error/FaultCatalog.ts:118
 msgid "No speakers or headphones were detected on your system. Connect an audio output device, verify it appears in your system sound settings, then try again."
 msgstr ""
 
-#: src/js/app/serverList/ServerRosterManager.ts:310
+#: src/js/app/serverList/ServerRosterManager.ts:326
 msgid "No update has been published yet. That server is ahead of every build of the app."
 msgstr ""
 
@@ -1848,6 +1867,14 @@ msgstr ""
 
 #: src/js/app/settings/PlayersView.ts:165
 msgid "Nobody you have changed has that name."
+msgstr ""
+
+#: src/components/login/NoServerScreen.svelte:79
+msgid "Nodecraft guide"
+msgstr ""
+
+#: src/components/login/NoServerScreen.svelte:45
+msgid "Nodecraft Server"
 msgstr ""
 
 #: src/components/settings/NoiseGate.svelte:67
@@ -1967,10 +1994,6 @@ msgstr ""
 msgid "Nothing changed yet"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:23
-msgid "Nothing in range"
-msgstr ""
-
 #: src/components/settings/SettingsScreen.svelte:190
 msgid "Nothing is connected"
 msgstr ""
@@ -2040,10 +2063,6 @@ msgstr ""
 msgid "Offline"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:48
-msgid "On a machine you control — your PC, a VPS, or a home box"
-msgstr ""
-
 #: src/components/login/IntroScreen.svelte:436
 msgid "On separate tracks."
 msgstr ""
@@ -2054,10 +2073,6 @@ msgstr ""
 
 #: src/js/app/dashboard/DiagnosticsCopy.ts:46
 msgid "on, open (passing audio)"
-msgstr ""
-
-#: src/components/login/NoServerScreen.svelte:24
-msgid "ONE INSTALL AWAY"
 msgstr ""
 
 #: src/components/setup/NotificationsScreen.svelte:88
@@ -2115,6 +2130,14 @@ msgstr ""
 
 #: src/js/app/settings/NoiseGateModel.ts:42
 msgid "Opens above"
+msgstr ""
+
+#: src/components/login/NoServerScreen.svelte:100
+msgid "Or"
+msgstr ""
+
+#: src/components/login/NoServerScreen.svelte:64
+msgid "Order a Pro server with the deal"
 msgstr ""
 
 #: src/js/app/serverList/PlateView.ts:140
@@ -2216,8 +2239,8 @@ msgstr ""
 msgid "Please enter a server URL"
 msgstr ""
 
-#: src/js/app/login.ts:411
-#: src/js/app/login.ts:617
+#: src/js/app/login.ts:422
+#: src/js/app/login.ts:628
 msgid "Please enter a valid server URL"
 msgstr ""
 
@@ -2348,7 +2371,7 @@ msgstr ""
 msgid "Reach"
 msgstr ""
 
-#: src/routes/login/+page.svelte:276
+#: src/routes/login/+page.svelte:288
 msgid "Reaching"
 msgstr ""
 
@@ -2579,8 +2602,11 @@ msgid "Run"
 msgstr ""
 
 #: src/components/login/IntroScreen.svelte:400
-#: src/components/login/NoServerScreen.svelte:46
 msgid "Run the BVC server"
+msgstr ""
+
+#: src/components/login/NoServerScreen.svelte:110
+msgid "Run your own BVC instance alongside your server"
 msgstr ""
 
 #: src/components/settings/panes/ConnectPane.svelte:323
@@ -2778,8 +2804,8 @@ msgstr ""
 msgid "Session"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:31
-msgid "Set it up once."
+#: src/components/login/GateScreen.svelte:35
+msgid "SET UP YOUR OWN"
 msgstr ""
 
 #: src/components/dashboard/ServerRail.svelte:52
@@ -2790,10 +2816,6 @@ msgstr ""
 #: src/components/settings/panes/ManagePlayersPane.svelte:314
 #: src/components/settings/panes/ManagePlayersPane.svelte:375
 msgid "Settings for {name}"
-msgstr ""
-
-#: src/components/login/NoServerScreen.svelte:69
-msgid "Share the address — everyone talks"
 msgstr ""
 
 #: src/components/login/IntroScreen.svelte:423
@@ -2808,15 +2830,12 @@ msgstr ""
 msgid "Show debug"
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:101
-msgid "Show me how →"
-msgstr ""
-
 #: src/components/dashboard/DashboardScreen.svelte:307
 msgid "Show status"
 msgstr ""
 
 #: src/components/login/CodeScreen.svelte:85
+#: src/components/login/NoServerScreen.svelte:87
 #: src/components/settings/panes/ConnectPane.svelte:229
 #: src/js/app/serverList/PlateView.ts:43
 msgid "Sign in"
@@ -2839,7 +2858,7 @@ msgstr ""
 msgid "Sign in to Xbox again"
 msgstr ""
 
-#: src/routes/login/+page.svelte:274
+#: src/routes/login/+page.svelte:286
 msgid "Sign in using your browser"
 msgstr ""
 
@@ -2861,7 +2880,7 @@ msgstr ""
 msgid "Sign out"
 msgstr ""
 
-#: src/routes/login/+page.svelte:262
+#: src/routes/login/+page.svelte:274
 msgid "Sign out and start over"
 msgstr ""
 
@@ -2877,7 +2896,7 @@ msgstr ""
 msgid "Signed in as"
 msgstr ""
 
-#: src/js/app/managers/bedrock/auth/BedrockAuthManager.ts:98
+#: src/js/app/managers/bedrock/auth/BedrockAuthManager.ts:99
 msgid "Signed in to Xbox Live"
 msgstr ""
 
@@ -2889,7 +2908,7 @@ msgstr ""
 msgid "Signed out"
 msgstr ""
 
-#: src/routes/login/+page.svelte:296
+#: src/routes/login/+page.svelte:308
 msgid "Signing in with the account you play on"
 msgstr ""
 
@@ -2948,7 +2967,7 @@ msgstr ""
 msgid "Split-track recording"
 msgstr ""
 
-#: src/routes/uireview/+page.svelte:461
+#: src/routes/uireview/+page.svelte:466
 msgid "Starting up"
 msgstr ""
 
@@ -2968,7 +2987,7 @@ msgstr ""
 
 #: src/components/login/ConnectErrorScreen.svelte:70
 #: src/routes/error/+page.svelte:185
-#: src/routes/uireview/+page.svelte:421
+#: src/routes/uireview/+page.svelte:426
 msgid "Still stuck?"
 msgstr ""
 
@@ -3012,7 +3031,7 @@ msgstr ""
 msgid "Takes about a minute on a normal connection"
 msgstr ""
 
-#: src/js/app/login/InviteMessage.ts:25
+#: src/js/app/login/InviteMessage.ts:30
 msgid "Takes about fifteen minutes. Once it's running, send me the server address and everyone signs in with the account they already play on."
 msgstr ""
 
@@ -3064,7 +3083,7 @@ msgstr ""
 msgid "That player is no longer on this server."
 msgstr ""
 
-#: src/js/app/serverList/ServerRosterManager.ts:202
+#: src/js/app/serverList/ServerRosterManager.ts:214
 msgid "That server could not be removed. Try again."
 msgstr ""
 
@@ -3072,10 +3091,10 @@ msgstr ""
 msgid "That server's configuration cannot be read by this version. Check for an app update"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:149
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:227
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:238
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:245
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:148
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:226
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:240
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:247
 msgid "That sign-in could not be completed. Please sign in again."
 msgstr ""
 
@@ -3154,15 +3173,11 @@ msgstr ""
 msgid "Their gamertag, spelled as Xbox spells it. Only players on this list can sign in to this server."
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:31
-msgid "Then everyone just signs in."
-msgstr ""
-
 #: src/components/settings/XboxSignIn.svelte:75
 msgid "Then go to"
 msgstr ""
 
-#: src/components/login/NoServerScreen.svelte:94
+#: src/components/login/NoServerScreen.svelte:123
 msgid "They only have to do it once. Copy a short message with the guide link and send it over."
 msgstr ""
 
@@ -3377,7 +3392,7 @@ msgstr ""
 msgid "Update Now"
 msgstr ""
 
-#: src/js/app/serverList/ServerRosterManager.ts:317
+#: src/js/app/serverList/ServerRosterManager.ts:333
 msgid "Updates are installed from wherever you got the app."
 msgstr ""
 
@@ -3447,14 +3462,6 @@ msgstr ""
 msgid "Voice Chat Connect"
 msgstr ""
 
-#: src/components/login/GateScreen.svelte:96
-msgid "Voice chat needs a BVC server plus a mod on the world. It's a one-time install — see what's involved."
-msgstr ""
-
-#: src/components/login/NoServerScreen.svelte:34
-msgid "Voice chat needs two things: a mod on your world, and a BVC server running somewhere you control. Nothing at all on your players' machines."
-msgstr ""
-
 #: src/components/settings/panes/AudioPane.svelte:159
 #: src/components/settings/panes/AudioPane.svelte:165
 msgid "Voice chat sounds"
@@ -3511,16 +3518,12 @@ msgstr ""
 msgid "Waiting for a member"
 msgstr ""
 
+#: src/components/login/GateScreen.svelte:36
+msgid "WAITING ON YOUR ANSWER"
+msgstr ""
+
 #: src/components/login/IntroScreen.svelte:328
 msgid "Walk up to someone."
-msgstr ""
-
-#: src/components/login/NoServerScreen.svelte:110
-msgid "Watch it →"
-msgstr ""
-
-#: src/components/login/NoServerScreen.svelte:105
-msgid "Watch the setup walkthrough and see it running before you commit to anything."
 msgstr ""
 
 #: src/components/settings/XboxSignIn.svelte:90
@@ -3548,6 +3551,10 @@ msgstr ""
 msgid "WebSocket server"
 msgstr ""
 
+#: src/components/login/GateScreen.svelte:108
+msgid "What is BVC?"
+msgstr ""
+
 #: src/components/login/SignInScreen.svelte:124
 msgid "What is this?"
 msgstr ""
@@ -3558,10 +3565,6 @@ msgstr ""
 
 #: src/js/app/dashboard/DiagnosticsView.ts:435
 msgid "What you heard"
-msgstr ""
-
-#: src/components/login/NoServerScreen.svelte:40
-msgid "What's involved"
 msgstr ""
 
 #: src/components/settings/panes/AudioPane.svelte:190
@@ -3578,14 +3581,6 @@ msgstr ""
 
 #: src/components/login/IntroScreen.svelte:209
 msgid "Where your world can live — the mod goes here"
-msgstr ""
-
-#: src/components/login/NoServerScreen.svelte:59
-msgid "Wherever your world is hosted, including Aternos and Realms"
-msgstr ""
-
-#: src/components/login/NoServerScreen.svelte:76
-msgid "Which one are you?"
 msgstr ""
 
 #: src/components/settings/panes/PlayersPane.svelte:195
@@ -3605,11 +3600,14 @@ msgid "Who can join"
 msgstr ""
 
 #: src/components/login/ConnectErrorScreen.svelte:74
-#: src/components/login/NoServerScreen.svelte:116
 #: src/components/settings/panes/AboutPane.svelte:290
 #: src/routes/error/+page.svelte:189
-#: src/routes/uireview/+page.svelte:425
+#: src/routes/uireview/+page.svelte:430
 msgid "Wiki"
+msgstr ""
+
+#: src/components/login/NoServerScreen.svelte:89
+msgid "with your address, then share it with your friends"
 msgstr ""
 
 #: src/js/app/dashboard/DiagnosticsView.ts:415
@@ -3620,7 +3618,7 @@ msgstr ""
 msgid "WSS port"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:153
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:152
 msgid "Xbox Live could not be reached. Please try again in a moment."
 msgstr ""
 
@@ -3715,6 +3713,10 @@ msgstr ""
 msgid "Your device's secure storage rejected the write"
 msgstr ""
 
+#: src/components/login/GateScreen.svelte:33
+msgid "YOUR FRIENDS ARE WAITING"
+msgstr ""
+
 #: src/js/app/dashboard/DiagnosticsCopy.ts:88
 msgid "Your input device is running at {kHz} kHz. BVC expects 48 kHz."
 msgstr ""
@@ -3732,6 +3734,7 @@ msgid "Your operating system will ask. BVC never listens outside a session."
 msgstr ""
 
 #: src/components/login/IntroScreen.svelte:216
+#: src/components/login/NoServerScreen.svelte:108
 msgid "Your own server"
 msgstr ""
 

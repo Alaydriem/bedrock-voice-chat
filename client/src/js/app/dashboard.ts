@@ -156,7 +156,7 @@ export default class Dashboard extends BVCApp {
             await PublicServerConfig.read(server);
             return true;
         } catch (e) {
-            warn(`Server ${server} did not answer: ${e}`);
+            warn("server did not answer", { server, error: String(e) });
             return false;
         }
     }
@@ -237,11 +237,9 @@ export default class Dashboard extends BVCApp {
                     server: currentServer,
                 });
                 if (expired) {
-                    warn(
-                        "Certificate expired for " +
-                            currentServer +
-                            ", logging out and redirecting to login",
-                    );
+                    warn("certificate expired, logging out and redirecting to login", {
+                        server: currentServer,
+                    });
                     await invoke("logout");
                     return this.redirect("/login?reauth=true&server=" + currentServer);
                 }
@@ -322,7 +320,9 @@ export default class Dashboard extends BVCApp {
                     server: currentServer,
                 });
             } catch (e) {
-                warn(`${I18n.t("Failed to refresh server state, using cached permissions")}: ${e}`);
+                warn("failed to refresh server state, using cached permissions", {
+                    error: String(e),
+                });
             }
             timeline.mark(
                 "credentials x2 + api_initialize_client + refresh_server_state (NETWORK)",
@@ -954,11 +954,11 @@ export default class Dashboard extends BVCApp {
         await invoke("get_audio_device", { io: type })
             .then(async (device) => device as AudioDevice)
             .then(async (device) => {
-                info(`Using ${device.name} as ${type}`);
+                info("using audio device", { device_name: device.name, io: type });
 
                 await invoke("set_audio_device", { device: device })
                     .then(async () => {
-                        info(`Audio device changed to ${device.name} for ${type}`);
+                        info("audio device changed", { device_name: device.name, io: type });
                     })
                     .catch((e) => {
                         error(`Error changing audio device: ${e}`);
@@ -978,7 +978,7 @@ export default class Dashboard extends BVCApp {
         await invoke("stop_network_stream");
         try {
             await invoke("change_network_stream", { server: currentServer, data: credentials });
-            info(`Changed network stream to ${currentServer}`);
+            info("changed network stream", { server: currentServer });
             BootProgress.shared().step("Voice path", "ok");
         } catch (e) {
             const errStr = String(e);

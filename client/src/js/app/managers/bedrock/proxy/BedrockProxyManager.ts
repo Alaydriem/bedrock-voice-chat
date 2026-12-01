@@ -194,7 +194,7 @@ export class BedrockProxyManager {
                 addonMode: addonMode ?? null,
             });
             this.proxyRunningStore.set(true);
-            info(`Bedrock proxy started: ${targetHost}:${targetPort}`);
+            info("Bedrock proxy started", { host: targetHost, port: targetPort });
         } catch (e) {
             this.callbacks.setStatus(I18n.tf("Error: {error}", { error: String(e) }));
             logError(`Proxy start failed: ${e}`);

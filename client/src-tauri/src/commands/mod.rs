@@ -19,6 +19,7 @@ pub(crate) mod keyring;
 pub(crate) mod network;
 pub(crate) mod players;
 pub(crate) mod recordings;
+pub(crate) mod telemetry;
 #[cfg(desktop)]
 pub(crate) mod updater;
 pub(crate) mod websocket;

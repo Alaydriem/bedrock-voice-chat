@@ -6,8 +6,20 @@ import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { SentryReleaseName } from "./src/js/telemetry/SentryReleaseName";
 
 const host = process.env.TAURI_DEV_HOST;
+
+// CARGO_PKG_VERSION of the client crate, the fallback release name `build.rs` uses.
+const CRATE_VERSION = (() => {
+    const manifest = readFileSync(
+        fileURLToPath(new URL("./src-tauri/Cargo.toml", import.meta.url)),
+        "utf8",
+    );
+    const version = manifest.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+    if (!version) throw new Error("client/src-tauri/Cargo.toml has no package version");
+    return version;
+})();
 
 const PRELOADER_FILES = ["app-preloader.js", "app-preloader.css"];
 
@@ -79,6 +91,8 @@ export default defineConfig(async () => ({
             project: process.env.SENTRY_PROJECT,
             authToken: process.env.SENTRY_AUTH_TOKEN,
             disable: !process.env.SENTRY_AUTH_TOKEN,
+            // The release the Rust side reports under, so source maps attach to webview events.
+            release: { name: SentryReleaseName.resolve(process.env, CRATE_VERSION) },
         }),
     ],
 

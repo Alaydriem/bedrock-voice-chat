@@ -4,15 +4,15 @@ use serde_json::{Map, Value};
 use tauri_plugin_curia::LineFormatter;
 use tauri_plugin_curia::curia::LogEvent;
 
-use crate::logging::{LogContext, Vocabulary};
+use crate::analytics::SessionContext;
+use crate::logging::Vocabulary;
 
 pub struct JsonFormatter {
-    #[allow(dead_code)]
-    context: Arc<LogContext>,
+    context: Arc<SessionContext>,
 }
 
 impl JsonFormatter {
-    pub fn new(context: Arc<LogContext>) -> Self {
+    pub fn new(context: Arc<SessionContext>) -> Self {
         Self { context }
     }
 
@@ -37,6 +37,10 @@ impl JsonFormatter {
         );
         line.insert("target".to_string(), Value::String(event.target.clone()));
         line.insert("msg".to_string(), Value::String(event.message.clone()));
+        line.insert(
+            "session_id".to_string(),
+            Value::String(self.context.session_id()),
+        );
 
         // Flat, so jq reads `.device_host` rather than `.fields.device_host`.
         // Reserved keys cannot be shadowed by a field.

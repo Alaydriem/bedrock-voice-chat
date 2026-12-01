@@ -219,6 +219,7 @@ impl PacketRouter {
 
                 curia::info!("channel event", {
                     player: event.name.to_string(),
+                    game: "minecraft",
                     event_type: event_type,
                     channel_id: event.channel.clone(),
                     channel_name: event.channel_name.clone(),

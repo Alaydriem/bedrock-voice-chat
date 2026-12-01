@@ -125,9 +125,7 @@ export default class BVCApp {
         BVCApp.deepLinkRegistered = true;
 
         listen<DeepLink>("deep-link-received", (event) => {
-            info(
-                `BVCApp: Received deep-link-received event: ${event.payload.url.split(/[?#]/)[0]}`,
-            );
+            info("BVCApp: received a deep link", { url: event.payload.url.split(/[?#]/)[0] });
             this.handleDeepLinkEvent(event.payload.url).catch((err) => {
                 logError(`BVCApp: Failed to handle deep link event: ${err}`);
             });

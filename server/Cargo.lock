@@ -1354,6 +1354,7 @@ dependencies = [
  "curia",
  "dyn-clone",
  "erased-serde",
+ "hmac 0.12.1",
  "leb128",
  "moka",
  "nanoid",

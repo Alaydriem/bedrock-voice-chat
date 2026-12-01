@@ -1,12 +1,15 @@
 use std::net::TcpListener;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use bvc_client_lib::analytics::KnownIdentifiers;
 use bvc_client_lib::network::{
     CachedEndpoint, DefaultPortProbe, ServerEndpointExpiry, ServerEndpointService,
 };
 use moka::Expiry;
 use common::net::srv::{SrvFallback, SrvResolution, SrvResolver, SrvResolverConfig};
 use common::structs::network::{EndpointSource, ServerAddress, ServerEndpoint};
+use common::telemetry::Pseudonym;
 
 use super::{DnsResponder, DnsScript};
 
@@ -29,13 +32,26 @@ impl Fixture {
     }
 
     fn probing(responder: &DnsResponder, ports: Vec<u16>) -> ServerEndpointService {
+        Self::knowing(responder, ports, Self::known())
+    }
+
+    fn knowing(
+        responder: &DnsResponder,
+        ports: Vec<u16>,
+        known: Arc<KnownIdentifiers>,
+    ) -> ServerEndpointService {
         ServerEndpointService::new(
             SrvResolver::new(SrvResolverConfig {
                 nameservers: vec![responder.nameserver()],
                 fallback: SrvFallback::None,
             }),
             DefaultPortProbe::new(ports, Duration::from_millis(1500)),
+            known,
         )
+    }
+
+    fn known() -> Arc<KnownIdentifiers> {
+        KnownIdentifiers::new_shared(Pseudonym::new_shared(b"bvc-test-key", "test"))
     }
 
     fn open_port() -> (TcpListener, u16) {
@@ -49,6 +65,37 @@ impl Fixture {
         drop(listener);
         port
     }
+}
+
+#[tokio::test]
+async fn refresh_aliases_the_endpoint_and_its_addresses() {
+    let responder = DnsResponder::start(DnsScript::NxDomain).await;
+    let (_listener, open) = Fixture::open_port();
+    let known = Fixture::known();
+    let service = Fixture::knowing(&responder, vec![open], known.clone());
+
+    service.refresh("https://LocalHost").await.expect("an endpoint");
+
+    let reference = known.pseudonym().server("localhost");
+    let servers = known.servers();
+    for raw in ["localhost", "127.0.0.1"] {
+        let entry = servers
+            .iter()
+            .find(|s| s.raw == raw)
+            .unwrap_or_else(|| panic!("{raw} is not known: {servers:?}"));
+        assert_eq!(entry.reference, reference, "{raw}");
+    }
+}
+
+#[tokio::test]
+async fn an_address_is_known_before_its_resolution_fails() {
+    let responder = DnsResponder::start(DnsScript::NxDomain).await;
+    let known = Fixture::known();
+    let service = Fixture::knowing(&responder, Vec::new(), known.clone());
+
+    let _ = service.refresh("https://play.example.invalid").await;
+
+    assert!(known.servers().iter().any(|s| s.raw == "play.example.invalid"));
 }
 
 #[tokio::test]

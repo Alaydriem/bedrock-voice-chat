@@ -1,4 +1,7 @@
-use bvc_client_lib::logging::{Destination, Vocabulary};
+use bvc_client_lib::analytics::KnownIdentifiers;
+use bvc_client_lib::logging::{Destination, PseudonymKind, PseudonymizedFields, Vocabulary};
+use common::structs::game::Game;
+use common::telemetry::Pseudonym;
 use tauri_plugin_curia::curia::Fields;
 
 #[test]
@@ -31,8 +34,8 @@ fn a_value_outside_the_variant_set_is_demoted_to_an_attribute() {
 #[test]
 fn unbounded_fields_are_attributes_never_tags() {
     let mut fields = Fields::new();
-    fields.insert("player_hash", "9f2c1e");
-    fields.insert("connected_server", "https://example.invalid");
+    fields.insert("error", "timed out");
+    fields.insert("channel_id", "c-1");
     fields.insert("device_name", "Focusrite Scarlett 2i2");
 
     let routed = Vocabulary::route(&fields);
@@ -74,5 +77,112 @@ fn every_declared_tag_field_has_a_variant_set() {
                 field.name
             );
         }
+    }
+}
+
+fn known() -> KnownIdentifiers {
+    KnownIdentifiers::new(Pseudonym::new_shared(b"bvc-test-key", "test"))
+}
+
+fn player_and_server() -> Fields {
+    let mut fields = Fields::new();
+    fields.insert("player", "Steve");
+    fields.insert("server", "play.example.com");
+    fields.insert("game", "minecraft");
+    fields
+}
+
+#[test]
+fn route_keeps_raw_values_for_local_sinks() {
+    let routed = Vocabulary::route(&player_and_server());
+
+    assert_eq!(
+        routed.pseudonymized.get("player"),
+        Some(&(PseudonymKind::Player, serde_json::json!("Steve")))
+    );
+    assert_eq!(
+        routed.pseudonymized.get("server"),
+        Some(&(PseudonymKind::Server, serde_json::json!("play.example.com")))
+    );
+    for key in ["player", "server"] {
+        assert!(!routed.attributes.contains_key(key), "{key} leaked to attributes");
+        assert!(!routed.context.contains_key(key), "{key} leaked to context");
+    }
+}
+
+#[test]
+fn convert_emits_references_only() {
+    let known = known();
+    let converted = PseudonymizedFields::convert(&Vocabulary::route(&player_and_server()), &known);
+
+    let pseudonym = known.pseudonym();
+    assert_eq!(
+        converted.get("player_ref"),
+        Some(&serde_json::json!(pseudonym.player(&Game::Minecraft, "Steve")))
+    );
+    assert_eq!(
+        converted.get("server_ref"),
+        Some(&serde_json::json!(pseudonym.server("play.example.com")))
+    );
+    let rendered = serde_json::to_string(&converted).unwrap();
+    assert!(!rendered.contains("Steve"));
+    assert!(!rendered.contains("play.example.com"));
+}
+
+#[test]
+fn convert_teaches_the_scrubber() {
+    let known = known();
+    PseudonymizedFields::convert(&Vocabulary::route(&player_and_server()), &known);
+
+    assert!(known.players().iter().any(|p| p.raw == "Steve"));
+    assert!(known.servers().iter().any(|s| s.raw == "play.example.com"));
+}
+
+#[test]
+fn server_kind_joins_the_throttle_fingerprint() {
+    let mut fields = Fields::new();
+    fields.insert("server", "192.168.1.4");
+
+    let tags = Vocabulary::tag_fields(&fields);
+
+    assert!(tags.contains(&("server_kind".to_string(), "ipv4_private".to_string())));
+    assert!(!tags.iter().any(|(_, value)| value.contains("192.168")));
+}
+
+#[test]
+fn a_host_field_is_a_server() {
+    let mut fields = Fields::new();
+    fields.insert("host", "play.example.com");
+    let known = known();
+
+    let converted = PseudonymizedFields::convert(&Vocabulary::route(&fields), &known);
+
+    assert_eq!(
+        converted.get("host_ref"),
+        Some(&serde_json::json!(known.pseudonym().server("play.example.com")))
+    );
+}
+
+#[test]
+fn a_player_without_a_game_uses_minecraft_only_when_given() {
+    let mut fields = Fields::new();
+    fields.insert("player", "Steve");
+    let known = known();
+
+    let converted = PseudonymizedFields::convert(&Vocabulary::route(&fields), &known);
+    assert!(converted.get("player_ref").is_none());
+
+    fields.insert("game", "minecraft");
+    let converted = PseudonymizedFields::convert(&Vocabulary::route(&fields), &known);
+    assert!(converted.get("player_ref").is_some());
+}
+
+#[test]
+fn removed_fields_are_no_longer_declared() {
+    for name in ["connected_server", "player_hash", "user_id"] {
+        assert!(
+            !Vocabulary::declared().iter().any(|f| f.name == name),
+            "{name} is still declared"
+        );
     }
 }

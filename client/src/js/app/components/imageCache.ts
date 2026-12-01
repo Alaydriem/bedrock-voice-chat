@@ -50,7 +50,7 @@ export default class ImageCache {
             const base64Data = this.arrayBufferToBase64(imageData);
             return `data:${mimeType};base64,${base64Data}`;
         } catch (err) {
-            debug(`Could not fetch image ${options.url}: ${err}`);
+            debug("could not fetch image", { url: options.url, error: String(err) });
             return "";
         }
     }
