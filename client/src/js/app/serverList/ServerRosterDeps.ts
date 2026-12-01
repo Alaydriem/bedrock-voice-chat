@@ -1,3 +1,4 @@
+import type { KnownPlayer } from "../../bindings/KnownPlayer";
 import type { LoginResponse } from "../../bindings/LoginResponse";
 import type ImageCache from "../components/imageCache";
 import type { ServerListStore } from "../services/ServerListStore";
@@ -26,5 +27,5 @@ export interface ServerRosterDeps {
     /** Whether device setup has been finished. A store read, so no server or certificate is needed to ask. */
     readonly isSetupComplete: () => Promise<boolean>;
     /** Tells telemetry scrubbing the saved servers and their gamertags. Never sends them anywhere. */
-    readonly registerKnown: (servers: string[], players: string[]) => Promise<void>;
+    readonly registerKnown: (servers: string[], players: KnownPlayer[]) => Promise<void>;
 }

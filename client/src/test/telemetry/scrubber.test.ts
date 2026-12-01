@@ -11,6 +11,7 @@ interface Vector {
     field?: string;
     known_servers?: { identity: string; aliases: string[] }[];
     known_players?: string[];
+    unknown_game_players?: string[];
     input: string;
     expected: string;
 }
@@ -35,10 +36,13 @@ function identity(vector: Vector): TelemetryIdentity {
         servers.push({ raw: server.identity, reference });
         for (const alias of server.aliases) servers.push({ raw: alias, reference });
     }
-    const players: KnownIdentifier[] = (vector.known_players ?? []).map((name) => ({
-        raw: name,
-        reference: file.refs[`player:${name}`],
-    }));
+    const players: KnownIdentifier[] = [
+        ...(vector.known_players ?? []).map((name) => ({
+            raw: name,
+            reference: file.refs[`player:${name}`],
+        })),
+        ...(vector.unknown_game_players ?? []).map((name) => ({ raw: name, reference: null })),
+    ];
     return {
         release: "test",
         environment: "test",
@@ -124,6 +128,23 @@ describe("Scrubber", () => {
         });
         expect(refs.serverRefs).toEqual([server]);
         expect(refs.playerRefs).toEqual([player]);
+    });
+
+    it("prefers the entry with a reference when a name is known both ways", () => {
+        const player = file.refs["player:Steve"];
+        for (const order of [
+            [{ raw: "Steve", reference: null }, { raw: "Steve", reference: player }],
+            [{ raw: "Steve", reference: player }, { raw: "Steve", reference: null }],
+        ]) {
+            const scrubber = new Scrubber();
+            const base = identity({ name: "", platforms: [], input: "", expected: "" });
+            scrubber.update({ ...base, known_players: order });
+
+            const result = scrubber.scrub("lost Steve");
+
+            expect(result.text).toBe(`lost <player:${player}>`);
+            expect(result.playerRefs).toEqual([player]);
+        }
     });
 
     it("matches nothing before the first update", () => {

@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { error as logError, info, warn } from "@charlesportwoodii/tauri-plugin-curia";
+import type { Game } from "../../bindings/Game";
+import type { KnownPlayer } from "../../bindings/KnownPlayer";
 import type { LoginResponse } from "../../bindings/LoginResponse";
 import { get, writable, type Readable, type Writable } from "svelte/store";
 import { I18n } from "#lib/i18n/index.js";
@@ -71,7 +73,7 @@ export class ServerRosterManager {
                 }),
             registerKnown:
                 deps?.registerKnown ??
-                ((servers: string[], players: string[]) =>
+                ((servers: string[], players: KnownPlayer[]) =>
                     invoke<void>("register_known_identifiers", { servers, players })),
         };
 
@@ -79,6 +81,12 @@ export class ServerRosterManager {
         this.isRefreshingStore = writable(false);
         this.entries = { subscribe: this.entriesStore.subscribe };
         this.isRefreshing = { subscribe: this.isRefreshingStore.subscribe };
+    }
+
+    // A saved entry's game as telemetry reads it: Bedrock is Minecraft, and anything else is
+    // unknown, so its gamertag gets no reference.
+    private static knownGame(saved: string | null | undefined): Game | null {
+        return saved === "minecraft" || saved === "bedrock" ? "minecraft" : null;
     }
 
     /**
@@ -96,7 +104,12 @@ export class ServerRosterManager {
         void this.deps
             .registerKnown(
                 saved.map((entry) => entry.server),
-                saved.map((entry) => entry.player).filter((player): player is string => !!player),
+                saved
+                    .filter((entry) => !!entry.player)
+                    .map((entry) => ({
+                        gamertag: entry.player,
+                        game: ServerRosterManager.knownGame(entry.game),
+                    })),
             )
             .catch(() => {});
 

@@ -1,4 +1,5 @@
 use crate::logging::Defect;
+use common::structs::game::Game;
 use tauri_plugin_curia::curia;
 
 // Fires one representative emission per invariant the logging pipeline is meant
@@ -67,7 +68,7 @@ impl LoggingSmokeTest {
         curia::warn!("smoke: pseudonymized fields", {
             smoke_test: true,
             player: "SmokeTestPlayer",
-            game: "minecraft",
+            game: Some(Game::Minecraft),
             server: "https://smoke.example.invalid:8443",
         });
     }

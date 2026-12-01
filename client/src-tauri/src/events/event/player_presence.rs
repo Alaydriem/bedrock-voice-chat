@@ -1,3 +1,4 @@
+use common::structs::game::Game;
 use serde::{Deserialize, Serialize};
 use tauri::Listener;
 use tauri_plugin_curia::curia;
@@ -8,11 +9,11 @@ pub(crate) const PLAYER_PRESENCE: &str = "player_presence";
 pub(crate) struct Presence {
     pub player: String,
     pub status: String,
-    pub game: Option<String>,
+    pub game: Option<Game>,
 }
 
 impl Presence {
-    pub fn new(player: String, status: String, game: Option<String>) -> Self {
+    pub fn new(player: String, status: String, game: Option<Game>) -> Self {
         Self {
             player,
             status,
@@ -26,7 +27,7 @@ impl Presence {
             if let Ok(payload) = serde_json::from_str::<Presence>(&event.payload()) {
                 curia::info!("player presence changed", {
                     player: payload.player,
-                    game: "minecraft",
+                    game: payload.game,
                     status: payload.status,
                 });
             }

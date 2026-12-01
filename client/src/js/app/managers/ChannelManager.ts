@@ -731,7 +731,6 @@ export default class ChannelManager {
             if (CredentialRejection.handle(err)) return;
             debug("ChannelManager: failed to fetch gamerpic", {
                 player: playerName,
-                game: "minecraft",
                 error: String(err),
             });
         }

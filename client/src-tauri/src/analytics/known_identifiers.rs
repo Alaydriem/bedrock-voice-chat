@@ -3,9 +3,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use common::structs::game::Game;
-use common::structs::telemetry::KnownIdentifier;
+use common::structs::telemetry::{KnownIdentifier, KnownPlayer};
 use common::telemetry::Pseudonym;
 use parking_lot::RwLock;
+
+use crate::logging::GameTag;
 
 /// Every server address and player name this client has seen, bounded, with the reference
 /// each maps to. The send-time scrubber matches these in free text; they are never sent.
@@ -37,14 +39,33 @@ impl KnownIdentifiers {
         &self.pseudonym
     }
 
-    /// Records a gamertag and returns its reference. An empty name records nothing.
-    pub fn register_player(&self, game: &Game, name: &str) -> String {
-        let reference = self.pseudonym.player(game, name);
-        let raw = Pseudonym::gamertag(game, name);
+    /// Records a gamertag and returns its reference, which exists only when the game is known.
+    /// An empty name records nothing.
+    pub fn register_player(&self, game: Option<&Game>, name: &str) -> Option<String> {
+        // A membership key (`minecraft:Steve`) names its own game, so it needs none passed.
+        let prefixed = match game {
+            Some(_) => None,
+            None => name
+                .trim()
+                .split_once(':')
+                .and_then(|(tag, rest)| GameTag::parse(tag).map(|game| (game, rest))),
+        };
+        let (game, name) = match prefixed.as_ref() {
+            Some((game, rest)) => (Some(game), *rest),
+            None => (game, name),
+        };
+        let (raw, reference, prefix) = match game {
+            Some(game) => (
+                Pseudonym::gamertag(game, name),
+                Some(self.pseudonym.player(game, name)),
+                game.as_str(),
+            ),
+            None => (name.trim(), None, "?"),
+        };
         if raw.is_empty() {
             return reference;
         }
-        let key = format!("{}:{}", game.as_str(), raw.to_lowercase());
+        let key = format!("{prefix}:{}", raw.to_lowercase());
         self.insert(&self.players, Self::MAX_PLAYERS, key, raw.to_string(), reference.clone());
         reference
     }
@@ -53,7 +74,7 @@ impl KnownIdentifiers {
     pub fn register_server(&self, address: &str) -> String {
         let reference = self.pseudonym.server(address);
         if let Some(host) = Self::matchable_host(address) {
-            self.insert(&self.servers, Self::MAX_SERVERS, host.clone(), host, reference.clone());
+            self.insert(&self.servers, Self::MAX_SERVERS, host.clone(), host, Some(reference.clone()));
         }
         reference
     }
@@ -73,9 +94,16 @@ impl KnownIdentifiers {
         }
     }
 
-    pub fn register_players(&self, game: &Game, names: &[String]) {
+    pub fn register_players(&self, game: Option<&Game>, names: &[String]) {
         for name in names {
             self.register_player(game, name);
+        }
+    }
+
+    /// Records saved gamertags, each under the game it was saved with.
+    pub fn register_known_players(&self, players: &[KnownPlayer]) {
+        for player in players {
+            self.register_player(player.game.as_ref(), &player.gamertag);
         }
     }
 
@@ -84,7 +112,7 @@ impl KnownIdentifiers {
     pub fn register_server_alias(&self, identity: &str, alias: &str) {
         let reference = self.register_server(identity);
         if let Some(host) = Self::matchable_host(alias) {
-            self.insert(&self.servers, Self::MAX_SERVERS, host.clone(), host, reference);
+            self.insert(&self.servers, Self::MAX_SERVERS, host.clone(), host, Some(reference));
         }
     }
 
@@ -108,7 +136,7 @@ impl KnownIdentifiers {
         capacity: usize,
         key: String,
         raw: String,
-        reference: String,
+        reference: Option<String>,
     ) {
         {
             let guard = set.read();

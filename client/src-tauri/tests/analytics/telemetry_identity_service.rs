@@ -19,7 +19,7 @@ fn service() -> TelemetryIdentityService {
 fn the_identity_carries_the_rust_release_session_and_known_sets() {
     let service = service();
     service.session().set_server(Some("play.example.com"));
-    service.known().register_player(&Game::Minecraft, "Steve");
+    service.known().register_player(Some(&Game::Minecraft), "Steve");
 
     let identity = service.identity();
 
@@ -37,7 +37,7 @@ fn a_change_is_seen_once() {
     assert!(service.take_change(), "the first look is a change");
     assert!(!service.take_change());
 
-    service.session().set_player(&Game::Minecraft, Some("Steve"));
+    service.session().set_player(Some(&Game::Minecraft), Some("Steve"));
     assert!(service.take_change());
     assert!(!service.take_change());
 

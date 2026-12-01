@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use common::response::TelemetryIdentity;
-use common::structs::game::Game;
+use common::structs::telemetry::KnownPlayer;
 use tauri::State;
 
 use crate::analytics::{KnownIdentifiers, TelemetryIdentityService};
@@ -11,11 +11,11 @@ use crate::analytics::{KnownIdentifiers, TelemetryIdentityService};
 #[tauri::command]
 pub(crate) fn register_known_identifiers(
     servers: Vec<String>,
-    players: Vec<String>,
+    players: Vec<KnownPlayer>,
     known: State<'_, Arc<KnownIdentifiers>>,
 ) -> Result<(), String> {
     known.register_servers(&servers);
-    known.register_players(&Game::Minecraft, &players);
+    known.register_known_players(&players);
     Ok(())
 }
 

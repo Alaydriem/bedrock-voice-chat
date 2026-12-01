@@ -3,6 +3,7 @@ import { get } from "svelte/store";
 import { ServerRosterManager } from "../../../js/app/serverList/ServerRosterManager";
 import { PreflightRunner } from "../../../js/app/serverList/preflight/PreflightRunner";
 import type { PreflightOutcome } from "../../../js/app/serverList/preflight/PreflightOutcome";
+import type { KnownPlayer } from "../../../js/bindings/KnownPlayer";
 
 function outcome(
     status: PreflightOutcome["status"],
@@ -22,6 +23,8 @@ function outcome(
 
 interface Fixture {
     readonly servers: string[];
+    /** The saved `game` of each server, by position. Defaults to "minecraft" for every server. */
+    readonly games?: (string | null | undefined)[];
     readonly outcomes?: Record<string, PreflightOutcome>;
     readonly update?: string | null;
     /** Servers whose credentials are missing. `credentials` rejects for these. */
@@ -37,10 +40,10 @@ interface Fixture {
 }
 
 function build(fixture: Fixture) {
-    const list = fixture.servers.map((server) => ({
+    const list = fixture.servers.map((server, index) => ({
         server,
         player: "Alaydriem",
-        game: "minecraft",
+        game: fixture.games ? fixture.games[index] : "minecraft",
     }));
 
     const serverList = {
@@ -74,7 +77,7 @@ function build(fixture: Fixture) {
         return fixture.setupComplete ?? true;
     });
 
-    const registerKnown = vi.fn(async (_servers: string[], _players: string[]) => {});
+    const registerKnown = vi.fn(async (_servers: string[], _players: KnownPlayer[]) => {});
 
     const manager = new ServerRosterManager({
         serverList: serverList as never,
@@ -111,7 +114,36 @@ describe("loading the list", () => {
 
         expect(registerKnown).toHaveBeenCalledWith(
             ["https://a", "https://b"],
-            ["Alaydriem", "Alaydriem"],
+            [
+                { gamertag: "Alaydriem", game: "minecraft" },
+                { gamertag: "Alaydriem", game: "minecraft" },
+            ],
+        );
+    });
+
+    it("sends a null game for an entry saved without one", async () => {
+        const { manager, registerKnown } = build({
+            servers: ["https://a", "https://b"],
+            games: [null, undefined],
+        });
+        await manager.load();
+
+        expect(registerKnown).toHaveBeenCalledWith(
+            ["https://a", "https://b"],
+            [
+                { gamertag: "Alaydriem", game: null },
+                { gamertag: "Alaydriem", game: null },
+            ],
+        );
+    });
+
+    it("reads a bedrock entry as minecraft", async () => {
+        const { manager, registerKnown } = build({ servers: ["https://a"], games: ["bedrock"] });
+        await manager.load();
+
+        expect(registerKnown).toHaveBeenCalledWith(
+            ["https://a"],
+            [{ gamertag: "Alaydriem", game: "minecraft" }],
         );
     });
 

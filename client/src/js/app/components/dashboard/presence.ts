@@ -136,7 +136,7 @@ export class PlayerPresenceManager {
         if (!status) {
             error("player presence event is missing its status", {
                     player: payload?.player,
-                    game: "minecraft",
+                    game: game ?? null,
                 });
             return;
         }
@@ -163,7 +163,7 @@ export class PlayerPresenceManager {
             // store's pruner drops the rows nobody decided anything about.
             this.playerManager.removePlayerSource(playerName, "Proximity");
         } else {
-            error("unknown presence status", { status, player: playerName, game: "minecraft" });
+            error("unknown presence status", { status, player: playerName, game: game ?? null });
         }
     }
 
@@ -227,7 +227,7 @@ export class PlayerPresenceManager {
             if (CredentialRejection.handle(err)) return;
             debug("failed to fetch gamerpic", {
                 player: playerName,
-                game: "minecraft",
+                game: gameOverride ?? null,
                 error: String(err),
             });
         } finally {

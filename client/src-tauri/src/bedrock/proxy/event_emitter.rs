@@ -7,6 +7,7 @@ use common::structs::packet::{
     PacketType, PlayerPositionPacket, QuicNetworkPacket, QuicNetworkPacketData,
 };
 use crate::NetworkPacket;
+use crate::bedrock::proxy::BedrockProxyManager;
 use tauri_plugin_curia::curia;
 
 pub struct BedrockEventEmitter {
@@ -37,12 +38,12 @@ impl BedrockEventEmitter {
             Ok(()) => curia::trace!("Bedrock event queued for QUIC transport"),
             Err(flume::TrySendError::Full(_)) => {
                 curia::warn!("network packet queue full; dropping bedrock event", {
-                    game: "bedrock",
+                    game: Some(BedrockProxyManager::GAME),
                 });
             }
             Err(flume::TrySendError::Disconnected(_)) => {
                 curia::warn!("network packet channel disconnected; dropping bedrock event", {
-                    game: "bedrock",
+                    game: Some(BedrockProxyManager::GAME),
                 });
             }
         }
@@ -63,12 +64,12 @@ impl BedrockEventEmitter {
             Ok(()) => curia::trace!("Bedrock control action queued for QUIC transport"),
             Err(flume::TrySendError::Full(_)) => {
                 curia::warn!("network packet queue full; dropping control action", {
-                    game: "bedrock",
+                    game: Some(BedrockProxyManager::GAME),
                 });
             }
             Err(flume::TrySendError::Disconnected(_)) => {
                 curia::warn!("network packet channel disconnected; dropping control action", {
-                    game: "bedrock",
+                    game: Some(BedrockProxyManager::GAME),
                 });
             }
         }
@@ -89,13 +90,13 @@ impl BedrockEventEmitter {
             Err(flume::TrySendError::Full(_)) => {
                 curia::warn!("network packet queue full; dropping bedrock position", {
                     defect: crate::logging::Defect::PositionFeedStalled,
-                    game: "bedrock",
+                    game: Some(BedrockProxyManager::GAME),
                 });
             }
             Err(flume::TrySendError::Disconnected(_)) => {
                 curia::warn!("network packet channel disconnected; dropping bedrock position", {
                     defect: crate::logging::Defect::PositionFeedStalled,
-                    game: "bedrock",
+                    game: Some(BedrockProxyManager::GAME),
                 });
             }
         }

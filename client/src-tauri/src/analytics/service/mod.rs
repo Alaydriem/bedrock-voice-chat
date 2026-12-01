@@ -104,13 +104,13 @@ impl AnalyticsService {
         self.set_connected_server(None);
     }
 
-    pub fn set_player(&self, gamertag: &str) {
-        self.known.register_player(&Game::Minecraft, gamertag);
-        self.session.set_player(&Game::Minecraft, Some(gamertag));
+    pub fn set_player(&self, game: Option<&Game>, gamertag: &str) {
+        self.known.register_player(game, gamertag);
+        self.session.set_player(game, Some(gamertag));
     }
 
     pub fn clear_player(&self) {
-        self.session.set_player(&Game::Minecraft, None);
+        self.session.set_player(None, None);
     }
 
     // The JSON log, Sentry and the analytics batch carry the same session id, or the

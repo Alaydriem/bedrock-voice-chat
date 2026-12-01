@@ -3,5 +3,9 @@
 /**
  * A server address or player name the client has seen, with its telemetry reference.
  * Used only to scrub free text before it is sent; the raw value itself is never sent.
+ *
+ * A player whose game is unknown has no reference: one computed for a guessed game could not
+ * be reproduced by the operator. Free text still hides the name, as a bare `<player>`. A server
+ * always has one.
  */
-export type KnownIdentifier = { raw: string, reference: string, };
+export type KnownIdentifier = { raw: string, reference: string | null, };

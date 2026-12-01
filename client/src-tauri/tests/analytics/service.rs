@@ -23,7 +23,7 @@ fn service() -> (AnalyticsService, Arc<SessionContext>, Arc<KnownIdentifiers>) {
 fn the_local_player_and_server_teach_the_scrubber() {
     let (service, _, known) = service();
     service.set_connected_server(Some("play.example.com".to_string()));
-    service.set_player("Steve");
+    service.set_player(Some(&Game::Minecraft), "Steve");
 
     assert!(known.players().iter().any(|p| p.raw == "Steve"));
     assert!(known.servers().iter().any(|s| s.raw == "play.example.com"));
@@ -42,7 +42,7 @@ fn a_server_change_sends_references() {
 fn a_tracked_event_carries_session_refs_not_raw_values() {
     let (service, session, _) = service();
     service.set_connected_server(Some("play.example.com".to_string()));
-    service.set_player("Steve");
+    service.set_player(Some(&Game::Minecraft), "Steve");
 
     service.track(AnalyticsEvent::ServerChanged, None);
 
@@ -64,7 +64,7 @@ fn a_tracked_event_carries_session_refs_not_raw_values() {
 #[test]
 fn event_properties_carry_references_not_addresses() {
     let (service, session, known) = service();
-    known.register_player(&Game::Minecraft, "Steve");
+    known.register_player(Some(&Game::Minecraft), "Steve");
     let data = common::structs::AnalyticsEventData::new()
         .insert("server", "https://play.example.com:8443")
         .insert("target_host", "203.0.113.7")
@@ -90,6 +90,17 @@ fn event_properties_carry_references_not_addresses() {
     assert!(!rendered.contains("play.example.com"), "{rendered}");
     assert!(!rendered.contains("203.0.113.7"), "{rendered}");
     assert!(!rendered.contains("Steve"), "{rendered}");
+}
+
+#[test]
+fn set_player_without_game_leaves_player_ref_empty() {
+    let (service, _, known) = service();
+    service.set_player(None, "Steve");
+
+    service.track(AnalyticsEvent::ServerChanged, None);
+
+    assert_eq!(service.queued()[0].player_ref, None);
+    assert!(known.players().iter().any(|p| p.raw == "Steve" && p.reference.is_none()));
 }
 
 #[test]

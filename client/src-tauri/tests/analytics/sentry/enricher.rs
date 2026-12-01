@@ -167,7 +167,7 @@ fn session_refs_reach_an_event_from_any_thread() {
     let writer = session.clone();
     std::thread::spawn(move || {
         writer.set_server(Some("play.example.com"));
-        writer.set_player(&Game::Minecraft, Some("Steve"));
+        writer.set_player(Some(&Game::Minecraft), Some("Steve"));
     })
     .join()
     .unwrap();
@@ -198,7 +198,7 @@ fn session_refs_reach_an_event_from_any_thread() {
 fn a_field_reference_is_not_overwritten_by_the_session() {
     let (session, known) = context();
     let pseudonym = session.pseudonym().clone();
-    session.set_player(&Game::Minecraft, Some("Steve"));
+    session.set_player(Some(&Game::Minecraft), Some("Steve"));
     session.set_server(Some("a.example.com"));
     let enricher = SentryEnricher::new(
         PlatformId::new_shared("id".to_string()),
@@ -234,7 +234,7 @@ fn scrubbing_reaches_message_breadcrumbs_and_attributes() {
     let (session, known) = context();
     let pseudonym = session.pseudonym().clone();
     let server_ref = known.register_server("play.example.com");
-    let player_ref = known.register_player(&Game::Minecraft, "Steve");
+    let player_ref = known.register_player(Some(&Game::Minecraft), "Steve").unwrap();
     let enricher = SentryEnricher::new(
         PlatformId::new_shared("id".to_string()),
         None,

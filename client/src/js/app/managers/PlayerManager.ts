@@ -99,7 +99,7 @@ export class PlayerManager {
             },
         );
 
-        info("PlayerManager: initialized", currentUser ? { player: currentUser, game: "minecraft" } : {});
+        info("PlayerManager: initialized", currentUser ? { player: currentUser, game: this.game } : {});
     }
 
     /**
@@ -139,7 +139,7 @@ export class PlayerManager {
         } catch (err) {
             error("PlayerManager: failed to add player", {
                 player: name,
-                game: "minecraft",
+                game: this.game,
                 error: String(err),
             });
             return false;
@@ -160,7 +160,7 @@ export class PlayerManager {
         } catch (err) {
             error("PlayerManager: failed to remove player", {
                 player: name,
-                game: "minecraft",
+                game: this.game,
                 error: String(err),
             });
             return false;
@@ -179,7 +179,7 @@ export class PlayerManager {
                     player.settings = { ...player.settings, ...settings };
                     map.set(name, { ...player });
                 } else {
-                    warn("PlayerManager: player not found for update", { player: name, game: "minecraft" });
+                    warn("PlayerManager: player not found for update", { player: name, game: this.game });
                 }
                 return new Map(map);
             });
@@ -187,7 +187,7 @@ export class PlayerManager {
         } catch (err) {
             error("PlayerManager: failed to update player", {
                 player: name,
-                game: "minecraft",
+                game: this.game,
                 error: String(err),
             });
             return false;
@@ -248,7 +248,7 @@ export class PlayerManager {
         } catch (err) {
             error("PlayerManager: failed to load player settings", {
                 player: playerName,
-                game: "minecraft",
+                game: this.game,
                 error: String(err),
             });
             return { gain: 1.0, muted: false, last_seen: null };
@@ -300,7 +300,7 @@ export class PlayerManager {
             error("PlayerManager: failed to add a player source", {
                 source,
                 player: name,
-                game: "minecraft",
+                game: this.game,
                 error: String(err),
             });
             return false;

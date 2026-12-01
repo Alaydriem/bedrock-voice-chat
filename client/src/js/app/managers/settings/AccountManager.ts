@@ -121,7 +121,6 @@ export class AccountManager {
 
                 info("linked Java identity", {
                     player: response.minecraft_username,
-                    game: "minecraft",
                 });
                 Analytics.track("JavaIdentityLinked");
             } else {

@@ -38,10 +38,29 @@ fn the_player_reference_follows_the_player() {
     let pseudonym = pseudonym();
     let session = SessionContext::new(pseudonym.clone());
 
-    session.set_player(&Game::Minecraft, Some("Steve"));
+    session.set_player(Some(&Game::Minecraft), Some("Steve"));
     assert_eq!(session.refs().player_ref, Some(pseudonym.player(&Game::Minecraft, "Steve")));
 
-    session.set_player(&Game::Minecraft, None);
+    session.set_player(Some(&Game::Minecraft), None);
+    assert_eq!(session.refs().player_ref, None);
+}
+
+#[test]
+fn known_game_gives_player_ref() {
+    let session = SessionContext::new(pseudonym());
+
+    session.set_player(Some(&Game::Minecraft), Some("Steve"));
+
+    assert_eq!(session.refs().player_ref.as_deref(), Some("4c0b7f"));
+}
+
+#[test]
+fn no_game_gives_no_player_ref() {
+    let session = SessionContext::new(pseudonym());
+    session.set_player(Some(&Game::Minecraft), Some("Steve"));
+
+    session.set_player(None, Some("Steve"));
+
     assert_eq!(session.refs().player_ref, None);
 }
 

@@ -110,6 +110,10 @@ impl Vocabulary {
         let mut routed = RoutedFields::default();
 
         for (key, value) in fields.as_map() {
+            // An `Option` field passed as `None`: the value is unknown, so the field is absent.
+            if value.is_null() {
+                continue;
+            }
             match Self::spec(key) {
                 Some(spec) => match spec.destination {
                     Destination::Tag => match value.as_str() {

@@ -5,6 +5,7 @@ use common::structs::packet::BedrockEvent;
 use tauri_plugin_curia::curia;
 
 use crate::bedrock::BedrockEventEmitter;
+use crate::bedrock::proxy::BedrockProxyManager;
 use crate::bedrock::proxy::session::BedrockPacketHandler;
 use crate::bedrock::proxy::session::BedrockSessionState;
 
@@ -50,7 +51,7 @@ impl<'a> BedrockPacketHandler for SetHealthHandler<'a> {
         };
         curia::info!("Bedrock proxy: emitting player death", {
             player: state.name().to_string(),
-            game: "minecraft",
+            game: Some(BedrockProxyManager::GAME),
         });
         emitter.try_send(event, world_uuid);
     }

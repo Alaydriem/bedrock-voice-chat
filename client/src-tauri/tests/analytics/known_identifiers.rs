@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use bvc_client_lib::analytics::KnownIdentifiers;
 use common::structs::game::Game;
+use common::structs::telemetry::KnownPlayer;
 use common::telemetry::Pseudonym;
 
 fn known() -> KnownIdentifiers {
@@ -12,7 +13,7 @@ fn known() -> KnownIdentifiers {
 fn known_players_evict_oldest_past_capacity() {
     let known = known();
     for i in 0..=KnownIdentifiers::MAX_PLAYERS {
-        known.register_player(&Game::Minecraft, &format!("player{i}"));
+        known.register_player(Some(&Game::Minecraft), &format!("player{i}"));
     }
 
     let players = known.players();
@@ -69,9 +70,9 @@ fn a_registered_player_carries_its_pseudonym() {
     let pseudonym = Pseudonym::new_shared(b"bvc-test-key", "test");
     let known = KnownIdentifiers::new(pseudonym.clone());
 
-    let reference = known.register_player(&Game::Minecraft, " Steve ");
+    let reference = known.register_player(Some(&Game::Minecraft), " Steve ");
 
-    assert_eq!(reference, pseudonym.player(&Game::Minecraft, "Steve"));
+    assert_eq!(reference, Some(pseudonym.player(&Game::Minecraft, "Steve")));
     let players = known.players();
     assert_eq!(players.len(), 1);
     assert_eq!(players[0].raw, "Steve");
@@ -79,20 +80,81 @@ fn a_registered_player_carries_its_pseudonym() {
 }
 
 #[test]
+fn unknown_game_is_stored_without_a_reference() {
+    let known = known();
+
+    let reference = known.register_player(None, " Steve ");
+
+    assert_eq!(reference, None);
+    let players = known.players();
+    assert_eq!(players.len(), 1);
+    assert_eq!(players[0].raw, "Steve");
+    assert_eq!(players[0].reference, None);
+}
+
+#[test]
+fn known_players_register_with_their_own_game() {
+    let known = known();
+
+    known.register_known_players(&[
+        KnownPlayer { gamertag: "Steve".to_string(), game: Some(Game::Minecraft) },
+        KnownPlayer { gamertag: "Alex".to_string(), game: None },
+    ]);
+
+    let players = known.players();
+    let steve = players.iter().find(|p| p.raw == "Steve").expect("Steve is known");
+    let alex = players.iter().find(|p| p.raw == "Alex").expect("Alex is known");
+    assert_eq!(steve.reference, Some(known.pseudonym().player(&Game::Minecraft, "Steve")));
+    assert_eq!(alex.reference, None);
+}
+
+#[test]
+fn a_membership_key_without_a_game_takes_its_prefix() {
+    let known = known();
+
+    let reference = known.register_player(None, "minecraft:Steve");
+
+    assert_eq!(reference, Some(known.pseudonym().player(&Game::Minecraft, "Steve")));
+    let players = known.players();
+    assert_eq!(players.len(), 1);
+    assert_eq!(players[0].raw, "Steve");
+}
+
+#[test]
+fn a_bedrock_prefix_is_minecraft() {
+    let known = known();
+
+    let reference = known.register_player(None, "bedrock:Steve");
+
+    assert_eq!(reference, Some(known.pseudonym().player(&Game::Minecraft, "Steve")));
+    assert_eq!(known.players()[0].raw, "Steve");
+}
+
+#[test]
+fn known_and_unknown_game_are_two_entries() {
+    let known = known();
+
+    known.register_player(None, "Steve");
+    known.register_player(Some(&Game::Minecraft), "Steve");
+
+    assert_eq!(known.players().len(), 2);
+}
+
+#[test]
 fn a_membership_key_is_known_by_its_gamertag() {
     let known = known();
-    let reference = known.register_player(&Game::Minecraft, "minecraft:Steve");
+    let reference = known.register_player(Some(&Game::Minecraft), "minecraft:Steve");
 
-    assert_eq!(reference, known.pseudonym().player(&Game::Minecraft, "Steve"));
+    assert_eq!(reference, Some(known.pseudonym().player(&Game::Minecraft, "Steve")));
     assert_eq!(known.players()[0].raw, "Steve");
-    known.register_player(&Game::Minecraft, "Steve");
+    known.register_player(Some(&Game::Minecraft), "Steve");
     assert_eq!(known.players().len(), 1);
 }
 
 #[test]
 fn an_empty_name_is_ignored() {
     let known = known();
-    known.register_player(&Game::Minecraft, "   ");
+    known.register_player(Some(&Game::Minecraft), "   ");
     known.register_server("");
     assert!(known.players().is_empty());
     assert!(known.servers().is_empty());
@@ -108,7 +170,7 @@ fn a_server_is_known_by_its_host() {
     let servers = known.servers();
     assert_eq!(servers.len(), 1);
     assert_eq!(servers[0].raw, "play.example.com");
-    assert_eq!(servers[0].reference, pseudonym.server("play.example.com"));
+    assert_eq!(servers[0].reference, Some(pseudonym.server("play.example.com")));
 }
 
 #[test]
@@ -120,8 +182,8 @@ fn an_alias_shares_its_identitys_reference() {
     let servers = known.servers();
     let alias = servers.iter().find(|s| s.raw == "203.0.113.7").expect("alias is known");
     let identity = servers.iter().find(|s| s.raw == "play.example.com").expect("identity is known");
-    assert_eq!(alias.reference, reference);
-    assert_eq!(identity.reference, reference);
+    assert_eq!(alias.reference.as_ref(), Some(&reference));
+    assert_eq!(identity.reference.as_ref(), Some(&reference));
 }
 
 #[test]
@@ -129,12 +191,12 @@ fn revision_moves_only_on_change() {
     let known = known();
     let start = known.revision();
 
-    known.register_player(&Game::Minecraft, "Steve");
+    known.register_player(Some(&Game::Minecraft), "Steve");
     let after_insert = known.revision();
     assert!(after_insert > start);
 
-    known.register_player(&Game::Minecraft, "steve");
-    known.register_player(&Game::Minecraft, "Steve");
+    known.register_player(Some(&Game::Minecraft), "steve");
+    known.register_player(Some(&Game::Minecraft), "Steve");
     assert_eq!(known.revision(), after_insert);
 
     known.register_server("play.example.com");
@@ -146,7 +208,7 @@ fn known_identifiers_are_shared_across_threads() {
     let known = Arc::new(known());
     let writer = known.clone();
     std::thread::spawn(move || {
-        writer.register_player(&Game::Minecraft, "Steve");
+        writer.register_player(Some(&Game::Minecraft), "Steve");
     })
     .join()
     .unwrap();

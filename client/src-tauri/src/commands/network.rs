@@ -277,7 +277,7 @@ pub(crate) async fn change_network_stream(
                 server: server.clone(),
             });
             analytics.set_connected_server(Some(server.clone()));
-            analytics.set_player(&gamertag);
+            analytics.set_player(data.game.as_ref(), &gamertag);
 
             if let Some(previous) = previous_server.filter(|previous| previous != &server) {
                 analytics.track(

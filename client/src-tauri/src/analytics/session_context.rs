@@ -46,8 +46,9 @@ impl SessionContext {
         refs.server_kind = kind;
     }
 
-    pub fn set_player(&self, game: &Game, name: Option<&str>) {
-        let reference = name.map(|name| self.pseudonym.player(game, name));
+    // A player reference exists only when the game is known.
+    pub fn set_player(&self, game: Option<&Game>, name: Option<&str>) {
+        let reference = game.zip(name).map(|(game, name)| self.pseudonym.player(game, name));
         self.refs.write().player_ref = reference;
     }
 

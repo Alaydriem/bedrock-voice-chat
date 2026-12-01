@@ -108,7 +108,7 @@ impl Scrubber {
         let players = self.known.players();
         let server_by_host = servers
             .iter()
-            .map(|entry| (entry.raw.clone(), entry.reference.clone()))
+            .filter_map(|entry| Some((entry.raw.clone(), entry.reference.clone()?)))
             .collect();
         let built = Arc::new((
             revision,

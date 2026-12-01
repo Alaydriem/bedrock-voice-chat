@@ -114,8 +114,41 @@ class CuriaCallScanner {
         return found;
     }
 
+    // Curia calls whose arguments pass `game` as a string literal. A player reference is keyed
+    // on the game, so a literal is a guess; the value must come from data, or be left out.
+    static gameLiterals(): string[] {
+        const found: string[] = [];
+        for (const path of CuriaCallScanner.sources(SRC)) {
+            const source = readFileSync(path, "utf8");
+            const file = relative(process.cwd(), path).replaceAll("\\", "/");
+            for (const name of CuriaCallScanner.curiaNames(source)) {
+                const call = new RegExp(`(?<![.\\w$])${name}\\(`, "g");
+                for (const match of source.matchAll(call)) {
+                    const start = (match.index ?? 0) + match[0].length;
+                    const args = CuriaCallScanner.arguments(source, start);
+                    if (/\bgame\s*:\s*["'`]/.test(args)) {
+                        found.push(`${file}:${source.slice(0, match.index ?? 0).split("\n").length}`);
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
     static files(): string[] {
         return CuriaCallScanner.sources(SRC);
+    }
+
+    // The source between a call's opening parenthesis (already consumed) and its match.
+    private static arguments(source: string, start: number): string {
+        let depth = 1;
+        let i = start;
+        while (i < source.length && depth > 0) {
+            if (source[i] === "(") depth++;
+            else if (source[i] === ")") depth--;
+            i++;
+        }
+        return source.slice(start, i - 1);
     }
 
     private static sources(dir: string): string[] {
@@ -206,6 +239,10 @@ describe("webview logging", () => {
             }
         }
         expect(found).toEqual([]);
+    });
+
+    it("never passes the game as a string literal", () => {
+        expect(CuriaCallScanner.gameLiterals()).toEqual([]);
     });
 
     it("has no connected_server field", () => {

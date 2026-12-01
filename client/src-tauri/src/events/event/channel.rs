@@ -1,3 +1,4 @@
+use common::structs::game::Game;
 use serde::{Deserialize, Serialize};
 use tauri::Listener;
 use tauri_plugin_curia::curia;
@@ -13,6 +14,8 @@ pub(crate) struct ChannelEventPayload {
     pub creator: Option<String>,
     pub player_name: String,
     pub timestamp: Option<i64>,
+    #[serde(default)]
+    pub game: Option<Game>,
 }
 
 impl ChannelEventPayload {
@@ -23,6 +26,7 @@ impl ChannelEventPayload {
         creator: Option<String>,
         player_name: String,
         timestamp: Option<i64>,
+        game: Option<Game>,
     ) -> Self {
         Self {
             event_type,
@@ -31,6 +35,7 @@ impl ChannelEventPayload {
             creator,
             player_name,
             timestamp,
+            game,
         }
     }
 
@@ -40,7 +45,7 @@ impl ChannelEventPayload {
             if let Ok(payload) = serde_json::from_str::<ChannelEventPayload>(&event.payload()) {
                 curia::info!("channel event", {
                     player: payload.player_name,
-                    game: "minecraft",
+                    game: payload.game,
                     event_type: payload.event_type,
                     channel_id: payload.channel_id,
                 });

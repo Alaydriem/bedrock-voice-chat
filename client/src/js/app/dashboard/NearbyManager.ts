@@ -183,7 +183,7 @@ export class NearbyManager {
         } catch (e) {
             warn("NearbyManager: could not record a nearby player", {
                 player: player.gamertag,
-                game: "minecraft",
+                game: player.game,
                 error: String(e),
             });
         }

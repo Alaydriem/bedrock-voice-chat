@@ -9,7 +9,8 @@ export interface ScrubResult {
 
 interface KnownPattern {
     lower: string;
-    reference: string;
+    // Null for a player whose game is unknown: the name is hidden as a bare `<player>`.
+    reference: string | null;
     hasColon: boolean;
 }
 
@@ -47,7 +48,9 @@ export class Scrubber {
         this.servers = Scrubber.patterns(identity.known_servers, 1);
         this.players = Scrubber.patterns(identity.known_players, Scrubber.MIN_NAME_CHARS);
         this.serverByHost = new Map(
-            identity.known_servers.map((entry) => [entry.raw.toLowerCase(), entry.reference]),
+            identity.known_servers.flatMap((entry) =>
+                entry.reference === null ? [] : [[entry.raw.toLowerCase(), entry.reference] as const],
+            ),
         );
     }
 
@@ -84,13 +87,18 @@ export class Scrubber {
         return result;
     }
 
+    // One pattern per lowercase name. A name known both with and without a game keeps the entry
+    // that has a reference, whichever came first.
     private static patterns(entries: KnownIdentifier[], minChars: number): KnownPattern[] {
-        return entries
-            .filter((entry) => [...entry.raw].length >= minChars)
-            .map((entry) => {
-                const lower = entry.raw.toLowerCase();
-                return { lower, reference: entry.reference, hasColon: lower.includes(":") };
-            });
+        const byLower = new Map<string, KnownPattern>();
+        for (const entry of entries) {
+            if ([...entry.raw].length < minChars) continue;
+            const lower = entry.raw.toLowerCase();
+            const existing = byLower.get(lower);
+            if (existing && existing.reference !== null) continue;
+            byLower.set(lower, { lower, reference: entry.reference, hasColon: lower.includes(":") });
+        }
+        return [...byLower.values()];
     }
 
     private static pushUnique(into: string[], reference: string): void {
@@ -263,8 +271,9 @@ export class Scrubber {
             if (!Scrubber.bounded(text, candidate.start, candidate.end, hostLike, candidate.pattern.hasColon)) {
                 continue;
             }
-            out += `${text.slice(cursor, candidate.start)}<${label}:${candidate.pattern.reference}>`;
-            found(candidate.pattern.reference);
+            const reference = candidate.pattern.reference;
+            out += `${text.slice(cursor, candidate.start)}<${label}${reference === null ? "" : `:${reference}`}>`;
+            if (reference !== null) found(reference);
             cursor = candidate.end;
         }
         return out + text.slice(cursor);

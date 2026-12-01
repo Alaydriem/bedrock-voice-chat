@@ -18,6 +18,14 @@
   },
   "vectors": [
     {
+      "name": "a player whose game is unknown has no reference",
+      "platforms": ["rust", "ts"],
+      "known_players": ["Steve"],
+      "unknown_game_players": ["Alex"],
+      "input": "Alex left, Steve stayed",
+      "expected": "<player> left, <player:{ref:player:Steve}> stayed"
+    },
+    {
       "name": "url to a known server, and a known player",
       "platforms": ["rust", "ts"],
       "known_servers": [{ "identity": "play.example.com", "aliases": ["203.0.113.7"] }],

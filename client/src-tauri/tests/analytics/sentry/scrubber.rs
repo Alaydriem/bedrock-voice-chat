@@ -77,7 +77,10 @@ fn the_shared_vectors_hold() {
             }
         }
         for player in vector["known_players"].as_array().into_iter().flatten() {
-            known.register_player(&Game::Minecraft, player.as_str().unwrap());
+            known.register_player(Some(&Game::Minecraft), player.as_str().unwrap());
+        }
+        for player in vector["unknown_game_players"].as_array().into_iter().flatten() {
+            known.register_player(None, player.as_str().unwrap());
         }
 
         let scrubber = Scrubber::new(pseudonym(), known);
@@ -117,7 +120,7 @@ fn a_known_name_registered_after_build_is_matched() {
 
     assert_eq!(scrubber.scrub("Steve joined").text, "Steve joined");
 
-    let reference = known.register_player(&Game::Minecraft, "Steve");
+    let reference = known.register_player(Some(&Game::Minecraft), "Steve").unwrap();
     let scrubbed = scrubber.scrub("Steve joined");
 
     assert_eq!(scrubbed.text, format!("<player:{reference}> joined"));
@@ -127,8 +130,51 @@ fn a_known_name_registered_after_build_is_matched() {
 #[test]
 fn references_are_listed_once() {
     let known = KnownIdentifiers::new_shared(pseudonym());
-    let reference = known.register_player(&Game::Minecraft, "Steve");
+    let reference = known.register_player(Some(&Game::Minecraft), "Steve").unwrap();
     let scrubber = Scrubber::new(pseudonym(), known);
 
     assert_eq!(scrubber.scrub("Steve and Steve").player_refs, vec![reference]);
+}
+
+#[test]
+fn player_without_reference_becomes_bare_placeholder() {
+    let known = KnownIdentifiers::new_shared(pseudonym());
+    known.register_player(None, "Alex");
+    let scrubber = Scrubber::new(pseudonym(), known);
+
+    let scrubbed = scrubber.scrub("lost Alex");
+
+    assert_eq!(scrubbed.text, "lost <player>");
+    assert!(scrubbed.player_refs.is_empty());
+}
+
+#[test]
+fn a_membership_key_logged_without_a_game_keeps_the_reference() {
+    let known = KnownIdentifiers::new_shared(pseudonym());
+    let reference = known.register_player(Some(&Game::Minecraft), "Steve").unwrap();
+    known.register_player(None, "minecraft:Steve");
+    let scrubber = Scrubber::new(pseudonym(), known);
+
+    let scrubbed = scrubber.scrub("left minecraft:Steve");
+
+    assert_eq!(scrubbed.text, format!("left minecraft:<player:{reference}>"));
+    assert_eq!(scrubbed.player_refs, vec![reference]);
+}
+
+#[test]
+fn known_reference_wins_over_unknown() {
+    let known = KnownIdentifiers::new_shared(pseudonym());
+    known.register_player(None, "Alex");
+    let reference = known.register_player(Some(&Game::Minecraft), "Alex").unwrap();
+    let scrubber = Scrubber::new(pseudonym(), known.clone());
+
+    assert_eq!(scrubber.scrub("lost Alex").text, format!("lost <player:{reference}>"));
+
+    // Registered in the other order, the reference still wins.
+    let known = KnownIdentifiers::new_shared(pseudonym());
+    known.register_player(Some(&Game::Minecraft), "Alex");
+    known.register_player(None, "Alex");
+    let scrubber = Scrubber::new(pseudonym(), known);
+
+    assert_eq!(scrubber.scrub("lost Alex").text, format!("lost <player:{reference}>"));
 }

@@ -1,9 +1,8 @@
 use std::collections::BTreeMap;
 
-use common::structs::game::Game;
 use serde_json::Value;
 
-use super::{PseudonymKind, RoutedFields};
+use super::{GameTag, PseudonymKind, RoutedFields};
 use crate::analytics::KnownIdentifiers;
 
 /// Turns the raw `player` / `server` / `host` fields of a routed event into references
@@ -17,7 +16,7 @@ impl PseudonymizedFields {
             .tags
             .iter()
             .find(|(key, _)| key == "game")
-            .and_then(|(_, value)| Game::from_tag(value));
+            .and_then(|(_, value)| GameTag::parse(value));
 
         let mut converted = BTreeMap::new();
         for (key, (kind, value)) in &routed.pseudonymized {
@@ -29,10 +28,10 @@ impl PseudonymizedFields {
                 continue;
             }
             let reference = match kind {
-                // A reference computed for the wrong game cannot be reproduced by the operator,
-                // which is worse than none.
-                PseudonymKind::Player => match game.as_ref() {
-                    Some(game) => known.register_player(game, &raw),
+                // With no game the name is still taught to the scrubber, but no reference is
+                // sent: one computed for a guessed game could not be reproduced by the operator.
+                PseudonymKind::Player => match known.register_player(game.as_ref(), &raw) {
+                    Some(reference) => reference,
                     None => continue,
                 },
                 PseudonymKind::Server => known.register_server(&raw),

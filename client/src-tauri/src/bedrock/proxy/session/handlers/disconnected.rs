@@ -4,6 +4,7 @@ use common::bedrock_protocol::DisconnectReason;
 use tauri_plugin_curia::curia;
 
 use crate::bedrock::BedrockEventEmitter;
+use crate::bedrock::proxy::BedrockProxyManager;
 use crate::bedrock::proxy::session::BedrockSessionState;
 use crate::bedrock::proxy::session::{BedrockPacketHandler, PlayerLeaveHandler};
 
@@ -22,7 +23,7 @@ impl<'a> BedrockPacketHandler for DisconnectedHandler<'a> {
     ) {
         curia::info!("Bedrock session disconnected", {
             player: self.player_name,
-            game: "minecraft",
+            game: Some(BedrockProxyManager::GAME),
             reason: format!("{reason:?}"),
         });
         PlayerLeaveHandler.handle(&(), state, emitter);

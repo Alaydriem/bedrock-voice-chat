@@ -8,7 +8,7 @@ mod throttle;
 
 pub use self::defect::Defect;
 pub use self::fields::{
-    Destination, FieldSpec, PseudonymKind, PseudonymizedFields, RoutedFields, Vocabulary,
+    Destination, FieldSpec, GameTag, PseudonymKind, PseudonymizedFields, RoutedFields, Vocabulary,
 };
 pub use self::format::{HumanFormatter, JsonFormatter};
 #[cfg(feature = "bedrock-protocol")]

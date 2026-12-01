@@ -1,4 +1,5 @@
 use crate::AudioPacket;
+use crate::logging::GameTag;
 use crate::audio::stream::jitter_buffer::EncodedAudioFramePacket;
 use crate::audio::stream::stream_manager::output::{RecordedPlayer, SpeakerStateCache};
 #[cfg(feature = "bedrock-protocol")]
@@ -172,7 +173,7 @@ impl PacketRouter {
                                 crate::events::event::player_presence::Presence::new(
                                     data.player_name.clone(),
                                     String::from("joined"),
-                                    game,
+                                    game.as_deref().and_then(GameTag::parse),
                                 ),
                             ) {
                                 curia::error!("failed to emit a player presence event", { error: format!("{e:?}") });
@@ -189,7 +190,7 @@ impl PacketRouter {
                             crate::events::event::player_presence::Presence::new(
                                 data.player_name.clone(),
                                 String::from("disconnected"),
-                                game,
+                                game.as_deref().and_then(GameTag::parse),
                             ),
                         ) {
                             curia::error!("failed to emit a player presence event", { error: format!("{e:?}") });
@@ -218,8 +219,8 @@ impl PacketRouter {
                 };
 
                 curia::info!("channel event", {
-                    player: event.name.to_string(),
-                    game: "minecraft",
+                    player: event.name.gamertag().to_string(),
+                    game: Some(event.name.game().clone()),
                     event_type: event_type,
                     channel_id: event.channel.clone(),
                     channel_name: event.channel_name.clone(),
@@ -238,6 +239,7 @@ impl PacketRouter {
                         event.creator.map(|creator| creator.to_string()),
                         event.name.to_string(),
                         event.timestamp,
+                        Some(event.name.game().clone()),
                     ),
                 ) {
                     curia::error!("failed to emit a channel event", {
@@ -431,7 +433,7 @@ impl PacketRouter {
                         crate::events::event::player_presence::Presence::new(
                             player_name.clone(),
                             String::from("joined"),
-                            game,
+                            game.as_deref().and_then(GameTag::parse),
                         ),
                     ) {
                         curia::error!("failed to emit an auto-detected player presence event", {

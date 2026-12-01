@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use aho_corasick::{AhoCorasick, MatchKind};
 use common::structs::telemetry::KnownIdentifier;
 
@@ -5,7 +7,7 @@ use common::structs::telemetry::KnownIdentifier;
 /// (Unicode lowercase, not only ASCII) and whole-word.
 pub struct KnownMatcher {
     automaton: Option<AhoCorasick>,
-    references: Vec<String>,
+    references: Vec<Option<String>>,
     has_colon: Vec<bool>,
     host_like: bool,
 }
@@ -14,11 +16,23 @@ impl KnownMatcher {
     /// `host_like` treats `.` and `-` as part of the word, so `example.com` is not matched
     /// inside `play.example.com` and `203.0.113.7` not inside `203.0.113.70`.
     pub fn new(entries: &[KnownIdentifier], min_chars: usize, host_like: bool) -> Self {
-        let kept: Vec<&KnownIdentifier> = entries
-            .iter()
-            .filter(|entry| entry.raw.chars().count() >= min_chars)
-            .collect();
-        let patterns: Vec<String> = kept.iter().map(|entry| entry.raw.to_lowercase()).collect();
+        // One pattern per lowercase name. A name known both with and without a game keeps the
+        // entry that has a reference, whichever was registered first.
+        let mut kept: Vec<&KnownIdentifier> = Vec::new();
+        let mut patterns: Vec<String> = Vec::new();
+        let mut index_of: HashMap<String, usize> = HashMap::new();
+        for entry in entries.iter().filter(|entry| entry.raw.chars().count() >= min_chars) {
+            let pattern = entry.raw.to_lowercase();
+            match index_of.get(&pattern) {
+                Some(&index) if kept[index].reference.is_none() => kept[index] = entry,
+                Some(_) => {}
+                None => {
+                    index_of.insert(pattern.clone(), kept.len());
+                    kept.push(entry);
+                    patterns.push(pattern);
+                }
+            }
+        }
         let automaton = if patterns.is_empty() {
             None
         } else {
@@ -38,7 +52,8 @@ impl KnownMatcher {
         }
     }
 
-    /// Calls `found(reference)` for each match and replaces it with `<label:reference>`.
+    /// Calls `found(reference)` for each match and replaces it with `<label:reference>`, or with
+    /// a bare `<label>` when the entry has no reference.
     pub fn replace(&self, text: &str, label: &str, mut found: impl FnMut(&str)) -> String {
         let Some(automaton) = self.automaton.as_ref() else {
             return text.to_string();
@@ -62,14 +77,15 @@ impl KnownMatcher {
             if start < cursor || !self.bounded(text, start, end, self.has_colon[pattern]) {
                 continue;
             }
-            let reference = &self.references[pattern];
             out.push_str(&text[cursor..start]);
             out.push('<');
             out.push_str(label);
-            out.push(':');
-            out.push_str(reference);
+            if let Some(reference) = self.references[pattern].as_deref() {
+                out.push(':');
+                out.push_str(reference);
+                found(reference);
+            }
             out.push('>');
-            found(reference);
             cursor = end;
         }
 

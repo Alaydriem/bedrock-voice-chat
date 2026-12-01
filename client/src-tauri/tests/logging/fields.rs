@@ -186,3 +186,84 @@ fn removed_fields_are_no_longer_declared() {
         );
     }
 }
+
+#[test]
+fn a_null_game_is_dropped() {
+    let mut fields = Fields::new();
+    fields.insert("player", "Steve");
+    fields.insert("game", Option::<Game>::None);
+
+    let routed = Vocabulary::route(&fields);
+
+    assert!(routed.tags.iter().all(|(key, _)| key != "game"));
+    assert!(!routed.attributes.contains_key("game"));
+}
+
+#[test]
+fn typed_game_gives_a_player_ref() {
+    let mut fields = Fields::new();
+    fields.insert("player", "Steve");
+    fields.insert("game", Some(Game::Minecraft));
+    let known = known();
+
+    let converted = PseudonymizedFields::convert(&Vocabulary::route(&fields), &known);
+
+    assert_eq!(
+        converted.get("player_ref"),
+        Some(&serde_json::json!(known.pseudonym().player(&Game::Minecraft, "Steve")))
+    );
+}
+
+// A log site states the game only from data, or from code that only ever handles one game
+// (the Bedrock proxy), through a typed `Game`; a string literal is a guess the type system
+// cannot see.
+#[test]
+fn no_log_site_forces_a_game_string() {
+    let pattern = regex::Regex::new(r#"\bgame:\s*""#).unwrap();
+    let mut offenders = Vec::new();
+    let mut pending = vec![std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src")];
+    while let Some(dir) = pending.pop() {
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                pending.push(path);
+            } else if path.extension().is_some_and(|ext| ext == "rs") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                for (line, content) in text.lines().enumerate() {
+                    if pattern.is_match(content) {
+                        offenders.push(format!("{}:{}", path.display(), line + 1));
+                    }
+                }
+            }
+        }
+    }
+    assert!(offenders.is_empty(), "game passed as a string literal:\n{}", offenders.join("\n"));
+}
+
+#[test]
+fn unknown_game_gives_no_player_ref() {
+    let mut fields = Fields::new();
+    fields.insert("player", "Steve");
+    let known = known();
+
+    let converted = PseudonymizedFields::convert(&Vocabulary::route(&fields), &known);
+
+    assert!(converted.get("player_ref").is_none());
+    let players = known.players();
+    assert!(players.iter().any(|p| p.raw == "Steve" && p.reference.is_none()));
+}
+
+#[test]
+fn bedrock_tag_is_minecraft() {
+    let mut fields = Fields::new();
+    fields.insert("player", "Steve");
+    fields.insert("game", "bedrock");
+    let known = known();
+
+    let converted = PseudonymizedFields::convert(&Vocabulary::route(&fields), &known);
+
+    assert_eq!(
+        converted.get("player_ref"),
+        Some(&serde_json::json!(known.pseudonym().player(&Game::Minecraft, "Steve")))
+    );
+}

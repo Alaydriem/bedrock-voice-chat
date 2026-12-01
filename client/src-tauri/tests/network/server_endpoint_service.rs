@@ -83,7 +83,7 @@ async fn refresh_aliases_the_endpoint_and_its_addresses() {
             .iter()
             .find(|s| s.raw == raw)
             .unwrap_or_else(|| panic!("{raw} is not known: {servers:?}"));
-        assert_eq!(entry.reference, reference, "{raw}");
+        assert_eq!(entry.reference.as_ref(), Some(&reference), "{raw}");
     }
 }
 
