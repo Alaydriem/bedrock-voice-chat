@@ -7,8 +7,10 @@
     interface Props {
         onhaveserver: () => void;
         onnoserver: () => void;
+        onintro: () => void;
+        appVersion: string;
     }
-    let { onhaveserver, onnoserver }: Props = $props();
+    let { onhaveserver, onnoserver, onintro, appVersion }: Props = $props();
 
     /**
      * Which answer is being considered, or null while the question is open.
@@ -26,22 +28,20 @@
         considering === "yes" ? "live" : considering === "no" ? "empty" : "lock",
     );
 
-    let audible = $state(0);
-
     let caption = $derived(
         considering === "yes"
-            ? `${audible} IN EARSHOT`
+            ? I18n.t("YOUR FRIENDS ARE WAITING")
             : considering === "no"
-              ? "NOBODY IN RANGE"
-              : "WAITING ON YOUR ANSWER",
+              ? I18n.t("SET UP YOUR OWN")
+              : I18n.t("WAITING ON YOUR ANSWER"),
     );
 </script>
 
 <RadScreen label={I18n.t("Server check")}>
-    <div class="rad-split">
+    <div class="rad-split rad-split--no-visual-on-phone">
         <div class="rad-visual-pane">
             <div class="rad-visual">
-                <ProximityRing {mode} onaudible={(n) => (audible = n)} class="rad-ring--fill" />
+                <ProximityRing {mode} class="rad-ring--fill" />
                 <span class="rad-caption">
                     <span class="rad-label">{I18n.t("Your world")}</span>
                     <span class="rad-caption__value">{caption}</span>
@@ -51,7 +51,7 @@
 
         <div class="rad-content-pane">
             <span class="rad-label rad-rise" style="--d: 50">{I18n.t("Before you sign in")}</span>
-            <h2 class="rad-display rad-rise" style="--d: 120; margin-top: 12px; font-size: 2rem">
+            <h2 class="rad-display rad-display--gate rad-rise" style="--d: 120; margin-top: 12px">
                 {I18n.t("Is a BVC server already set up for")} <b>your world?</b>
             </h2>
             <p class="rad-body rad-rise" style="--d: 200">
@@ -72,7 +72,7 @@
                     <span>
                         <span class="rad-label">{I18n.t("Yes · I have an address")}</span>
                         <span class="rad-choice__title">{I18n.t("Someone already set it up")}</span>
-                        <span class="rad-choice__note">
+                        <span class="rad-choice__note rad-choice__note--desktop-only">
                             {I18n.t(
                                 "A BVC server is running for your world and you have its address. Sign in with the Microsoft account you play Minecraft with.",
                             )}
@@ -94,18 +94,18 @@
                         <span class="rad-choice__title">{I18n.t("Nobody has set it up yet")}</span>
                         <span class="rad-choice__note">
                             {I18n.t(
-                                "Voice chat needs a BVC server plus a mod on the world. It's a one-time install — see what's involved.",
+                                "Need a Minecraft Server? Run BVC on Nodecraft, and get 30% off your first month of hosting.",
                             )}
                         </span>
                     </span>
-                    <span class="rad-choice__action">{I18n.t("Show me how →")}</span>
+                    <span class="rad-choice__action">{I18n.t("Get a server →")}</span>
                 </button>
             </div>
         </div>
     </div>
 
     {#snippet footbar()}
-        <span class="rad-label">{I18n.t("BVC server + world mod · installed once")}</span>
-        <span class="rad-label">{I18n.t("Device setup continues after sign-in")}</span>
+        <button class="rad-btn rad-btn--quiet" onclick={onintro}>{I18n.t("What is BVC?")}</button>
+        <span class="rad-label rad-num">v{appVersion}</span>
     {/snippet}
 </RadScreen>

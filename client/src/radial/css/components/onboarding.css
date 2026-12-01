@@ -332,6 +332,17 @@ button.rad-matrix__blocks:hover {
     border-top: 1px solid var(--color-rad-line);
 }
 
+/* A step with its action at the end of the row. */
+.rad-step--action {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+/* Steps followed by an OR rule: the rule closes the list, so a second line above it is noise. */
+.rad-steps--open-end > .rad-step:last-child {
+    border-bottom: 0;
+}
+
 .rad-step:last-child {
     border-bottom: 1px solid var(--color-rad-line);
 }
@@ -432,6 +443,52 @@ button.rad-matrix__blocks:hover {
     border-bottom-color: var(--color-rad-brand-lift);
 }
 
+/* The card's action has happened: a copy, for example. Held for a moment, then released. */
+.rad-choice.is-done {
+    border-color: var(--color-rad-brand-lift);
+    background: var(--color-rad-panel);
+}
+
+.rad-choice.is-done .rad-choice__action {
+    border-bottom-color: transparent;
+    color: var(--color-rad-tx);
+}
+
+/* Two alternatives side by side. Stacked on phones. */
+.rad-choices--split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+}
+
+.rad-choices--split .rad-choice {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
+    gap: 16px;
+}
+
+/* A rule with OR in its centre, between a path and its alternatives. */
+.rad-or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+    font-family: var(--font-rad-mono);
+    font-size: var(--text-rad-mono-xs);
+    letter-spacing: var(--tracking-rad-caption);
+    text-transform: uppercase;
+    color: var(--color-rad-faint);
+}
+
+.rad-or::before,
+.rad-or::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--color-rad-line);
+}
+
 /* ---- the gate ----
  * Two options, split down the middle. The ring and the copy are grid rows rather than
  * layers, so no height can make them collide.
@@ -440,6 +497,33 @@ button.rad-matrix__blocks:hover {
  * side, and a reader working left to right meets Option A as a statement rather than
  * as one of two answers — they pick it because it is there, not because it is true.
  */
+
+/* A single-column screen taller than the frame: the body scrolls, the footbar stays. */
+.rad-gate-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* The server question, sized below the kit display so both answers fit beside it. */
+.rad-display--gate {
+    font-size: 2rem;
+}
+
+/* Left-aligned content (steps, choices) under a centred gate head. */
+.rad-gate-head__block {
+    width: 100%;
+    max-width: 560px;
+    margin-top: 14px;
+    text-align: left;
+}
+
+/* Room for two cards side by side. */
+.rad-gate-head__block--wide {
+    max-width: 760px;
+}
 
 .rad-gate-head {
     flex: 0 0 auto;
@@ -693,6 +777,10 @@ button.rad-matrix__blocks:hover {
         gap: 12px;
     }
 
+    .rad-step--action {
+        grid-template-columns: 30px minmax(0, 1fr) auto;
+    }
+
     .rad-step__title {
         font-size: var(--text-rad-md);
     }
@@ -744,6 +832,21 @@ button.rad-matrix__blocks:hover {
     .rad-choice__note {
         max-width: none;
     }
+
+    /* A note that repeats what the screen already says, dropped to keep the answers above the fold. */
+    .rad-choice__note--desktop-only {
+        display: none;
+    }
+
+    .rad-display--gate {
+        font-size: 1.4444rem;
+    }
+
+    .rad-choices--split {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
 
     .rad-choice__action {
         text-align: left;
