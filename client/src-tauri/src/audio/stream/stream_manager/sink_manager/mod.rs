@@ -331,7 +331,6 @@ impl SinkManager {
 
                 if listener_info.is_none() {
                     curia::debug!("listener not found in the player cache", {
-                        player: current_player_name.to_string(),
                         cache_size: players.entry_count(),
                     });
                 }

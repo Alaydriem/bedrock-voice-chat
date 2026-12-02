@@ -237,12 +237,8 @@ pub(crate) async fn change_network_stream(
     // The canonical identity, composed from the same two fields the server put in the
     // certificate CN. Every control report the client sends names itself with this, and the
     // server compares it against the CN — a bare gamertag is dropped silently.
-    let identity = data
-        .game
-        .clone()
-        .unwrap_or(common::Game::Minecraft)
-        .membership_key(&gamertag)
-        .to_string();
+    let game = data.game.clone().unwrap_or(common::Game::Minecraft);
+    let identity = game.membership_key(&gamertag).to_string();
     // The error is inspected and rendered before any further await: it is a
     // `Box<dyn Error>`, which is not Send, and holding one across an await would
     // make this command's future non-Send.
@@ -277,7 +273,7 @@ pub(crate) async fn change_network_stream(
                 connected_server: server.clone(),
             });
             analytics.set_connected_server(Some(server.clone()));
-            analytics.set_player(&gamertag);
+            analytics.set_player(&game, &gamertag);
 
             if let Some(previous) = previous_server.filter(|previous| previous != &server) {
                 analytics.track(

@@ -463,10 +463,10 @@ export default class ChannelManager {
                 try {
                     const success = await this.playerManager.addPlayerSource(member, "Group");
                     if (!success) {
-                        warn(`ChannelManager: Failed to add existing group member: ${member}`);
+                        warn("ChannelManager: Failed to add existing group member");
                     }
                 } catch (err) {
-                    logError(`ChannelManager: Error adding group member ${member}: ${err}`);
+                    logError("ChannelManager: Error adding group member", { error: String(err) });
                 }
             }
         }
@@ -726,7 +726,7 @@ export default class ChannelManager {
             }
         } catch (err) {
             if (CredentialRejection.handle(err)) return;
-            debug(`ChannelManager: Failed to fetch gamerpic for ${playerName}: ${err}`);
+            debug("ChannelManager: Failed to fetch a gamerpic", { error: String(err) });
         }
     }
 

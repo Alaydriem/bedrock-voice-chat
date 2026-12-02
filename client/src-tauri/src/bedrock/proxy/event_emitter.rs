@@ -37,12 +37,12 @@ impl BedrockEventEmitter {
             Ok(()) => curia::trace!("Bedrock event queued for QUIC transport"),
             Err(flume::TrySendError::Full(_)) => {
                 curia::warn!("network packet queue full; dropping bedrock event", {
-                    game: "bedrock",
+                    game: common::Game::Minecraft,
                 });
             }
             Err(flume::TrySendError::Disconnected(_)) => {
                 curia::warn!("network packet channel disconnected; dropping bedrock event", {
-                    game: "bedrock",
+                    game: common::Game::Minecraft,
                 });
             }
         }
@@ -63,12 +63,12 @@ impl BedrockEventEmitter {
             Ok(()) => curia::trace!("Bedrock control action queued for QUIC transport"),
             Err(flume::TrySendError::Full(_)) => {
                 curia::warn!("network packet queue full; dropping control action", {
-                    game: "bedrock",
+                    game: common::Game::Minecraft,
                 });
             }
             Err(flume::TrySendError::Disconnected(_)) => {
                 curia::warn!("network packet channel disconnected; dropping control action", {
-                    game: "bedrock",
+                    game: common::Game::Minecraft,
                 });
             }
         }
@@ -89,13 +89,13 @@ impl BedrockEventEmitter {
             Err(flume::TrySendError::Full(_)) => {
                 curia::warn!("network packet queue full; dropping bedrock position", {
                     defect: crate::logging::Defect::PositionFeedStalled,
-                    game: "bedrock",
+                    game: common::Game::Minecraft,
                 });
             }
             Err(flume::TrySendError::Disconnected(_)) => {
                 curia::warn!("network packet channel disconnected; dropping bedrock position", {
                     defect: crate::logging::Defect::PositionFeedStalled,
-                    game: "bedrock",
+                    game: common::Game::Minecraft,
                 });
             }
         }

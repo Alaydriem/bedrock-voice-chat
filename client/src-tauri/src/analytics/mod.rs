@@ -1,3 +1,4 @@
+pub mod context;
 pub mod device;
 pub mod dtos;
 pub mod install_marker;
@@ -9,6 +10,7 @@ pub mod provider;
 pub mod sentry;
 pub mod service;
 
+pub use context::AnalyticsContext;
 pub use device::DeviceProbe;
 pub use install_marker::InstallMarker;
 pub use level::AnalyticsLevel;

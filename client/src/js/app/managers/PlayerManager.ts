@@ -99,7 +99,7 @@ export class PlayerManager {
             },
         );
 
-        info(`PlayerManager: Initialized with current user: ${currentUser || "none"}`);
+        info("PlayerManager: Initialized");
     }
 
     /**
@@ -137,7 +137,7 @@ export class PlayerManager {
             });
             return true;
         } catch (err) {
-            error(`PlayerManager: Failed to add player ${name}: ${err}`);
+            error("PlayerManager: Failed to add player", { error: String(err) });
             return false;
         }
     }
@@ -154,7 +154,7 @@ export class PlayerManager {
             });
             return true;
         } catch (err) {
-            error(`PlayerManager: Failed to remove player ${name}: ${err}`);
+            error("PlayerManager: Failed to remove player", { error: String(err) });
             return false;
         }
     }
@@ -171,13 +171,13 @@ export class PlayerManager {
                     player.settings = { ...player.settings, ...settings };
                     map.set(name, { ...player });
                 } else {
-                    warn(`PlayerManager: Player ${name} not found for update`);
+                    warn("PlayerManager: Player not found for update");
                 }
                 return new Map(map);
             });
             return true;
         } catch (err) {
-            error(`PlayerManager: Failed to update player ${name}: ${err}`);
+            error("PlayerManager: Failed to update player", { error: String(err) });
             return false;
         }
     }
@@ -234,7 +234,7 @@ export class PlayerManager {
                 cn: this.identity(playerName),
             });
         } catch (err) {
-            error(`PlayerManager: Failed to load settings for ${playerName}: ${err}`);
+            error("PlayerManager: Failed to load player settings", { error: String(err) });
             return { gain: 1.0, muted: false, last_seen: null };
         }
     }
@@ -281,7 +281,7 @@ export class PlayerManager {
             });
             return true;
         } catch (err) {
-            error(`PlayerManager: Failed to add ${source} source for player ${name}: ${err}`);
+            error("PlayerManager: Failed to add a player source", { source, error: String(err) });
             return false;
         }
     }

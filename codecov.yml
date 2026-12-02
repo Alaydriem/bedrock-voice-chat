@@ -1,6 +1,6 @@
 # Coverage here is REPORTED, never gated.
 #
-# CLAUDE.md §10 bans zero-value tests — serialization round-trips, DTO
+# This repo does not write zero-value tests — serialization round-trips, DTO
 # construction, encoding round-trips, enum discriminant assertions. Those are
 # precisely the constructs that dominate the DTO-heavy modules in common/, so a
 # low absolute number there is the policy working, not a defect. A project

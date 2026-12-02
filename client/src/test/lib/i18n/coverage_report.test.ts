@@ -119,6 +119,26 @@ test("log arguments are not counted as copy", () => {
     expect(CoverageReport.markingOf("x.ts", source).unmarked).toBe(1);
 });
 
+test("a literal ruled to stay English is not counted in its own file", () => {
+    const path = "src/js/app/utils/permissionHelpers.ts";
+    const source = 'const message = "Unknown error";';
+
+    expect(CoverageReport.markingOf(path, source).unmarked).toBe(0);
+});
+
+test("a ruling covers only the file it names", () => {
+    const source = 'const message = "Unknown error";';
+
+    expect(CoverageReport.markingOf("src/js/app/Other.ts", source).unmarked).toBe(1);
+});
+
+// curia's `error` is imported as `logError` so it does not shadow a caught `error`.
+test("a log call made through its logError alias is not counted as copy", () => {
+    const source = 'logError("ChannelManager: Error adding group member", { error: String(err) });';
+
+    expect(CoverageReport.markingOf("x.ts", source).unmarked).toBe(0);
+});
+
 // `"Voice path"` selects the `[data-step]` row painted by `src/app.html`. Marking it would
 // translate a DOM key and leave the lookup finding nothing.
 test("a phase name opening a progress call is an identifier, not copy", () => {

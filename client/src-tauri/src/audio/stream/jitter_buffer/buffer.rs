@@ -20,7 +20,7 @@ impl JitterBuffer {
     /// Create a new JitterBuffer pair with activity detection and recording support
     pub fn create_with_handle_and_activity(
         initial_packet: EncodedAudioFramePacket,
-        identifier: String,
+        _identifier: String,
         player_name: String,
         activity_tx: Option<flume::Sender<crate::audio::stream::ActivityUpdate>>,
         recording_producer: Option<RecordingProducer>,
@@ -35,7 +35,6 @@ impl JitterBuffer {
         let buffer_capacity = ((buffer_size_ms / 20) as usize).max(5); // Minimum 5 frames (20ms each)
 
         curia::info!("creating jitter buffer with activity detection", {
-            player: identifier.clone(),
             capacity_frames: buffer_capacity,
             buffer_ms: buffer_size_ms,
             sample_rate: sample_rate,

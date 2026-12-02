@@ -101,10 +101,41 @@ export default class Sources {
     }
 
     /**
-     * Log calls. Their arguments reach a file, never a reader, and marking them would put
-     * `DiscordCallbackHandler: processing callback` in front of a translator.
+     * Literals that stay English, by file. Each is matched by code or read only by a log or a
+     * developer, so translating it would either break a comparison or put noise in front of a
+     * translator.
      */
-    static readonly LOG_CALL = /\b(?:warn|info|debug|error|trace|log)\s*\(\s*$/;
+    static readonly ENGLISH: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+        // Compared against the Rust error string to tell a cancel from a failure.
+        ["src/js/app/managers/bedrock/auth/BedrockAuthManager.ts", new Set(["Login cancelled"])],
+        // Thrown only when startup runs in the wrong order.
+        ["src/js/app/dashboard.ts", new Set(["Store must be initialized before managers"])],
+        // A `[data-step]` key painted by `src/app.html`; the label shown comes from the markup.
+        ["src/js/app/shell/BootProgress.ts", new Set(["Voice path"])],
+        // Thrown only when the manager is constructed without a target.
+        [
+            "src/js/app/utils/SwipeGestureManager.ts",
+            new Set(["SwipeGestureManager: target element is required"]),
+        ],
+        // `PermissionRequestManager` detects the timeout by finding "timeout" in the message,
+        // and "Unknown error" fills only a log line.
+        [
+            "src/js/app/utils/permissionHelpers.ts",
+            new Set(["Permission request timeout", "Unknown error"]),
+        ],
+    ]);
+
+    static isEnglish(path: string, text: string): boolean {
+        const normalized = path.split("\\").join("/");
+        return Sources.ENGLISH.get(normalized)?.has(text) ?? false;
+    }
+
+    /**
+     * Log calls. Their arguments reach a file, never a reader, and marking them would put
+     * `DiscordCallbackHandler: processing callback` in front of a translator. `logError` is
+     * curia's `error` under the alias the app imports it by.
+     */
+    static readonly LOG_CALL = /\b(?:warn|info|debug|error|trace|log|logError)\s*\(\s*$/;
 
     /**
      * The phase a `BootProgress` call names. It selects the `[data-step]` row painted by
