@@ -3,7 +3,7 @@ use common::Game;
 use common::telemetry::Pseudonym;
 
 fn pseudonym() -> std::sync::Arc<Pseudonym> {
-    Pseudonym::new_shared(b"test", "test")
+    Pseudonym::new_shared(b"test")
 }
 
 #[test]

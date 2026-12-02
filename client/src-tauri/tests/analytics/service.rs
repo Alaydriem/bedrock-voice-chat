@@ -8,7 +8,7 @@ use std::sync::Arc;
 const HOST: &str = "https://play.example.com:8443";
 
 fn build() -> (AnalyticsService, Arc<AnalyticsContext>) {
-    let context = AnalyticsContext::new_shared(Pseudonym::new_shared(b"test", "test"));
+    let context = AnalyticsContext::new_shared(Pseudonym::new_shared(b"test"));
     let service = AnalyticsService::new(
         Arc::new(Telemetry::new(true)),
         PlatformId::new_shared("00000000-0000-0000-0000-000000000000".to_string()),
@@ -30,7 +30,6 @@ fn tracked_event_carries_references_not_raw_values() {
     assert!(event.player_ref.is_some());
     assert_eq!(event.player_ref, context.player_ref());
     assert_eq!(event.server_ref, context.server_ref());
-    assert_eq!(event.ref_key, context.key_id());
 
     let rendered = format!("{event:?}");
     assert!(!rendered.contains("Steve"));

@@ -8,5 +8,4 @@ pub struct QueuedEvent {
     pub server_ref: Option<String>,
     pub server_kind: Option<&'static str>,
     pub player_ref: Option<String>,
-    pub ref_key: &'static str,
 }

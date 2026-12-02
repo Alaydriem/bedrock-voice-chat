@@ -49,7 +49,7 @@ export default class CoverageReport {
         const marked = CoverageReport.#count(source, CoverageReport.#MARKER);
         const unmarked = path.endsWith(".svelte")
             ? CoverageReport.#markup(source)
-            : CoverageReport.#scriptCopy(source);
+            : CoverageReport.#scriptCopy(path, source);
 
         return { path, marked, unmarked };
     }
@@ -63,7 +63,7 @@ export default class CoverageReport {
     // why deafen ranks above mute is not a string anybody will ever read on screen.
     static readonly #COMMENT = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 
-    static #scriptCopy(source: string): number {
+    static #scriptCopy(path: string, source: string): number {
         const unmarked = source
             .replace(CoverageReport.#COMMENT, (whole) => " ".repeat(whole.length))
             .replace(CoverageReport.#MARKED_CALL, (whole) => " ".repeat(whole.length));
@@ -72,6 +72,7 @@ export default class CoverageReport {
         for (const match of unmarked.matchAll(CoverageReport.#SCRIPT_COPY)) {
             if (CoverageReport.#SVG_PATH.test(match[0])) continue;
             if (Sources.isProperNoun(match[0].slice(1, -1))) continue;
+            if (Sources.isEnglish(path, match[0].slice(1, -1))) continue;
             const before = unmarked.slice(0, match.index);
             // A literal opening a log call goes to a file, not to a reader.
             if (Sources.LOG_CALL.test(before)) continue;

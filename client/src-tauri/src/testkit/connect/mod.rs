@@ -36,7 +36,7 @@ impl Connector {
                 "00000000-0000-0000-0000-000000000000".to_string(),
             ),
             crate::analytics::AnalyticsContext::new_shared(
-                common::telemetry::Pseudonym::new_shared(b"test", "test"),
+                common::telemetry::Pseudonym::new_shared(b"test"),
             ),
         ))
     }

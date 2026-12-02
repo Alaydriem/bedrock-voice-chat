@@ -235,8 +235,8 @@ jobs:
           cat src-tauri/gen/apple/ExportOptions.plist
 
       # Telemetry references are HMACs under this key. `common/build.rs` reads it from the
-      # environment, so it is exported for every later step. A build without it uses the dev
-      # key and reports `ref_key: dev`, whose references the operator cannot look up.
+      # environment, so it is exported for every later step. A fork pull request has no
+      # secrets and builds with a random key for this run, whose references cannot be looked up.
       - name: Export the telemetry pseudonym key
         shell: bash
         env:
@@ -245,7 +245,8 @@ jobs:
         run: |
           if [ -z "$BVC_PSEUDONYM_KEY" ]; then
             if [ "$FORK_PULL_REQUEST" = "true" ]; then
-              echo "::warning::BVC_PSEUDONYM_KEY is not available to a fork pull request; building with the dev key"
+              echo "::warning::BVC_PSEUDONYM_KEY is not available to a fork pull request; building with a random key for this run"
+              echo "BVC_PSEUDONYM_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
               exit 0
             fi
             echo "::error::BVC_PSEUDONYM_KEY is not set"

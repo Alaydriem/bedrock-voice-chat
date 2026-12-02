@@ -34,7 +34,7 @@ pub trait PlayerSettingsBackend {
 
 /// The backend in use, dispatched by match rather than through a trait object.
 ///
-/// Enum delegation is this codebase's convention for exactly this shape (CLAUDE.md §13). It also
+/// Enum delegation keeps the backends behind one concrete type with no trait object. It also
 /// keeps `PlayerSettingsService` free of a type parameter, which matters because the service is
 /// held in Tauri managed state as a concrete `Arc<PlayerSettingsService>`.
 pub enum PlayerSettings {

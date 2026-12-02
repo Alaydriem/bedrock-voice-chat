@@ -40,10 +40,7 @@ impl SentryEnricher {
 
     // The session fields that are set, keyed by their tag and attribute name.
     fn session_fields(&self) -> Vec<(&'static str, String)> {
-        let mut fields = vec![
-            ("session_id", self.context.session_id().to_string()),
-            ("ref_key", self.context.key_id().to_string()),
-        ];
+        let mut fields = vec![("session_id", self.context.session_id().to_string())];
         if let Some(player) = self.context.player_ref() {
             fields.push(("player_ref", player));
         }

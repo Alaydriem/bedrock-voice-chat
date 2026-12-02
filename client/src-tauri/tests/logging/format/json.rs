@@ -6,7 +6,7 @@ use common::telemetry::Pseudonym;
 use tauri_plugin_curia::curia::{Fields, Level, LogEvent};
 
 fn context() -> Arc<AnalyticsContext> {
-    AnalyticsContext::new_shared(Pseudonym::new_shared(b"test", "test"))
+    AnalyticsContext::new_shared(Pseudonym::new_shared(b"test"))
 }
 
 fn line(context: Arc<AnalyticsContext>, event: &LogEvent) -> serde_json::Value {

@@ -913,7 +913,7 @@ mod tests {
             telemetry,
             platform_id,
             crate::analytics::AnalyticsContext::new_shared(
-                common::telemetry::Pseudonym::new_shared(b"test", "test"),
+                common::telemetry::Pseudonym::new_shared(b"test"),
             ),
         ));
         ProtocolGatingService::new_shared(flag_service, analytics)

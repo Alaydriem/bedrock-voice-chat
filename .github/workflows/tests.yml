@@ -415,6 +415,12 @@ jobs:
         working-directory: ./client
         run: yarn install --frozen-lockfile
 
+      # Unit tests need a telemetry pseudonym key baked into the build, and never the
+      # production one, so each run makes its own.
+      - name: Export a random telemetry pseudonym key
+        shell: bash
+        run: echo "BVC_PSEUDONYM_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
       - name: Download and setup ASIO SDK
         working-directory: ./client/src-tauri
         shell: powershell

@@ -6,8 +6,8 @@ import { invokeCalls, mockInvoke } from "../../tauri";
  * The store, with its writes counted.
  *
  * The advertised list is cached here, and how often that cache is written is part of what
- * these tests are about — `save()` serialises the whole of `store.json`, which CLAUDE.md §20
- * documents as a round trip Android runs on the UI thread.
+ * these tests are about — `save()` serialises the whole of `store.json`, a round trip
+ * Android runs on the UI thread.
  */
 const values = new Map<string, unknown>([["current_server", "https://bvc.example.com"]]);
 let saves = 0;

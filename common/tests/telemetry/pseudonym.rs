@@ -2,7 +2,7 @@ use common::structs::game::Game;
 use common::telemetry::{Pseudonym, ServerKind};
 
 fn pseudonym() -> Pseudonym {
-    Pseudonym::new(b"bvc-test-key", "test")
+    Pseudonym::new(b"bvc-test-key")
 }
 
 #[test]
@@ -29,7 +29,7 @@ fn a_membership_key_gives_the_gamertags_reference() {
 
 #[test]
 fn the_key_changes_the_reference() {
-    let other = Pseudonym::new(b"other", "test");
+    let other = Pseudonym::new(b"other");
     assert_ne!(
         pseudonym().player(&Game::Minecraft, "Steve"),
         other.player(&Game::Minecraft, "Steve")

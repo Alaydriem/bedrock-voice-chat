@@ -21,7 +21,6 @@ pub struct CaptureEventProperties {
     pub server_kind: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub player_ref: Option<String>,
-    pub ref_key: &'static str,
     #[serde(flatten)]
     pub custom: HashMap<String, serde_json::Value>,
 }

@@ -2242,6 +2242,7 @@ dependencies = [
  "clap 4.6.7",
  "cpal",
  "curia",
+ "dotenvy",
  "dyn-clone",
  "erased-serde",
  "hickory-proto",

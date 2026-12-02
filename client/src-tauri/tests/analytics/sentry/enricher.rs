@@ -35,7 +35,7 @@ fn log() -> Log {
 }
 
 fn context() -> Arc<AnalyticsContext> {
-    AnalyticsContext::new_shared(Pseudonym::new_shared(b"test", "test"))
+    AnalyticsContext::new_shared(Pseudonym::new_shared(b"test"))
 }
 
 fn populated(context: &Arc<AnalyticsContext>) {
@@ -48,10 +48,9 @@ fn populated(context: &Arc<AnalyticsContext>) {
     .unwrap();
 }
 
-fn expected(context: &AnalyticsContext) -> [(&'static str, String); 5] {
+fn expected(context: &AnalyticsContext) -> [(&'static str, String); 4] {
     [
         ("session_id", context.session_id().to_string()),
-        ("ref_key", context.key_id().to_string()),
         ("player_ref", context.player_ref().unwrap()),
         ("server_ref", context.server_ref().unwrap()),
         ("server_kind", context.server_kind().unwrap().to_string()),
@@ -131,10 +130,8 @@ fn unset_player_and_server_are_absent() {
         assert!(!event.tags.contains_key(key), "tag {key}");
         assert!(entry.attributes.get(key).is_none(), "attribute {key}");
     }
-    for key in ["session_id", "ref_key"] {
-        assert!(event.tags.contains_key(key), "tag {key}");
-        assert!(entry.attributes.get(key).is_some(), "attribute {key}");
-    }
+    assert!(event.tags.contains_key("session_id"), "tag session_id");
+    assert!(entry.attributes.get("session_id").is_some(), "attribute session_id");
 }
 
 fn attribute(log: &Log, key: &str) -> Option<String> {

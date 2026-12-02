@@ -57,8 +57,4 @@ impl AnalyticsContext {
     pub fn player_ref(&self) -> Option<String> {
         self.player.read().as_ref().map(|p| p.reference().to_string())
     }
-
-    pub fn key_id(&self) -> &'static str {
-        self.pseudonym.key_id()
-    }
 }

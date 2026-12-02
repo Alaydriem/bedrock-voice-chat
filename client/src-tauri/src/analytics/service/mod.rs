@@ -104,7 +104,6 @@ impl AnalyticsService {
             server_ref: self.context.server_ref(),
             server_kind: self.context.server_kind(),
             player_ref: self.context.player_ref(),
-            ref_key: self.context.key_id(),
         };
 
         self.queue.lock().push(queued);

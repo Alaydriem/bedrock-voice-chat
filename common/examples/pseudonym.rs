@@ -1,5 +1,6 @@
 //! Operator lookup: `mise run pseudonym player <gamertag>` or `mise run pseudonym server <address>`.
-//! Reads `BVC_PSEUDONYM_KEY` from the environment when set, else uses the key baked into this build.
+//! Reads `BVC_PSEUDONYM_KEY` from the environment when set, else uses the key baked into this
+//! build, and fails when neither exists.
 use common::structs::game::Game;
 use common::telemetry::{Pseudonym, ServerKind};
 
@@ -13,21 +14,20 @@ impl PseudonymLookup {
         };
 
         let pseudonym = match std::env::var("BVC_PSEUDONYM_KEY") {
-            Ok(key) if !key.is_empty() => Pseudonym::new(key.as_bytes(), "prod"),
-            _ => Pseudonym::baked(),
+            Ok(key) if !key.is_empty() => Pseudonym::new(key.as_bytes()),
+            _ => Pseudonym::from_build()
+                .ok_or_else(|| "BVC_PSEUDONYM_KEY is not set and this build has no key".to_string())?,
         };
 
         match kind {
             "player" => Ok(format!(
-                "ref={} kind=- key={}",
-                pseudonym.player(&Game::Minecraft, value),
-                pseudonym.key_id()
+                "ref={} kind=-",
+                pseudonym.player(&Game::Minecraft, value)
             )),
             "server" => Ok(format!(
-                "ref={} kind={} key={}",
+                "ref={} kind={}",
                 pseudonym.server(value),
-                ServerKind::of(value).as_str(),
-                pseudonym.key_id()
+                ServerKind::of(value).as_str()
             )),
             other => Err(format!("unknown kind `{other}`: use player or server")),
         }

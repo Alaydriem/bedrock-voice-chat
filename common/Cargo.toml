@@ -68,6 +68,9 @@ server = [
     "net",
 ]
 
+[build-dependencies]
+dotenvy = { version = "^0.15" }
+
 [dependencies]
 curia = { version = "^0.2.2" }
 nanoid = { workspace = true }

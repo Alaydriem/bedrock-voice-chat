@@ -484,6 +484,9 @@ pub fn run() {
                 protocol_version: common::consts::version::PROTOCOL_VERSION,
                 sentry: if sentry_enabled { "initialized" } else { "not configured (DSN missing or invalid)" },
             });
+            if common::telemetry::Pseudonym::from_build().is_none() {
+                curia::warn!("BVC_PSEUDONYM_KEY was not set at build time; telemetry references use a random key for this run and cannot be looked up");
+            }
             let store = app.store("store.json")?;
 
             let telemetry = Arc::new(crate::logging::Telemetry::new(store.get("telemetry").and_then(|v| v.as_bool()).unwrap_or(true)));

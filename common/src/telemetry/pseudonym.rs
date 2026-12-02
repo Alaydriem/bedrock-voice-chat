@@ -11,46 +11,45 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub struct Pseudonym {
     key: Vec<u8>,
-    key_id: &'static str,
 }
 
 impl std::fmt::Debug for Pseudonym {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Pseudonym").field("key_id", &self.key_id).finish_non_exhaustive()
+        f.debug_struct("Pseudonym").finish_non_exhaustive()
     }
 }
 
 impl Pseudonym {
     pub const REF_BYTES: usize = 3;
 
-    const DEV_KEY: &'static [u8] = b"bvc-dev-pseudonym-key";
+    const EPHEMERAL_KEY_BYTES: usize = 32;
 
-    pub fn new(key: &[u8], key_id: &'static str) -> Self {
-        Self {
-            key: key.to_vec(),
-            key_id,
-        }
+    pub fn new(key: &[u8]) -> Self {
+        Self { key: key.to_vec() }
     }
 
-    pub fn new_shared(key: &[u8], key_id: &'static str) -> Arc<Self> {
-        Arc::new(Self::new(key, key_id))
+    pub fn new_shared(key: &[u8]) -> Arc<Self> {
+        Arc::new(Self::new(key))
     }
 
-    // The key baked in by build.rs from `BVC_PSEUDONYM_KEY`; builds without it get the dev
-    // key, and their references are marked `dev` so they are never mistaken for production.
-    pub fn baked() -> Self {
+    /// The key build.rs baked in from `BVC_PSEUDONYM_KEY`, or `None` when the build had none.
+    pub fn from_build() -> Option<Self> {
         match option_env!("BVC_PSEUDONYM_KEY_BAKED") {
-            Some(key) if !key.is_empty() => Self::new(key.as_bytes(), "prod"),
-            _ => Self::new(Self::DEV_KEY, "dev"),
+            Some(key) if !key.is_empty() => Some(Self::new(key.as_bytes())),
+            _ => None,
         }
+    }
+
+    /// The baked key, else a random key that lives only for this process. References made
+    /// under a random key cannot be looked up.
+    pub fn baked() -> Self {
+        Self::from_build().unwrap_or_else(|| {
+            Self::new(&rand::random::<[u8; Self::EPHEMERAL_KEY_BYTES]>())
+        })
     }
 
     pub fn baked_shared() -> Arc<Self> {
         Arc::new(Self::baked())
-    }
-
-    pub fn key_id(&self) -> &'static str {
-        self.key_id
     }
 
     pub fn player(&self, game: &Game, name: &str) -> String {

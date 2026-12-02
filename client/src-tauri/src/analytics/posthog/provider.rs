@@ -57,7 +57,6 @@ impl Provider {
             server_ref: event.server_ref.clone(),
             server_kind: event.server_kind,
             player_ref: event.player_ref.clone(),
-            ref_key: event.ref_key,
             custom,
         }
     }
