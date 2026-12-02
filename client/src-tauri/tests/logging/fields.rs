@@ -31,14 +31,13 @@ fn a_value_outside_the_variant_set_is_demoted_to_an_attribute() {
 #[test]
 fn unbounded_fields_are_attributes_never_tags() {
     let mut fields = Fields::new();
-    fields.insert("player_hash", "9f2c1e");
     fields.insert("connected_server", "https://example.invalid");
     fields.insert("device_name", "Focusrite Scarlett 2i2");
 
     let routed = Vocabulary::route(&fields);
 
     assert!(routed.tags.is_empty());
-    assert_eq!(routed.attributes.len(), 3);
+    assert_eq!(routed.attributes.len(), 2);
 }
 
 #[test]

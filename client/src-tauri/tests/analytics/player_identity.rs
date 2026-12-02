@@ -1,53 +1,27 @@
 use bvc_client_lib::analytics::PlayerIdentity;
+use common::Game;
+use common::telemetry::Pseudonym;
 
 #[test]
-fn a_long_gamertag_keeps_three_leading_and_two_trailing_characters() {
-    let id = PlayerIdentity::from_gamertag("Charlie123");
-    assert_eq!(id.display, "Cha*****23");
+fn reference_is_the_keyed_player_pseudonym() {
+    let p = Pseudonym::new(b"test", "test");
+    let id = PlayerIdentity::new(&Game::Minecraft, "Steve", &p);
+    assert_eq!(id.reference(), p.player(&Game::Minecraft, "Steve"));
 }
 
 #[test]
-fn a_seven_character_gamertag_censors_the_middle_two() {
-    let id = PlayerIdentity::from_gamertag("Charles");
-    assert_eq!(id.display, "Cha**es");
+fn reference_holds_no_part_of_the_gamertag() {
+    let p = Pseudonym::new(b"test", "test");
+    let id = PlayerIdentity::new(&Game::Minecraft, "SteveTheBuilder", &p);
+    for part in ["Ste", "er", "Steve"] {
+        assert!(!id.reference().contains(part));
+    }
 }
 
 #[test]
-fn a_six_character_gamertag_censors_a_single_character() {
-    let id = PlayerIdentity::from_gamertag("Charle");
-    assert_eq!(id.display, "Cha*le");
-}
-
-#[test]
-fn a_gamertag_under_six_characters_is_censored_entirely() {
-    let id = PlayerIdentity::from_gamertag("Bob");
-    assert_eq!(id.display, "***");
-}
-
-#[test]
-fn an_empty_gamertag_censors_to_empty() {
-    let id = PlayerIdentity::from_gamertag("");
-    assert_eq!(id.display, "");
-}
-
-#[test]
-fn the_hash_is_stable_and_sixteen_hex_characters() {
-    let a = PlayerIdentity::from_gamertag("Charles");
-    let b = PlayerIdentity::from_gamertag("Charles");
-    assert_eq!(a.hash, b.hash);
-    assert_eq!(a.hash.len(), 16);
-}
-
-#[test]
-fn the_hash_ignores_gamertag_case() {
-    let a = PlayerIdentity::from_gamertag("Charles");
-    let b = PlayerIdentity::from_gamertag("CHARLES");
-    assert_eq!(a.hash, b.hash);
-}
-
-#[test]
-fn different_gamertags_hash_differently() {
-    let a = PlayerIdentity::from_gamertag("Charles");
-    let b = PlayerIdentity::from_gamertag("Charlie");
-    assert_ne!(a.hash, b.hash);
+fn reference_is_case_insensitive() {
+    let p = Pseudonym::new(b"test", "test");
+    let a = PlayerIdentity::new(&Game::Minecraft, "Steve", &p);
+    let b = PlayerIdentity::new(&Game::Minecraft, "STEVE", &p);
+    assert_eq!(a.reference(), b.reference());
 }

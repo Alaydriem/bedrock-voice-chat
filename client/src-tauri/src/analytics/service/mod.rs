@@ -1,8 +1,8 @@
+use crate::analytics::AnalyticsContext;
 use crate::analytics::AnalyticsLevel;
 use crate::analytics::AnalyticsProvider;
 use crate::analytics::AnalyticsProviderType;
 use crate::analytics::PlatformId;
-use crate::analytics::PlayerIdentity;
 use crate::analytics::dtos::QueuedEvent;
 use crate::logging::Telemetry;
 use chrono::Utc;
@@ -10,28 +10,26 @@ use common::structs::{AnalyticsEvent, AnalyticsEventData};
 use futures_util::future::join_all;
 use std::sync::Arc;
 use tauri_plugin_curia::curia;
-mod context;
-
-use context::AnalyticsContext;
-
 pub struct AnalyticsService {
     providers: Vec<AnalyticsProviderType>,
     queue: parking_lot::Mutex<Vec<QueuedEvent>>,
-    context: parking_lot::RwLock<AnalyticsContext>,
+    context: Arc<AnalyticsContext>,
     telemetry: Arc<Telemetry>,
     platform_id: Arc<PlatformId>,
-    session_id: String,
 }
 
 impl AnalyticsService {
-    pub fn new(telemetry: Arc<Telemetry>, platform_id: Arc<PlatformId>) -> Self {
+    pub fn new(
+        telemetry: Arc<Telemetry>,
+        platform_id: Arc<PlatformId>,
+        context: Arc<AnalyticsContext>,
+    ) -> Self {
         Self {
             providers: Vec::new(),
             queue: parking_lot::Mutex::new(Vec::new()),
-            context: parking_lot::RwLock::new(AnalyticsContext::default()),
+            context,
             telemetry,
             platform_id,
-            session_id: uuid::Uuid::new_v4().to_string(),
         }
     }
 
@@ -40,56 +38,34 @@ impl AnalyticsService {
     }
 
     pub fn set_connected_server(&self, server: Option<String>) {
-        {
-            let mut ctx = self.context.write();
-            ctx.connected_server = server.clone();
-        }
-        for provider in &self.providers {
-            match &server {
-                Some(s) => provider.set_tag("connected_server", s),
-                None => provider.clear_tag("connected_server"),
-            }
-        }
+        self.context.set_server(server);
     }
 
-    /// The server currently tagged on every event, if any.
+    /// The raw server address, kept for local use. Telemetry carries a reference instead.
     pub fn connected_server(&self) -> Option<String> {
-        self.context.read().connected_server.clone()
+        self.context.connected_server()
     }
 
     pub fn clear_connected_server(&self) {
         self.set_connected_server(None);
     }
 
-    pub fn set_player(&self, gamertag: &str) {
-        let identity = PlayerIdentity::from_gamertag(gamertag);
-        let display = identity.display.clone();
-        let hash = identity.hash.clone();
-        {
-            let mut ctx = self.context.write();
-            ctx.player = Some(identity);
-        }
-        for provider in &self.providers {
-            provider.set_tag("player_display", &display);
-            provider.set_tag("player_hash", &hash);
-        }
+    pub fn set_player(&self, game: &common::Game, gamertag: &str) {
+        self.context.set_player(game, gamertag);
     }
 
     pub fn clear_player(&self) {
-        {
-            let mut ctx = self.context.write();
-            ctx.player = None;
-        }
-        for provider in &self.providers {
-            provider.clear_tag("player_display");
-            provider.clear_tag("player_hash");
-        }
+        self.context.clear_player();
     }
 
     // The JSON log and the analytics batch must carry the same session id, or
     // the two surfaces cannot be correlated during triage.
     pub fn session_id(&self) -> &str {
-        &self.session_id
+        self.context.session_id()
+    }
+
+    pub fn queued(&self) -> Vec<QueuedEvent> {
+        self.queue.lock().clone()
     }
 
     pub fn set_user(&self, user_id: &str) {
@@ -121,22 +97,14 @@ impl AnalyticsService {
             return;
         }
 
-        let (connected_server, player_display, player_hash) = {
-            let ctx = self.context.read();
-            (
-                ctx.connected_server.clone(),
-                ctx.player.as_ref().map(|p| p.display.clone()),
-                ctx.player.as_ref().map(|p| p.hash.clone()),
-            )
-        };
-
         let queued = QueuedEvent {
             event,
             properties: data,
             timestamp: Utc::now(),
-            connected_server,
-            player_display,
-            player_hash,
+            server_ref: self.context.server_ref(),
+            server_kind: self.context.server_kind(),
+            player_ref: self.context.player_ref(),
+            ref_key: self.context.key_id(),
         };
 
         self.queue.lock().push(queued);
@@ -168,7 +136,7 @@ impl AnalyticsService {
         let results = join_all(
             batch_providers
                 .iter()
-                .map(|p| p.send_batch(&events, &platform_id, &self.session_id)),
+                .map(|p| p.send_batch(&events, &platform_id, self.context.session_id())),
         )
         .await;
 

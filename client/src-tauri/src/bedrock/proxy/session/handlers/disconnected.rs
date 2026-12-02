@@ -7,11 +7,9 @@ use crate::bedrock::BedrockEventEmitter;
 use crate::bedrock::proxy::session::BedrockSessionState;
 use crate::bedrock::proxy::session::{BedrockPacketHandler, PlayerLeaveHandler};
 
-pub struct DisconnectedHandler<'a> {
-    pub player_name: &'a str,
-}
+pub struct DisconnectedHandler;
 
-impl<'a> BedrockPacketHandler for DisconnectedHandler<'a> {
+impl BedrockPacketHandler for DisconnectedHandler {
     type Packet = DisconnectReason;
 
     fn handle(
@@ -21,7 +19,6 @@ impl<'a> BedrockPacketHandler for DisconnectedHandler<'a> {
         emitter: Option<&Arc<BedrockEventEmitter>>,
     ) {
         curia::info!("Bedrock session disconnected", {
-            player: self.player_name,
             reason: format!("{reason:?}"),
         });
         PlayerLeaveHandler.handle(&(), state, emitter);

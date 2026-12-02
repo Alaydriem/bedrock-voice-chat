@@ -160,7 +160,7 @@ export class PlayerPresenceManager {
             // store's pruner drops the rows nobody decided anything about.
             this.playerManager.removePlayerSource(playerName, "Proximity");
         } else {
-            error(`Unknown presence status: ${status} for player ${playerName}`);
+            error("Unknown presence status", { status });
         }
     }
 
@@ -177,7 +177,6 @@ export class PlayerPresenceManager {
             return await invoke<PlayerGainSettings>("player_settings_touch", { cn: playerName });
         } catch (err) {
             error("failed to get player settings", {
-                player: playerName,
                 error: String(err),
             });
             return { gain: 1.0, muted: false, last_seen: null };
@@ -222,7 +221,7 @@ export class PlayerPresenceManager {
             this.playerManager.updatePlayerGamepic(playerName, dataUrl);
         } catch (err) {
             if (CredentialRejection.handle(err)) return;
-            debug(`Failed to fetch gamerpic for ${playerName}: ${err}`);
+            debug("Failed to fetch a gamerpic", { error: String(err) });
         } finally {
             this.gamerpicFetchInProgress.delete(playerName);
         }

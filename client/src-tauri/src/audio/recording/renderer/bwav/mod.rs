@@ -121,7 +121,7 @@ impl AudioRenderer for BwavRenderer {
 
         let info = stream
             .info()
-            .ok_or_else(|| anyhow::anyhow!("No audio data found for player: {}", player_name))?
+            .ok_or_else(|| anyhow::anyhow!("No audio data found for the track"))?
             .clone();
 
         let format = if info.channels == 1 {
@@ -168,7 +168,6 @@ impl AudioRenderer for BwavRenderer {
         }
 
         curia::info!("BWav rendering complete", {
-            player: player_name,
             frames: frames_processed,
             silence_chunks: silence_chunks_written,
         });

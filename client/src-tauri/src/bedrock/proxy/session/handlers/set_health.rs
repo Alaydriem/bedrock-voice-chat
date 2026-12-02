@@ -48,9 +48,7 @@ impl<'a> BedrockPacketHandler for SetHealthHandler<'a> {
             dimension: state.dimension(),
             last_pos: state.coordinates(),
         };
-        curia::info!("Bedrock proxy: emitting player death", {
-            player: state.name().to_string(),
-        });
+        curia::info!("Bedrock proxy: emitting player death");
         emitter.try_send(event, world_uuid);
     }
 }

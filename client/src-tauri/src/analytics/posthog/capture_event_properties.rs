@@ -16,11 +16,12 @@ pub struct CaptureEventProperties {
     pub is_first_run: bool,
     pub install_date: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub connected_server: Option<String>,
+    pub server_ref: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub player_display: Option<String>,
+    pub server_kind: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub player_hash: Option<String>,
+    pub player_ref: Option<String>,
+    pub ref_key: &'static str,
     #[serde(flatten)]
     pub custom: HashMap<String, serde_json::Value>,
 }

@@ -27,9 +27,7 @@ impl BedrockPacketHandler for PlayerLeaveHandler {
             None => return,
         };
 
-        curia::info!("Bedrock proxy: emitting player leave", {
-            player: state.name().to_string(),
-        });
+        curia::info!("Bedrock proxy: emitting player leave");
         emitter.try_send_position(state.to_departed_player_enum());
 
         let event = BedrockEvent::PlayerLeave {

@@ -9,13 +9,12 @@ use crate::bedrock::proxy::session::{
 
 // Connection setup only. Everything else belongs to the world's addon on a net
 // world, so carrying it here would duplicate a delivery that already happened.
-pub struct RelayOnlyDispatch {
-    player_name: String,
-}
+#[derive(Default)]
+pub struct RelayOnlyDispatch;
 
 impl RelayOnlyDispatch {
-    pub fn new(player_name: String) -> Self {
-        Self { player_name }
+    pub fn new() -> Self {
+        Self
     }
 }
 
@@ -34,10 +33,7 @@ impl ModeDispatch for RelayOnlyDispatch {
                 }
             }
             EventPacket::Disconnected(reason) => {
-                DisconnectedHandler {
-                    player_name: &self.player_name,
-                }
-                .handle(reason, state, None);
+                DisconnectedHandler.handle(reason, state, None);
                 DispatchResult {
                     outcome: DispatchOutcome::SessionEnded {
                         reason: "peer_disconnect",

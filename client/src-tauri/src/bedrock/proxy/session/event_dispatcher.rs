@@ -35,7 +35,7 @@ impl BedrockSessionEventDispatcher {
         // detection on every packet.
         let child = match mode {
             AddonMode::Net => {
-                ModeDispatcher::RelayOnly(RelayOnlyDispatch::new(player_name.clone()))
+                ModeDispatcher::RelayOnly(RelayOnlyDispatch::new())
             }
             AddonMode::NoNet => ModeDispatcher::Full(FullDispatch::new(
                 player_name.clone(),

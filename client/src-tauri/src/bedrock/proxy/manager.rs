@@ -407,7 +407,6 @@ impl BedrockProxyManager {
                         if !gating.is_allowed(peer_protocol).await {
                             let kick = gating.kick_message(peer_protocol);
                             curia::warn!("Bedrock: rejecting a player on an unsupported protocol (not in SUPPORTED_PROTOCOLS, not flag-overridden)", {
-                                player: player_name.clone(),
                                 protocol: peer_protocol.0,
                             });
                             conn.disconnect(&kick).await;
@@ -415,7 +414,6 @@ impl BedrockProxyManager {
                         }
 
                         curia::info!("Bedrock: player connected", {
-                            player: player_name.clone(),
                             protocol: peer_protocol.0,
                         });
                         player_state_cache.set_local_gamertag(player_name.clone());
@@ -467,9 +465,7 @@ impl BedrockProxyManager {
                                         Err(
                                             common::bedrock_protocol::Error::ReauthRequired { .. },
                                         ) => {
-                                            curia::error!("Xbox credential rejected; re-authentication required", {
-                                                player: child_player_name.clone(),
-                                            });
+                                            curia::error!("Xbox credential rejected; re-authentication required");
                                             child_error_channel.emit(
                                                 common::structs::bedrock::BedrockConnectError::ReauthRequired,
                                             );
@@ -477,7 +473,6 @@ impl BedrockProxyManager {
                                         }
                                         Err(e) => {
                                             curia::error!("Bedrock auth failed", {
-                                                player: child_player_name.clone(),
                                                 error: e.to_string(),
                                             });
                                             child_error_channel.emit(
@@ -496,9 +491,7 @@ impl BedrockProxyManager {
                                 None => None,
                             };
                             let session_result = if let Some(warm) = warm {
-                                curia::info!("Bedrock: splicing onto a warm backend", {
-                                    player: child_player_name.clone(),
-                                });
+                                curia::info!("Bedrock: splicing onto a warm backend");
                                 match conn
                                     .splice_onto_warm(warm, auth_for_dial.clone(), None::<fn(&str, &str)>)
                                     .await
@@ -509,7 +502,6 @@ impl BedrockProxyManager {
                                     // rather than dropping them.
                                     Err(SpliceFailure::StaleBackend { error, connection }) => {
                                         curia::warn!("Bedrock: warm backend was already closed; dialing fresh", {
-                                            player: child_player_name.clone(),
                                             error: error.to_string(),
                                         });
                                         match child_backend.as_ref() {
@@ -530,9 +522,7 @@ impl BedrockProxyManager {
                                     Err(failure) => Err(failure.into()),
                                 }
                             } else {
-                                curia::info!("Bedrock: no warm slot; lazy dial", {
-                                    player: child_player_name.clone(),
-                                });
+                                curia::info!("Bedrock: no warm slot; lazy dial");
                                 match child_backend.as_ref() {
                                     Backend::Direct { .. } => {
                                         let addr = direct_target_addr
@@ -549,7 +539,6 @@ impl BedrockProxyManager {
                                 Ok(s) => s,
                                 Err(e) => {
                                     curia::error!("Bedrock connect failed", {
-                                        player: child_player_name.clone(),
                                         error: e.to_string(),
                                     });
                                     child_error_channel.emit(
@@ -559,9 +548,7 @@ impl BedrockProxyManager {
                                 }
                             };
 
-                            curia::info!("Bedrock session started", {
-                                player: child_player_name.clone(),
-                            });
+                            curia::info!("Bedrock session started");
 
                             let mut state = BedrockSessionState::new(
                                 child_player_name.clone(),
@@ -587,10 +574,8 @@ impl BedrockProxyManager {
                                     biased;
                                     _ = child_cancel_rx.changed() => {
                                         if *child_cancel_rx.borrow() {
-                                            curia::info!("Bedrock session received cancel; sending Disconnect to the client", {
-                                                player: child_player_name.clone(),
-                                            });
-                                            Self::send_client_disconnect(&session, &child_player_name);
+                                            curia::info!("Bedrock session received cancel; sending Disconnect to the client");
+                                            Self::send_client_disconnect(&session);
                                             tokio::time::sleep(CLIENT_DISCONNECT_DRAIN).await;
                                             disconnect_reason = "session_cancelled";
                                             break;
@@ -613,14 +598,11 @@ impl BedrockProxyManager {
                                     eject = child_eject_rx.recv_async() => {
                                         if let Ok(eject) = eject {
                                             if !child_process_events {
-                                                curia::debug!("Bedrock: dropping a jukebox eject; the addon receives it over HTTP", {
-                                                    player: child_player_name.clone(),
-                                                });
+                                                curia::debug!("Bedrock: dropping a jukebox eject; the addon receives it over HTTP");
                                             } else {
                                                 Self::dispatch_jukebox_eject(
                                                     &session,
                                                     &state,
-                                                    &child_player_name,
                                                     eject,
                                                 );
                                             }
@@ -629,15 +611,9 @@ impl BedrockProxyManager {
                                     send = child_chat_send_rx.recv_async() => {
                                         if let Ok(send) = send {
                                             if child_process_events {
-                                                Self::inject_chat(
-                                                    &session,
-                                                    &child_player_name,
-                                                    send,
-                                                );
+                                                Self::inject_chat(&session, send);
                                             } else {
-                                                curia::info!("Bedrock: dropping a chat send; the addon relays chat itself", {
-                                                    player: child_player_name.clone(),
-                                                });
+                                                curia::info!("Bedrock: dropping a chat send; the addon relays chat itself");
                                             }
                                         }
                                     }
@@ -648,11 +624,7 @@ impl BedrockProxyManager {
                                         // state to the whole server.
                                         if let Ok(ride) = ride {
                                             if child_process_events && state.bvcs_armed() {
-                                                Self::inject_bvcs(
-                                                    &session,
-                                                    &child_player_name,
-                                                    ride,
-                                                );
+                                                Self::inject_bvcs(&session, ride);
                                             }
                                         }
                                     }
@@ -675,9 +647,7 @@ impl BedrockProxyManager {
                             // tasks need async time to flush their Disconnect packet to BDS.
                             drop(session);
 
-                            curia::info!("Bedrock session ended", {
-                                player: child_player_name.clone(),
-                            });
+                            curia::info!("Bedrock session ended");
                         });
 
                         // A world is bound to one player, so this session is the
@@ -779,7 +749,6 @@ impl BedrockProxyManager {
     fn dispatch_jukebox_eject(
         session: &Session,
         state: &BedrockSessionState,
-        player_name: &str,
         eject: PendingEject,
     ) {
         let local_world = state.world_uuid().unwrap_or("");
@@ -795,7 +764,6 @@ impl BedrockProxyManager {
         let writer = session.writer().clone();
         let player_xuid = session.player.xuid.clone();
         let chat_sender_name = session.player.name.clone();
-        let player_name_owned = player_name.to_string();
         let event_id = eject.event_id.clone();
         curia::info!("Bedrock: dispatching a jukebox eject", {
             event_id: event_id.clone(),
@@ -825,7 +793,6 @@ impl BedrockProxyManager {
                     stagger_ms: stagger_ms,
                 }),
                 Err(e) => curia::warn!("Bedrock: failed to inject silent chat for a jukebox eject", {
-                    player: player_name_owned,
                     event_id: event_id,
                     error: format!("{e:?}"),
                 }),
@@ -854,10 +821,9 @@ impl BedrockProxyManager {
     // genuinely from their session, which is what makes it indistinguishable in
     // game. Unlike the !bvcs: rides this needs no armed session — there is
     // nothing for an addon to cancel, because it is a real chat message.
-    fn inject_chat(session: &Session, player_name: &str, send: PendingChatSend) {
+    fn inject_chat(session: &Session, send: PendingChatSend) {
         if send.is_expired(std::time::Instant::now()) {
             curia::debug!("Bedrock: dropping an expired chat send", {
-                player: player_name,
                 text: send.text.clone(),
             });
             return;
@@ -870,11 +836,8 @@ impl BedrockProxyManager {
         );
 
         match session.writer().send_to_server(&text) {
-            Ok(()) => curia::debug!("Bedrock: injected chat", {
-                player: player_name,
-            }),
+            Ok(()) => curia::debug!("Bedrock: injected chat"),
             Err(e) => curia::warn!("Bedrock: failed to inject chat", {
-                player: player_name,
                 error: format!("{e:?}"),
             }),
         }
@@ -883,10 +846,9 @@ impl BedrockProxyManager {
     // Rides an encoded !bvcs: state message serverbound into the BDS world as
     // chat, where the mod's BvcsListener parses it into the panel's state cache
     // and cancels the message (the no-net reverse ride).
-    fn inject_bvcs(session: &Session, player_name: &str, ride: PendingQueryState) {
+    fn inject_bvcs(session: &Session, ride: PendingQueryState) {
         if ride.is_expired(std::time::Instant::now()) {
             curia::debug!("Bedrock: dropping an expired bvcs ride", {
-                player: player_name,
                 message: ride.message.clone(),
             });
             return;
@@ -900,17 +862,15 @@ impl BedrockProxyManager {
 
         match session.writer().send_to_server(&text) {
             Ok(()) => curia::debug!("Bedrock: injected a bvcs ride", {
-                player: player_name,
                 message: ride.message.clone(),
             }),
             Err(e) => curia::warn!("Bedrock: failed to inject a bvcs ride", {
-                player: player_name,
                 error: format!("{e:?}"),
             }),
         }
     }
 
-    fn send_client_disconnect(session: &Session, player_name: &str) {
+    fn send_client_disconnect(session: &Session) {
         let pkt = DisconnectPacket {
             reason: 0,
             message_skipped: false,
@@ -920,7 +880,6 @@ impl BedrockProxyManager {
 
         if let Err(e) = session.writer().send_to_client(&pkt) {
             curia::warn!("Bedrock: failed to inject Disconnect; the client may have already left", {
-                player: player_name,
                 error: e.to_string(),
             });
         }
@@ -950,7 +909,13 @@ mod tests {
             None,
         ));
         let telemetry = Arc::new(crate::logging::Telemetry::new(false));
-        let analytics = Arc::new(AnalyticsService::new(telemetry, platform_id));
+        let analytics = Arc::new(AnalyticsService::new(
+            telemetry,
+            platform_id,
+            crate::analytics::AnalyticsContext::new_shared(
+                common::telemetry::Pseudonym::new_shared(b"test", "test"),
+            ),
+        ));
         ProtocolGatingService::new_shared(flag_service, analytics)
     }
 

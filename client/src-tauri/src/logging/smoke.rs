@@ -59,7 +59,6 @@ impl LoggingSmokeTest {
         // Unbounded by nature: expect attributes, and no tags at all
         curia::warn!("smoke: unbounded fields", {
             smoke_test: true,
-            player_hash: "9f2c1e",
             connected_server: "https://example.invalid",
             device_name: "Focusrite Scarlett 2i2",
         });

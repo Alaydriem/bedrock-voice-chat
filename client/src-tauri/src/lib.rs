@@ -149,8 +149,13 @@ pub fn run() {
     // Created empty ahead of Sentry so the enricher holds the one identity analytics and feature
     // flags share. Setup fills it in once the store is readable.
     let platform_id = analytics::PlatformId::new_shared(String::new());
-    let sentry_enricher =
-        analytics::sentry::SentryEnricher::new_shared(platform_id.clone(), analytics::DeviceProbe::current());
+    let pseudonym = common::telemetry::Pseudonym::baked_shared();
+    let analytics_context = analytics::AnalyticsContext::new_shared(pseudonym);
+    let sentry_enricher = analytics::sentry::SentryEnricher::new_shared(
+        platform_id.clone(),
+        analytics_context.clone(),
+        analytics::DeviceProbe::current(),
+    );
 
     let mut sentry_options = sentry::ClientOptions {
         release: Some(env!("SENTRY_RELEASE").into()),
@@ -502,7 +507,7 @@ pub fn run() {
                     dir,
                     "bedrock-voice-chat".to_string(),
                     curia::Level::Info,
-                    crate::logging::JsonFormatter::new(log_context.clone()).formatter(),
+                    crate::logging::JsonFormatter::new(analytics_context.clone()).formatter(),
                     crate::logging::LOG_MAX_FILE_SIZE,
                     tauri_plugin_curia::RotationStrategy::KeepSome(
                         crate::logging::LOG_ARCHIVES_KEPT,
@@ -711,6 +716,7 @@ pub fn run() {
             let mut analytics_service = analytics::AnalyticsService::new(
                 telemetry.clone(),
                 platform_id.clone(),
+                analytics_context.clone(),
             );
 
             if let (Some(key), Some(host)) = (option_env!("POSTHOG_KEY"), option_env!("POSTHOG_HOST")) {
