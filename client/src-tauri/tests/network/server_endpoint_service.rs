@@ -97,6 +97,50 @@ async fn a_port_the_probe_found_is_not_probed_again() {
     assert_eq!(second.port(), open);
 }
 
+// The cached probe outlives a refresh by design, so only `reresolve` can make a running client
+// notice that the server's API moved to another default port.
+#[tokio::test]
+async fn reresolving_probes_the_default_port_again() {
+    let responder = DnsResponder::start(DnsScript::NxDomain).await;
+    let (first_listener, first_port) = Fixture::open_port();
+    let (_second_listener, second_port) = Fixture::open_port();
+    let service = Fixture::probing(&responder, vec![first_port, second_port]);
+
+    let first = service.refresh("https://127.0.0.1").await.expect("an endpoint");
+    drop(first_listener);
+    let cached = service.refresh("https://127.0.0.1").await.expect("an endpoint");
+    let probed = service
+        .reresolve("https://127.0.0.1")
+        .await
+        .expect("the second port answers");
+
+    assert_eq!(first.port(), first_port);
+    assert_eq!(cached.port(), first_port);
+    assert_eq!(probed.port(), second_port);
+    assert_eq!(
+        service.resolve_base_or_identity("https://127.0.0.1").await,
+        format!("https://127.0.0.1:{second_port}")
+    );
+}
+
+// What an outage looks like from here: no SRV answer and no port accepting. The known port
+// must survive it rather than be traded for a guess at 443.
+#[tokio::test]
+async fn reresolving_keeps_the_cached_endpoint_when_nothing_answers() {
+    let responder = DnsResponder::start(DnsScript::NxDomain).await;
+    let (listener, port) = Fixture::open_port();
+    let service = Fixture::probing(&responder, vec![port]);
+
+    service.refresh("https://127.0.0.1").await.expect("an endpoint");
+    drop(listener);
+
+    assert!(service.reresolve("https://127.0.0.1").await.is_err());
+    assert_eq!(
+        service.resolve_base_or_identity("https://127.0.0.1").await,
+        format!("https://127.0.0.1:{port}")
+    );
+}
+
 #[tokio::test]
 async fn a_probe_that_found_nothing_is_tried_again() {
     let responder = DnsResponder::start(DnsScript::NxDomain).await;

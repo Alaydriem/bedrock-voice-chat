@@ -65,3 +65,18 @@ describe("RosterView.headline", () => {
         expect(RosterView.headline(0, 0)).toBe("NOBODY IN EARSHOT");
     });
 });
+
+describe("RosterView.rangeLabel", () => {
+    // Heard over audio with no position from the feed, so there is no distance to print.
+    it("labels a heard-only player HEARD", () => {
+        expect(RosterView.rangeLabel({ ...player(0), heardOnly: true }, false)).toBe("HEARD");
+    });
+
+    it("labels a located player by distance", () => {
+        expect(RosterView.rangeLabel(player(12.4), false)).toBe("12 M");
+    });
+
+    it("labels a group member IN GROUP", () => {
+        expect(RosterView.rangeLabel({ ...player(0), heardOnly: true }, true)).toBe("IN GROUP");
+    });
+});

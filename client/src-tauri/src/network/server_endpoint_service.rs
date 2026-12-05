@@ -64,6 +64,41 @@ impl ServerEndpointService {
         }
     }
 
+    /// Resolves a saved server from scratch, past both caches, and replaces them only with an
+    /// answer worth keeping: an SRV record, a typed port, or a default port that accepted.
+    ///
+    /// A reset runs while the client cannot reach the server, and in an outage DNS and the
+    /// probe both come back empty. Taking that as the answer would trade a known port for a
+    /// guess at 443, so the cached entries stay and the error says why.
+    pub async fn reresolve(&self, identity: &str) -> Result<ServerEndpoint, String> {
+        let address = ServerAddress::parse(identity).map_err(|e| e.to_string())?;
+        let resolution = self.resolver.resolve(&address).await;
+        let lifetime = Self::lifetime(&resolution);
+        let endpoint = match resolution.endpoint.source() {
+            EndpointSource::Default => {
+                let host = address.host().to_string();
+                let Some(port) = self.probe.pick(&host).await else {
+                    return Err(format!(
+                        "no default port answered on {host}; kept the cached endpoint"
+                    ));
+                };
+                self.probed.insert(host, port).await;
+                ServerEndpoint::new(address, port, EndpointSource::Default)
+            }
+            _ => resolution.endpoint,
+        };
+        self.cache
+            .insert(
+                identity.to_string(),
+                CachedEndpoint {
+                    endpoint: endpoint.clone(),
+                    lifetime,
+                },
+            )
+            .await;
+        Ok(endpoint)
+    }
+
     /// Resolves again and replaces the cache entry. Called at the start of a session.
     pub async fn refresh(&self, identity: &str) -> Result<ServerEndpoint, String> {
         let address = ServerAddress::parse(identity).map_err(|e| e.to_string())?;

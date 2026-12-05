@@ -66,3 +66,39 @@ fn a_failed_half_open_probe_re_opens_without_reporting() {
     let report = breaker.on_transport_failure();
     assert!(!report.first);
 }
+
+// A reset is how a client that keeps failing starts clean without a restart: the cooldown
+// and the failure count go. The outage's report stays spent, so resetting every few failures
+// during one outage does not log a fresh error each time.
+#[test]
+fn a_reset_closes_an_open_breaker_and_forgets_its_streak() {
+    let breaker = breaker("reset-closes");
+
+    for _ in 0..5 {
+        breaker.on_transport_failure();
+    }
+    assert!(!breaker.allow());
+
+    EndpointBreaker::reset("reset-closes");
+    assert!(breaker.allow());
+
+    let reports: Vec<_> = (0..4).map(|_| breaker.on_transport_failure()).collect();
+    assert!(reports.iter().all(|report| !report.first));
+    assert!(reports.iter().all(|report| !report.opened));
+}
+
+#[test]
+fn a_reset_leaves_other_servers_alone() {
+    let reset = breaker("reset-this-one");
+    let other = breaker("reset-not-this-one");
+
+    for _ in 0..5 {
+        reset.on_transport_failure();
+        other.on_transport_failure();
+    }
+
+    EndpointBreaker::reset("reset-this-one");
+
+    assert!(reset.allow());
+    assert!(!other.allow());
+}

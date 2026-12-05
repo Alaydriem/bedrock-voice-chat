@@ -249,11 +249,12 @@ describe("NearbyManager", () => {
             await vi.advanceTimersByTimeAsync(0);
             expect(touches()).toBe(1);
 
-            // Every 5s, well inside the 15s falloff, so they are never expired and re-added —
-            // which would prove nothing about the interval. Twelve frames is 60s of somebody
+            // Every 2.5s: well inside the 15s falloff, so they are never expired and re-added
+            // (which would prove nothing about the interval), and inside the feed's 5s stall
+            // limit, so the socket is never torn down. Twenty-four frames is 60s of somebody
             // standing still in front of you.
-            for (let frame = 0; frame < 12; frame += 1) {
-                await vi.advanceTimersByTimeAsync(5_000);
+            for (let frame = 0; frame < 24; frame += 1) {
+                await vi.advanceTimersByTimeAsync(2_500);
                 send();
                 await vi.advanceTimersByTimeAsync(0);
             }

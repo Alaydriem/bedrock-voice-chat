@@ -56,4 +56,11 @@ export class RosterView {
         }
         return I18n.t("NOBODY IN EARSHOT");
     }
+
+    /** What a card or avatar says about how far away a player is. */
+    static rangeLabel(player: NearbyPlayer, inGroup: boolean): string {
+        if (inGroup) return "IN GROUP";
+        if (player.heardOnly) return I18n.t("HEARD");
+        return `${Math.round(player.distance)} M`;
+    }
 }

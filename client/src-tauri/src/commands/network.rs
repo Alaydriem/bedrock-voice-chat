@@ -51,6 +51,14 @@ pub(crate) fn position_socket_close(
 }
 
 #[tauri::command]
+pub(crate) async fn position_feed_reset(
+    server: String,
+    endpoints: State<'_, Arc<crate::network::ServerEndpointService>>,
+) -> Result<(), String> {
+    crate::network::ConnectionReset::run(endpoints.inner(), &server).await
+}
+
+#[tauri::command]
 pub(crate) async fn stop_network_stream(
     app: tauri::AppHandle,
     network_stream: State<'_, Mutex<NetworkStreamManager>>,

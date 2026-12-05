@@ -24,6 +24,7 @@ import { VoiceRosterPublisher } from "./managers/VoiceRosterPublisher";
 import { SelfController } from "./dashboard/SelfController";
 import { RailView, type RailServer } from "./dashboard/RailView";
 import { NearbyManager } from "./dashboard/NearbyManager";
+import { PositionFeed } from "./dashboard/PositionFeed";
 import { PlayerLevelSources } from "./dashboard/PlayerLevelSources";
 import type { ScreenLanding } from "./shell/ScreenLanding";
 import { BootTimeline } from "./shell/BootTimeline";
@@ -561,6 +562,11 @@ export default class Dashboard extends BVCApp {
             // Closed before the dial rather than after: the feed's retry would otherwise spend
             // the reconnect asking for tickets the dead session cannot authorise.
             this.nearby?.stop();
+
+            // The same clean start the feed takes after a run of failed redials: the breaker
+            // and cached endpoint outlive the session, and a restart was the only other way
+            // to clear them.
+            await PositionFeed.resetConnection(this.currentServer);
 
             await this.initializeAudioDevicesAndNetworkStream(
                 this.store,

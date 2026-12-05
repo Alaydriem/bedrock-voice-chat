@@ -43,6 +43,9 @@
     import Notification from "../../components/events/Notification.svelte";
     import Dashboard from "../../js/app/dashboard.ts";
     import { PlayerPresenceManager } from "../../js/app/components/dashboard/presence.ts";
+    import { EarshotFallback } from "../../js/app/dashboard/EarshotFallback";
+    import type { HeardPlayer } from "../../js/app/dashboard/HeardPlayer";
+    import { HeardPlayers } from "../../js/app/dashboard/HeardPlayers";
     import Analytics from "../../js/app/analytics";
     import { DiagnosticsManager, type LinkHealth } from "../../js/app/dashboard/DiagnosticsManager";
     import { GroupsView } from "../../js/app/dashboard/GroupsView";
@@ -75,6 +78,7 @@
 
     let app = $state<Dashboard | null>(null);
     let presence: PlayerPresenceManager | undefined;
+    const heardPlayers = new HeardPlayers();
     const diagnostics = new DiagnosticsManager();
     const groupsView = new GroupsView();
     const protectedGroups = new ProtectedGroupManager();
@@ -159,6 +163,8 @@
 
     let inEarshot = $state<readonly NearbyPlayer[]>([]);
     let approaching = $state<readonly NearbyPlayer[]>([]);
+    let feedAll = $state<readonly NearbyPlayer[]>([]);
+    let heard = $state<readonly HeardPlayer[]>([]);
     let groupRows = $state<readonly GroupRowView[]>([]);
     let joinedId = $state<string | null>(null);
     let now = $state(Date.now());
@@ -237,8 +243,11 @@
      * one game prefix's Bob from earshot because the same gamertag under another was in the group.
      */
     const groupTags = $derived(new Set(groupRoster.map((member) => member.name)));
+    const heardEarshot = $derived<readonly NearbyPlayer[]>(
+        linkUp ? EarshotFallback.of(feedAll, heard, new Set([identity, ...groupTags])) : [],
+    );
     const earshot = $derived<readonly NearbyPlayer[]>(
-        nearby.filter((person) => !groupTags.has(person.name)),
+        [...nearby, ...heardEarshot].filter((person) => !groupTags.has(person.name)),
     );
 
     // Counted off the list it names, so the number in the top bar and the number on the section
@@ -362,6 +371,7 @@
                 if (instance.nearby) {
                     unsubs.push(instance.nearby.inEarshot.subscribe((v) => (inEarshot = v)));
                     unsubs.push(instance.nearby.approaching.subscribe((v) => (approaching = v)));
+                    unsubs.push(instance.nearby.players.subscribe((v) => (feedAll = v)));
                 }
 
                 ready = true;
@@ -415,11 +425,14 @@
                 unsubs.push(() => groupsView.stop());
                 await startGroups(instance);
 
-                // Audio-driven presence stays wired as the roster's fallback: if the position feed is
-                // unreachable, cards still appear for whoever can be heard, just without a distance.
+                // Audio presence feeds `heardPlayers`. While the position feed reports nobody, each
+                // player heard in the last 15 s gets an earshot card labelled HEARD, because audio
+                // carries no distance to show.
                 try {
                     if (instance.playerManager) {
-                        presence = new PlayerPresenceManager(instance.playerManager);
+                        heardPlayers.start();
+                        unsubs.push(heardPlayers.players.subscribe((v) => (heard = v)));
+                        presence = new PlayerPresenceManager(instance.playerManager, heardPlayers);
                         await presence.initialize();
                     }
                 } catch (e) {
@@ -595,6 +608,7 @@
         chatManager?.cleanup();
         for (const off of unsubs) off();
         presence?.cleanup();
+        heardPlayers.stop();
         diagnostics.stop();
         audioSettings.cleanup();
         bedrockHolder.destroy();
