@@ -72,6 +72,23 @@ impl EndpointBreaker {
         Self::for_endpoint(endpoint).on_success();
     }
 
+    /// Close an endpoint's breaker and clear its cooldown and streak.
+    ///
+    /// Not proof that the server is up: this is the clean start a client asks for when its
+    /// redials keep failing. The registry outlives every `Api`, so without it a cooldown
+    /// that escalated during an outage was cleared only by restarting the app.
+    ///
+    /// The outage's report stays spent. A client resets every few failures while a server is
+    /// down, and re-arming the report would log a fresh error for each reset of one outage.
+    pub fn reset(endpoint: &str) {
+        let breaker = Self::for_endpoint(endpoint);
+        let mut state = breaker.state.lock().unwrap();
+        state.consecutive_failures = 0;
+        state.open_until = None;
+        state.open_streak = 0;
+        state.half_open = false;
+    }
+
     /// Record a reachable server response (any HTTP status). The server answered,
     /// so the circuit closes.
     pub fn on_success(&self) {

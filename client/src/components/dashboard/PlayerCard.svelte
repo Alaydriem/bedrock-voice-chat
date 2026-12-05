@@ -5,6 +5,7 @@
     import ServerGlyph from "$radial/components/ServerGlyph.svelte";
     import type { LevelSource } from "$radial/core/sources/LevelSource";
     import type { NearbyPlayer } from "../../js/app/dashboard/NearbyPlayer";
+    import { RosterView } from "../../js/app/dashboard/RosterView";
 
     interface Props {
         player: NearbyPlayer;
@@ -33,7 +34,7 @@
     }: Props = $props();
 
     const offVoice = $derived(player.presence === "game");
-    const range = $derived(inGroup ? "IN GROUP" : `${Math.round(player.distance)} M`);
+    const range = $derived(RosterView.rangeLabel(player, inGroup));
 </script>
 
 <!-- `data-card` is how the handoff finds this card's avatar to fly a mark onto. The name, not

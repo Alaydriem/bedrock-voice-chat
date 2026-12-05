@@ -319,6 +319,7 @@ pub fn run() {
             crate::commands::network::read_remote_image,
             crate::commands::network::position_socket_open,
             crate::commands::network::position_socket_close,
+            crate::commands::network::position_feed_reset,
             crate::commands::network::stop_network_stream,
             crate::commands::network::change_network_stream,
             crate::commands::network::connected_voice_server,

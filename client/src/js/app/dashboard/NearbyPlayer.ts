@@ -18,4 +18,6 @@ export interface NearbyPlayer {
     elevation: number;
     /** True while they are inside the server's voice range, and so on the roster. */
     inEarshot: boolean;
+    /** Heard over audio but not reported by the position feed, so there is no distance or bearing. */
+    heardOnly?: boolean;
 }

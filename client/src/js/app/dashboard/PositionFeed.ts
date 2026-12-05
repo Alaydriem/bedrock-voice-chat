@@ -60,12 +60,32 @@ export class PositionFeed {
      */
     static readonly FAILURE_THRESHOLD = 3;
 
+    /**
+     * How long an open socket may go without a frame before it is treated as dead.
+     *
+     * The server sends a frame every 500 ms, empty or not, so 5 s is ten missed frames. A link
+     * that stalls with the socket still open (a saturated upload, a half-open TCP connection)
+     * reports no close and no error, and without this the feed held it forever while the
+     * roster aged out underneath it.
+     */
+    static readonly STALL_MS = 5_000;
+
+    /**
+     * How long the ticket and address requests may take before the attempt counts as failed.
+     *
+     * The ticket request waits on the app state lock before it reaches the network, and
+     * neither request had a limit of its own here, so one that never answered left the feed
+     * waiting with no socket, no retry and no log line.
+     */
+    static readonly REQUEST_TIMEOUT_MS = 20_000;
+
     private readonly server: string;
     private readonly onSnapshot: SnapshotListener;
 
     private socket: RustWebSocket | null = null;
     private retry: ReturnType<typeof setTimeout> | null = null;
     private opening: ReturnType<typeof setTimeout> | null = null;
+    private stall: ReturnType<typeof setTimeout> | null = null;
     private backoff = PositionFeed.BACKOFF_MIN_MS;
     private lastSeq = -1;
     private closed = false;
@@ -82,6 +102,15 @@ export class PositionFeed {
      * stopped complaining.
      */
     private reportedDown = false;
+
+    /** Why the most recent attempt failed, carried into the recovery line that ends an outage. */
+    private lastReason = "";
+
+    /** When the current run of failures began, for the downtime the recovery line reports. */
+    private downSince = 0;
+
+    /** Set at every `FAILURE_THRESHOLD` failures; the next retry resets the connection first. */
+    private resetDue = false;
 
     /**
      * Bumped by every attempt and by `stop()`.
@@ -102,7 +131,34 @@ export class PositionFeed {
         this.backoff = PositionFeed.BACKOFF_MIN_MS;
         this.failures = 0;
         this.reportedDown = false;
+        this.resetDue = false;
         await this.connect();
+    }
+
+    /**
+     * Clears the client's process state for `server`: its circuit breaker and its cached
+     * endpoint. A redial alone keeps both, so a failure that lives there repeated on every
+     * attempt until the app restarted. Never throws: a reset that fails must not stop the
+     * redials that follow it.
+     */
+    static async resetConnection(server: string): Promise<void> {
+        try {
+            await PositionFeed.within(invoke("position_feed_reset", { server }), "reset");
+        } catch (e) {
+            info("PositionFeed: reset failed", { error: String(e) });
+        }
+    }
+
+    /** Rejects with `<what> timed out` if `request` has not settled within the limit. */
+    private static within<T>(request: Promise<T>, what: string): Promise<T> {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const timeout = new Promise<never>((_, reject) => {
+            timer = setTimeout(
+                () => reject(new Error(`${what} timed out`)),
+                PositionFeed.REQUEST_TIMEOUT_MS,
+            );
+        });
+        return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
     }
 
     private async connect(): Promise<void> {
@@ -119,9 +175,10 @@ export class PositionFeed {
 
         let ticket: WebsocketTicketResponse;
         try {
-            ticket = await invoke<WebsocketTicketResponse>("api_websocket_ticket", {
-                server: this.server,
-            });
+            ticket = await PositionFeed.within(
+                invoke<WebsocketTicketResponse>("api_websocket_ticket", { server: this.server }),
+                "ticket request",
+            );
         } catch (e) {
             if (current()) {
                 this.report(`could not get a ticket: ${e}`);
@@ -132,10 +189,13 @@ export class PositionFeed {
 
         let url: string;
         try {
-            url = await invoke<string>("server_websocket_url", {
-                server: this.server,
-                path: "/api/websocket/positions",
-            });
+            url = await PositionFeed.within(
+                invoke<string>("server_websocket_url", {
+                    server: this.server,
+                    path: "/api/websocket/positions",
+                }),
+                "address request",
+            );
         } catch (e) {
             if (current()) {
                 this.report(`could not resolve the server address: ${e}`);
@@ -179,6 +239,7 @@ export class PositionFeed {
             if (this.socket !== socket) return;
             this.socket = null;
             this.clearOpening();
+            this.clearStall();
             if (!current()) return;
             this.report(why);
             this.scheduleRetry();
@@ -186,11 +247,31 @@ export class PositionFeed {
 
         this.opening = setTimeout(() => fail("socket never opened"), PositionFeed.OPEN_TIMEOUT_MS);
 
+        const stalled = (): void => {
+            warn("PositionFeed: stalled, redialling", { silent_ms: PositionFeed.STALL_MS });
+            fail("no frame for 5 s");
+        };
+
+        // Re-armed by the open and by every frame, so it only fires on silence.
+        const watch = (): void => {
+            this.clearStall();
+            this.stall = setTimeout(stalled, PositionFeed.STALL_MS);
+        };
+
         const opened = (): void => {
             if (this.socket !== socket) return;
+            watch();
             this.clearOpening();
-            // Reset by a socket that reached the server, never by one that was merely tried:
-            // a feed that keeps failing must keep slowing down.
+        };
+
+        // Success is the first frame, not the open event: a socket that upgrades and then never
+        // delivers would otherwise clear the failure count every time, and a feed stuck that
+        // way would never slow down, warn, or reset the connection.
+        const served = (): void => {
+            if (this.socket !== socket) return;
+            opened();
+            // Reset by a socket that served a frame, never by one that was merely tried: a feed
+            // that keeps failing must keep slowing down.
             this.backoff = PositionFeed.BACKOFF_MIN_MS;
             this.recovered();
         };
@@ -201,54 +282,69 @@ export class PositionFeed {
         };
         socket.onmessage = (event) => {
             // A socket delivering frames has plainly opened, whether or not `onopen` was seen.
-            opened();
+            served();
             if (current()) this.receive(event.data);
         };
         // The server holds this open, so a close is a lost link rather than a handover.
         socket.onclose = () => fail("socket closed");
-        socket.onerror = () => fail("socket error");
+        socket.onerror = (reason) => fail(`socket error: ${reason}`);
     }
 
     /**
      * Records one failed attempt, and announces an outage at most once.
      *
-     * Every attempt is kept at debug, where it costs a breadcrumb and nothing else. Only a run
-     * of them is worth a warn, because a feed that redials successfully is the feed working:
-     * reporting each attempt at warn spends the breadcrumb budget that a genuine error would
-     * have been read through, and does it during the outage least likely to matter.
+     * Every attempt is logged at info with its reason, which reaches the local log but not
+     * Sentry. Only a run of them is worth a warn, because a feed that redials successfully is
+     * the feed working. The warn carries the reason, since a store build keeps nothing below
+     * warn and an outage without its cause cannot be diagnosed from the field.
      */
     private report(why: string): void {
+        if (this.failures === 0) this.downSince = Date.now();
         this.failures += 1;
-        debug(`PositionFeed: ${why} (attempt ${this.failures})`);
+        this.lastReason = why;
+        info("PositionFeed: attempt failed", { attempts: this.failures, error: why });
+        if (this.failures % PositionFeed.FAILURE_THRESHOLD === 0) this.resetDue = true;
 
         if (this.reportedDown || this.failures < PositionFeed.FAILURE_THRESHOLD) {
             return;
         }
         this.reportedDown = true;
-        warn(`PositionFeed: down after ${this.failures} attempts, still retrying`);
+        warn("PositionFeed: down, still retrying", { attempts: this.failures, error: why });
     }
 
     /**
      * Closes out an outage that was announced.
      *
-     * Silent unless something was reported, so an ordinary redial stays quiet — the message
-     * exists to end the warn above, and one without the other is what leaves a reader unable
-     * to tell a recovered feed from a resigned one.
+     * Silent unless something was reported, so an ordinary redial stays quiet. At warn, like
+     * the line it ends, so Sentry sees both halves and can tell a recovered feed from one that
+     * is still down.
      */
     private recovered(): void {
         const attempts = this.failures;
         this.failures = 0;
+        this.resetDue = false;
         if (!this.reportedDown) {
             return;
         }
         this.reportedDown = false;
-        info(`PositionFeed: reconnected after ${attempts} failed attempts`);
+        warn("PositionFeed: reconnected", {
+            attempts,
+            down_ms: Date.now() - this.downSince,
+            error: this.lastReason,
+        });
     }
 
     private clearOpening(): void {
         if (this.opening) {
             clearTimeout(this.opening);
             this.opening = null;
+        }
+    }
+
+    private clearStall(): void {
+        if (this.stall) {
+            clearTimeout(this.stall);
+            this.stall = null;
         }
     }
 
@@ -294,9 +390,27 @@ export class PositionFeed {
 
         this.retry = setTimeout(() => {
             this.retry = null;
-            // A fresh ticket every time: they are single-use and expire within the minute.
-            void this.connect();
+            void this.redial();
         }, delay);
+    }
+
+    /**
+     * One retry. After a run of failures it resets the connection first, because the same
+     * failure repeating that often usually lives in state a plain redial keeps.
+     */
+    private async redial(): Promise<void> {
+        if (this.resetDue) {
+            this.resetDue = false;
+            const generation = this.generation;
+            warn("PositionFeed: resetting the connection", {
+                attempts: this.failures,
+                error: this.lastReason,
+            });
+            await PositionFeed.resetConnection(this.server);
+            if (this.closed || this.generation !== generation) return;
+        }
+        // A fresh ticket every time: they are single-use and expire within the minute.
+        await this.connect();
     }
 
     stop(): void {
@@ -305,6 +419,7 @@ export class PositionFeed {
         // nothing owns or spend a ticket against the feed that replaces this one.
         this.generation++;
         this.clearOpening();
+        this.clearStall();
         if (this.retry) {
             clearTimeout(this.retry);
             this.retry = null;

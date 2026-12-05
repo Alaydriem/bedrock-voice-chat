@@ -5,6 +5,7 @@
     import type { LevelSource } from "$radial/core/sources/LevelSource";
     import { onDestroy } from "svelte";
     import type { NearbyPlayer } from "../../js/app/dashboard/NearbyPlayer";
+    import { RosterView } from "../../js/app/dashboard/RosterView";
 
     interface Props {
         player: NearbyPlayer;
@@ -55,5 +56,5 @@
         {/if}
     </span>
     <span class="rad-avatar-chip__name">{player.gamertag}</span>
-    <span class="rad-avatar-chip__meta">{Math.round(player.distance)} M</span>
+    <span class="rad-avatar-chip__meta">{RosterView.rangeLabel(player, false)}</span>
 </button>

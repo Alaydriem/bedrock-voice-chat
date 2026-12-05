@@ -1,6 +1,7 @@
 use common::structs::packet::QuicNetworkPacket;
 
 mod cached_endpoint;
+mod connection_reset;
 mod credential_fault;
 mod default_port_probe;
 mod position_socket;
@@ -21,6 +22,7 @@ pub(crate) use position_socket_registry::PositionSocketRegistry;
 pub(crate) use public_server_config_reader::PublicServerConfigReader;
 pub use remote_image_fetcher::RemoteImageFetcher;
 pub use cached_endpoint::CachedEndpoint;
+pub use connection_reset::ConnectionReset;
 pub use server_endpoint_expiry::ServerEndpointExpiry;
 pub use server_endpoint_service::ServerEndpointService;
 pub(crate) use stream::ConnectFailure;

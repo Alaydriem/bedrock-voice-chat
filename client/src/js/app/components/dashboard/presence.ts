@@ -10,17 +10,20 @@ import ImageCache from "../imageCache";
 import ImageCacheOptions from "../imageCacheOptions";
 import GameNameUtils from "../../utils/GameNameUtils";
 import { CredentialRejection } from "../../auth/CredentialRejection";
+import type { HeardPlayers } from "../../dashboard/HeardPlayers";
 
 export class PlayerPresenceManager {
     private playerManager: PlayerManager;
+    private heard: HeardPlayers;
     private unlisten?: () => void;
     private isInitialized = false;
     private syncInterval?: ReturnType<typeof setInterval>;
     private imageCache: ImageCache = new ImageCache();
     private gamerpicFetchInProgress: Set<string> = new Set();
 
-    constructor(playerManager: PlayerManager) {
+    constructor(playerManager: PlayerManager, heard: HeardPlayers) {
         this.playerManager = playerManager;
+        this.heard = heard;
     }
 
     async initialize(): Promise<void> {
@@ -139,6 +142,10 @@ export class PlayerPresenceManager {
         }
 
         if (status === "joined") {
+            this.heard.hear(
+                playerName,
+                game ?? GameNameUtils.extractGame(playerName) ?? "minecraft",
+            );
             const settings = await this.getPlayerSettings(playerName);
 
             // Use source-aware addition with 'Proximity' source for audio detection
@@ -158,6 +165,7 @@ export class PlayerPresenceManager {
             // behind: a volume you set is about the person, not about them being in earshot,
             // and the settings pane exists so you can change it after they have gone. The
             // store's pruner drops the rows nobody decided anything about.
+            this.heard.forget(playerName);
             this.playerManager.removePlayerSource(playerName, "Proximity");
         } else {
             error("Unknown presence status", { status });

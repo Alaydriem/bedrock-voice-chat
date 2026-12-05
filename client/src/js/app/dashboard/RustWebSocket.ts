@@ -13,7 +13,7 @@ export class RustWebSocket {
     onopen: (() => void) | null = null;
     onmessage: ((event: { data: string }) => void) | null = null;
     onclose: (() => void) | null = null;
-    onerror: (() => void) | null = null;
+    onerror: ((reason: string) => void) | null = null;
 
     private id: number | null = null;
     private closed = false;
@@ -28,7 +28,7 @@ export class RustWebSocket {
                 // Closed before Rust answered: the socket exists now and nothing owns it.
                 if (this.closed) void invoke("position_socket_close", { id });
             })
-            .catch(() => this.onerror?.());
+            .catch((e) => this.onerror?.(String(e)));
     }
 
     close(): void {
@@ -49,7 +49,7 @@ export class RustWebSocket {
                 this.onclose?.();
                 break;
             case "Error":
-                this.onerror?.();
+                this.onerror?.(event.reason);
                 break;
         }
     }
