@@ -3,7 +3,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result};
 use common::curia;
 use rcgen::{CertificateParams, KeyPair, PKCS_ML_DSA_87};
 use common::rustls::{Tls13Provider, Tls13ServerConfig};
@@ -15,6 +15,7 @@ use tokio::sync::oneshot;
 use tokio::task::{JoinHandle, JoinSet};
 use tokio_rustls::TlsAcceptor;
 
+use super::PlayError;
 use crate::demux::PublicListener;
 use crate::services::CurrentNonce;
 
@@ -74,7 +75,7 @@ impl PlayPreflightResponder {
             PrivateKeyDer::from(PrivatePkcs8KeyDer::from(key.serialize_der())),
             &Tls13Provider::provider(),
         )
-        .map_err(|e| anyhow!("installing the responder certificate: {e}"))?;
+        .map_err(PlayError::ResponderCertificate)?;
         let mut config =
             Tls13ServerConfig::new(Arc::new(SingleCertAndKey::from(certified)), None, false)?;
         config.alpn_protocols = vec![b"http/1.1".to_vec()];

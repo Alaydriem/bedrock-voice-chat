@@ -1,4 +1,5 @@
 mod audio;
+mod config_error;
 mod database;
 mod logger;
 mod permissions;
@@ -7,6 +8,7 @@ mod tls_key_file;
 mod voice;
 
 pub use audio::Audio;
+pub use config_error::ConfigError;
 pub use database::Database;
 pub use logger::Logger;
 pub use permissions::Permissions;
@@ -34,7 +36,6 @@ use rocket::{
     figment::Figment,
 };
 
-use anyhow::anyhow;
 use sea_orm::{ConnectOptions, DatabaseConnection};
 use std::net::SocketAddr;
 use serde::{Deserialize, Serialize};
@@ -76,7 +77,7 @@ impl ApplicationConfig {
     pub fn from_hcl_str_with_env(
         content: &str,
         env: &std::collections::HashMap<String, String>,
-    ) -> Result<Self, anyhow::Error> {
+    ) -> Result<Self, ConfigError> {
         let mut ctx = hcl::eval::Context::new();
         let env_object: hcl::Map<String, hcl::Value> = env
             .iter()
@@ -85,13 +86,13 @@ impl ApplicationConfig {
         ctx.declare_var("env", hcl::Value::Object(env_object));
 
         let value: serde_json::Value = hcl::eval::from_str(content, &ctx)
-            .map_err(|e| anyhow!("parsing configuration: {e}"))?;
-        serde_json::from_value(value).map_err(|e| anyhow!("invalid configuration: {e}"))
+            .map_err(ConfigError::Parse)?;
+        serde_json::from_value(value).map_err(ConfigError::Invalid)
     }
 
     /// Parses an HCL document, exposing the full process environment as the
     /// `env` object so any `${env.VAR}` reference resolves.
-    pub fn from_hcl_str(content: &str) -> Result<Self, anyhow::Error> {
+    pub fn from_hcl_str(content: &str) -> Result<Self, ConfigError> {
         Self::from_hcl_str_with_env(content, &std::env::vars().collect())
     }
 
@@ -104,7 +105,7 @@ impl ApplicationConfig {
         vars: std::collections::HashMap<String, String>,
     ) -> Result<Self, anyhow::Error> {
         let config: Self =
-            serde_json::from_str(json).map_err(|e| anyhow!("invalid configuration: {e}"))?;
+            serde_json::from_str(json).map_err(ConfigError::Invalid)?;
         crate::config::EnvOverrides::from_vars(vars).apply(config)
     }
 
@@ -146,25 +147,24 @@ impl ApplicationConfig {
         let key_path = std::path::Path::new(&self.server.tls.key);
 
         if !cert_path.exists() {
-            return Err(anyhow!(
-                "TLS certificate not found at path: {}",
-                cert_path.display()
-            ));
+            return Err(ConfigError::CertificateMissing {
+                path: cert_path.display().to_string(),
+            }
+            .into());
         }
 
         if !key_path.exists() {
-            return Err(anyhow!(
-                "TLS private key not found at path: {}",
-                key_path.display()
-            ));
+            return Err(ConfigError::KeyMissing {
+                path: key_path.display().to_string(),
+            }
+            .into());
         }
 
-        let cert_pem_bytes = std::fs::read(cert_path).map_err(|e| {
-            anyhow!(
-                "reading TLS certificate at path {}: {}",
-                cert_path.display(),
-                e
-            )
+        let cert_pem_bytes = std::fs::read(cert_path).map_err(|error| {
+            ConfigError::ReadCertificate {
+                path: cert_path.display().to_string(),
+                error,
+            }
         })?;
         let key_pem = TlsKeyFile::single_key_pem(key_path)?;
 
@@ -189,25 +189,24 @@ impl ApplicationConfig {
         let key_path = std::path::Path::new(&self.server.tls.key);
 
         if !cert_path.exists() {
-            return Err(anyhow!(
-                "TLS certificate not found at path: {}",
-                cert_path.display()
-            ));
+            return Err(ConfigError::CertificateMissing {
+                path: cert_path.display().to_string(),
+            }
+            .into());
         }
 
         if !key_path.exists() {
-            return Err(anyhow!(
-                "TLS private key not found at path: {}",
-                key_path.display()
-            ));
+            return Err(ConfigError::KeyMissing {
+                path: key_path.display().to_string(),
+            }
+            .into());
         }
 
-        let cert_pem_bytes = std::fs::read(cert_path).map_err(|e| {
-            anyhow!(
-                "reading TLS certificate at path {}: {}",
-                cert_path.display(),
-                e
-            )
+        let cert_pem_bytes = std::fs::read(cert_path).map_err(|error| {
+            ConfigError::ReadCertificate {
+                path: cert_path.display().to_string(),
+                error,
+            }
         })?;
         let key_pem = TlsKeyFile::single_key_pem(key_path)?;
 

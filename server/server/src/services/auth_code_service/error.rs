@@ -1,22 +1,15 @@
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum AuthCodeError {
+    #[error("Auth code not found")]
     CodeNotFound,
+    #[error("Auth code has expired")]
     CodeExpired,
+    #[error("Auth code has already been used")]
     CodeAlreadyUsed,
+    #[error("Player not found for auth code")]
     PlayerNotFound,
+    #[error("Database error: {0}")]
     DatabaseError(String),
+    #[error("Failed to insert auth code: {0}")]
+    InsertFailed(sea_orm::DbErr),
 }
-
-impl std::fmt::Display for AuthCodeError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            AuthCodeError::CodeNotFound => write!(f, "Auth code not found"),
-            AuthCodeError::CodeExpired => write!(f, "Auth code has expired"),
-            AuthCodeError::CodeAlreadyUsed => write!(f, "Auth code has already been used"),
-            AuthCodeError::PlayerNotFound => write!(f, "Player not found for auth code"),
-            AuthCodeError::DatabaseError(msg) => write!(f, "Database error: {}", msg),
-        }
-    }
-}
-
-impl std::error::Error for AuthCodeError {}

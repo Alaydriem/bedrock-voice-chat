@@ -1,4 +1,4 @@
-use anyhow::{Context, anyhow};
+use anyhow::Context;
 use common::Game;
 use common::request::CodeLoginRequest;
 use common::request::admin::{
@@ -18,6 +18,7 @@ use reqwest::{Client, Method, StatusCode};
 use serde::{Serialize, de::DeserializeOwned};
 
 use super::api_error::AdminApiError;
+use super::api_transport_error::AdminTransportError;
 use crate::identity::{Identity, IdentityResolver, IdentityStore};
 
 pub struct AdminApiClient {
@@ -90,7 +91,7 @@ impl AdminApiClient {
         let resp = req
             .send()
             .await
-            .map_err(|e| AdminApiError::Transport(anyhow!(e)))?;
+            .map_err(|e| AdminApiError::Transport(AdminTransportError::Request(e)))?;
         Self::parse_json(resp).await
     }
 
@@ -111,7 +112,7 @@ impl AdminApiClient {
         let resp = req
             .send()
             .await
-            .map_err(|e| AdminApiError::Transport(anyhow!(e)))?;
+            .map_err(|e| AdminApiError::Transport(AdminTransportError::Request(e)))?;
         let status = resp.status();
         if status.is_success() {
             return Ok(());
@@ -258,18 +259,16 @@ impl AdminApiClient {
             .json(request)
             .send()
             .await
-            .map_err(|e| AdminApiError::Transport(anyhow!(e)))?;
+            .map_err(|e| AdminApiError::Transport(AdminTransportError::Request(e)))?;
         Self::parse_json_message(resp).await
     }
 
     async fn build_unauth_client(ca_pem: Option<&str>) -> Result<Client, AdminApiError> {
         BvcClientTls::http_client_builder(ca_pem, None)
-            .context("build TLS 1.3 client configuration")
-            .map_err(AdminApiError::Transport)?
+            .map_err(|e| AdminApiError::Transport(AdminTransportError::TlsConfig(e)))?
             .https_only(true)
             .build()
-            .context("build login reqwest client")
-            .map_err(AdminApiError::Transport)
+            .map_err(|e| AdminApiError::Transport(AdminTransportError::ClientBuild(e)))
     }
 
     async fn parse_json_message<T: DeserializeOwned>(
@@ -283,10 +282,10 @@ impl AdminApiClient {
         let wrapper: JsonMessage<T> = resp
             .json()
             .await
-            .map_err(|e| AdminApiError::Transport(anyhow!("json parse: {}", e)))?;
+            .map_err(|e| AdminApiError::Transport(AdminTransportError::JsonParse(e)))?;
         wrapper
             .data
-            .ok_or_else(|| AdminApiError::Transport(anyhow!("empty data field in response")))
+            .ok_or_else(|| AdminApiError::Transport(AdminTransportError::EmptyData))
     }
 
     async fn parse_json<T: DeserializeOwned>(resp: reqwest::Response) -> Result<T, AdminApiError> {
@@ -295,7 +294,7 @@ impl AdminApiClient {
             return resp
                 .json::<T>()
                 .await
-                .map_err(|e| AdminApiError::Transport(anyhow!("decode response body: {}", e)));
+                .map_err(|e| AdminApiError::Transport(AdminTransportError::Decode(e)));
         }
         Err(Self::map_error(status, resp).await)
     }

@@ -1,9 +1,12 @@
 //! Certificate service for player authentication
 
+mod error;
+
+pub use error::CertificateServiceError;
+
 use std::fs;
 use std::sync::Arc;
 
-use anyhow::anyhow;
 use common::crypto::MlDsaSigningKey;
 use rcgen::{
     Certificate, CertificateParams, DistinguishedName, ExtendedKeyUsagePurpose, Issuer, KeyPair,
@@ -22,7 +25,7 @@ impl CertificateService {
     pub fn new(certs_path: &str) -> Result<Self, anyhow::Error> {
         let root_pem = fs::read_to_string(format!("{}/ca.crt", certs_path))?;
         let root_der = x509_parser::pem::parse_x509_pem(root_pem.as_bytes())
-            .map_err(|e| anyhow!("reading the root certificate: {e}"))?
+            .map_err(CertificateServiceError::ReadRootCertificate)?
             .1
             .contents;
         Ok(Self {
@@ -125,7 +128,7 @@ impl CertificateService {
         let key_pair = KeyPair::generate_for(&rcgen::PKCS_ML_DSA_87)?;
         match params.signed_by(&key_pair, &self.issuer) {
             Ok(cert) => Ok((cert, key_pair)),
-            Err(_) => Err(anyhow!("Unable to generate certificate")),
+            Err(_) => Err(CertificateServiceError::GenerateCertificate.into()),
         }
     }
 

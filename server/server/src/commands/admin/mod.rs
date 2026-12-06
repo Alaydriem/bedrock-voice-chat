@@ -1,6 +1,7 @@
 mod admin_change;
 mod api_client;
 mod api_error;
+mod api_transport_error;
 pub mod bootstrap;
 pub mod generate_code;
 pub mod grant;

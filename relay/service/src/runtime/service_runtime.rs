@@ -22,7 +22,7 @@ use crate::play::{
 use crate::registry::ClaimService;
 use crate::registry::RegistryEndpoint;
 use crate::registry::RegistryService;
-use crate::runtime::TlsProvider;
+use crate::runtime::{ServiceRuntimeError, TlsProvider};
 use crate::scheduler::DailyScheduler;
 use crate::storage::{CertificateMaterial, CertificateStore, NodeKeyStore};
 use crate::validation::{AddressProbe, AddressVerifier, LiveAddressProbe, ValidationChecker};
@@ -127,12 +127,7 @@ impl ServiceRuntime {
             self.config
                 .http
                 .cloudflare()
-                .ok_or_else(|| {
-                    anyhow::anyhow!(
-                        "http.acme \"cloudflare\" is required: the registry needs a certificate \
-                         for its own hostname, and TLS is not optional"
-                    )
-                })?
+                .ok_or(ServiceRuntimeError::CloudflareRequired)?
                 .clone(),
             self.config.http.hostname.clone(),
             CertificateStore::new_shared(conn.clone()),

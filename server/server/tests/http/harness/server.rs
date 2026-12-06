@@ -262,7 +262,8 @@ impl TestServer {
     pub async fn revoke_certificate(&self, cert_pem: &str) -> Result<()> {
         self.revocations
             .revoke_pem(&self.db, cert_pem, None, "test")
-            .await
+            .await?;
+        Ok(())
     }
 
     pub fn admin_client(&self) -> Result<reqwest::Client> {

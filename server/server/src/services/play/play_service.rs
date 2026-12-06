@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result};
 use common::curia;
 use common::structs::relay::enroll::{EnrollRefuseReason, PlayPreflightOutcome};
 use rcgen::{CertificateParams, DistinguishedName, KeyPair, PKCS_ML_DSA_87};
@@ -11,7 +11,7 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
 use super::{
-    PlayAuthority, PlayBackoff, PlayNameStore, PlayPreflightReport, PlayPreflightRequest,
+    PlayAuthority, PlayBackoff, PlayError, PlayNameStore, PlayPreflightReport, PlayPreflightRequest,
     PlayPreflightResponder, PreflightLogGate,
 };
 use crate::services::{CurrentNonce, EnrollmentError};
@@ -166,7 +166,7 @@ impl PlayService {
         let responder = PlayPreflightResponder::start(request.listen, nonce.clone()).await?;
         let result = self.preflight_until_reachable(request, &nonce, cancel).await;
         responder.stop().await;
-        result
+        Ok(result?)
     }
 
     async fn preflight_until_reachable(
@@ -174,7 +174,7 @@ impl PlayService {
         request: &PlayPreflightRequest,
         nonce: &CurrentNonce,
         cancel: &CancellationToken,
-    ) -> Result<()> {
+    ) -> Result<(), PlayError> {
         let mut backoff =
             PlayBackoff::new(Self::PREFLIGHT_BACKOFF_INITIAL, Self::BOOT_BACKOFF_CAP);
         let mut gate = PreflightLogGate::new();
@@ -188,7 +188,9 @@ impl PlayService {
             );
             let asked = tokio::select! {
                 biased;
-                _ = cancel.cancelled() => bail!("cancelled while asking for a play preflight"),
+                _ = cancel.cancelled() => return Err(PlayError::Cancelled {
+                    what: "asking for a play preflight".to_string(),
+                }),
                 asked = timed => asked,
             };
 
@@ -219,7 +221,7 @@ impl PlayService {
                     let retry_in = backoff.next();
                     Self::log_failure(
                         "Play preflight request failed. Retrying.",
-                        &anyhow!("the registry did not answer within {:?}", Self::PREFLIGHT_TIMEOUT),
+                        &anyhow::Error::from(PlayError::RegistryTimeout(Self::PREFLIGHT_TIMEOUT)),
                         retry_in,
                     );
                     retry_in
@@ -261,7 +263,7 @@ impl PlayService {
                     return Ok(name);
                 }
                 Ok(Err(e)) => e,
-                Err(_) => anyhow!("the registry did not answer within {:?}", Self::AUTHORITY_TIMEOUT),
+                Err(_) => anyhow::Error::from(PlayError::RegistryTimeout(Self::AUTHORITY_TIMEOUT)),
             };
 
             if let Some(request) = request
@@ -366,7 +368,7 @@ impl PlayService {
             self.authority.issue(request.der().to_vec()),
         )
         .await
-        .map_err(|_| anyhow!("the registry did not answer within {:?}", Self::AUTHORITY_TIMEOUT))??;
+        .map_err(|_| PlayError::RegistryTimeout(Self::AUTHORITY_TIMEOUT))??;
 
         Self::check_leaf(&chain_pem, name, &key)?;
 
@@ -472,7 +474,7 @@ impl PlayService {
             .storage(name)
             .load_certificate_any()
             .await?
-            .ok_or_else(|| anyhow!("no play certificate is stored"))?;
+            .ok_or(PlayError::NoCertificateStored)?;
         let at = CertificateExpiry::renew_at(&pem)?;
 
         Ok(at
@@ -541,28 +543,32 @@ impl PlayService {
     }
 
     // Sleeps, or fails as soon as `cancel` fires.
-    async fn wait(duration: Duration, cancel: &CancellationToken, what: &str) -> Result<()> {
+    async fn wait(
+        duration: Duration,
+        cancel: &CancellationToken,
+        what: &str,
+    ) -> Result<(), PlayError> {
         tokio::select! {
             biased;
-            _ = cancel.cancelled() => bail!("cancelled while {what}"),
+            _ = cancel.cancelled() => Err(PlayError::Cancelled { what: what.to_string() }),
             _ = tokio::time::sleep(duration) => Ok(()),
         }
     }
 
     // The first certificate of the chain must name `name` and nothing else, and must be for
     // the key this server generated.
-    fn check_leaf(chain_pem: &str, name: &str, key: &KeyPair) -> Result<()> {
+    fn check_leaf(chain_pem: &str, name: &str, key: &KeyPair) -> Result<(), PlayError> {
         use x509_parser::extensions::GeneralName;
         use x509_parser::prelude::*;
 
         let (_, pem) = x509_parser::pem::parse_x509_pem(chain_pem.as_bytes())
-            .map_err(|e| anyhow!("the registry's chain does not parse: {e}"))?;
+            .map_err(|e| PlayError::ChainDoesNotParse(e.to_string()))?;
         let (_, leaf) = X509Certificate::from_der(&pem.contents)
-            .map_err(|e| anyhow!("the registry's leaf does not parse: {e}"))?;
+            .map_err(|e| PlayError::LeafDoesNotParse(e.to_string()))?;
 
         let names = leaf
             .subject_alternative_name()
-            .map_err(|e| anyhow!("the registry's leaf has a malformed SAN: {e}"))?
+            .map_err(|e| PlayError::MalformedSan(e.to_string()))?
             .map(|extension| extension.value.general_names.clone())
             .unwrap_or_default();
 
@@ -572,11 +578,13 @@ impl PlayService {
                 GeneralName::DNSName(dns) if dns.eq_ignore_ascii_case(name)
             );
         if !only_the_name {
-            bail!("the registry signed a certificate for other names than {name}");
+            return Err(PlayError::WrongNames {
+                name: name.to_string(),
+            });
         }
 
         if leaf.public_key().subject_public_key.data.as_ref() != key.public_key_raw() {
-            bail!("the registry signed a certificate for a different key than the one requested");
+            return Err(PlayError::WrongKey);
         }
 
         Ok(())

@@ -5,6 +5,7 @@ pub mod ca_cert;
 pub mod enrollment;
 pub mod node_key;
 pub mod readiness;
+pub mod runtime_error;
 pub mod secret_store;
 pub mod position_updater;
 pub mod state;
@@ -21,9 +22,9 @@ pub use ca_store::CaStore;
 pub use node_key::NodeKeyStore;
 pub use secret_store::{SecretName, SecretStore};
 pub use readiness::ReadinessState;
+pub use runtime_error::RuntimeError;
 pub use state::RuntimeState;
 
-use anyhow::anyhow;
 use common::curia;
 use sea_orm::{ConnectOptions, Database, DatabaseConnection};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -93,7 +94,7 @@ impl ServerRuntime {
     /// Create a new runtime from JSON config string
     pub fn from_json(json: &str) -> Result<Self, anyhow::Error> {
         let config: ApplicationConfig = serde_json::from_str(json)
-            .map_err(|e| anyhow!("Failed to parse config JSON: {}", e))?;
+            .map_err(RuntimeError::ConfigJson)?;
         Self::new(config)
     }
 
@@ -167,7 +168,7 @@ impl ServerRuntime {
     /// Initialize and start the server (async)
     pub async fn start_async(&mut self) -> Result<(), anyhow::Error> {
         if self.state != RuntimeState::Stopped {
-            return Err(anyhow!("Server is already running or starting"));
+            return Err(RuntimeError::AlreadyRunning.into());
         }
 
         self.state = RuntimeState::Starting;
@@ -190,7 +191,7 @@ impl ServerRuntime {
             use migration::MigratorTrait;
             migration::Migrator::up(db_conn.as_ref(), None)
                 .await
-                .map_err(|e| anyhow!("running migrations: {}", e))?;
+                .map_err(RuntimeError::Migrations)?;
         }
 
         // Created even when this server does not enroll, so the probe route answers 404.
@@ -207,13 +208,13 @@ impl ServerRuntime {
         // token, manual paths, or an ACME block. Checked before any of them is acted
         // on, so a conflict between the other two is caught as well.
         if let Some(conflict) = self.config.server.tls_source_conflict() {
-            return Err(anyhow!(conflict));
+            return Err(RuntimeError::ConfigProblem(conflict).into());
         }
         if let Some(problem) = self.config.server.tls_play_address_problem() {
-            return Err(anyhow!(problem));
+            return Err(RuntimeError::ConfigProblem(problem).into());
         }
         if let Some(problem) = self.config.server.tls_names_problem() {
-            return Err(anyhow!(problem));
+            return Err(RuntimeError::ConfigProblem(problem).into());
         }
 
         // Resolved whether or not peering is configured. Deferring this to the peering
@@ -272,18 +273,12 @@ impl ServerRuntime {
             .server
             .unbracketed_listen()
             .parse()
-            .map_err(|e| {
-                anyhow!(
-                    "server.listen = \"{}\" is not an IP address: {e}",
-                    self.config.server.listen
-                )
+            .map_err(|error| RuntimeError::ListenAddress {
+                listen: self.config.server.listen.clone(),
+                error,
             })?;
-        let public_port = u16::try_from(self.config.server.port).map_err(|_| {
-            anyhow!(
-                "server.port = {} is outside the range of a TCP port",
-                self.config.server.port
-            )
-        })?;
+        let public_port = u16::try_from(self.config.server.port)
+            .map_err(|_| RuntimeError::PortOutOfRange(self.config.server.port))?;
 
         if let Some(play) = self.config.server.tls.play.clone() {
             // `PlayTls::problem` has already rejected a value that is not an IP address.
@@ -309,12 +304,7 @@ impl ServerRuntime {
                 .server
                 .enrollment
                 .port(self.config.server.port)
-                .ok_or_else(|| {
-                    anyhow!(
-                        "server.port = {} does not fit a port number; set server.enrollment.port",
-                        self.config.server.port
-                    )
-                })?;
+                .ok_or(RuntimeError::PlayPortUnfit(self.config.server.port))?;
             let quic_port = self
                 .config
                 .server
@@ -345,7 +335,7 @@ impl ServerRuntime {
             let client = self
                 .relay_session(db_conn.as_ref(), &node_secret)
                 .await?
-                .ok_or_else(|| anyhow!("server.tls.play needs a build with a registry"))?;
+                .ok_or(RuntimeError::PlayNeedsRegistry)?;
 
             match play.address() {
                 Some(address) => {
@@ -425,15 +415,13 @@ impl ServerRuntime {
             let service = match acme_config.provider_kind()? {
                 // `Acme` cannot carry the enrollment client, so it is built here.
                 crate::config::AcmeProviderKind::BvcRelay => {
-                    let name = assigned_name.clone().ok_or_else(|| {
-                        anyhow!("the bvc-relay acme provider requires an assigned name")
-                    })?;
+                    let name = assigned_name
+                        .clone()
+                        .ok_or(RuntimeError::AcmeNeedsAssignedName)?;
                     let client = self
                         .relay_session(db_conn.as_ref(), &node_secret)
                         .await?
-                        .ok_or_else(|| {
-                            anyhow!("the bvc-relay acme provider requires a registry")
-                        })?;
+                        .ok_or(RuntimeError::AcmeNeedsRegistry)?;
                     let address = self.config.server.enrollment.address().map(str::to_string);
                     match self.config.server.enrollment.port(self.config.server.port) {
                         Some(port) => {
@@ -513,7 +501,7 @@ impl ServerRuntime {
             let mut pr = self
                 .player_registrar
                 .write()
-                .map_err(|_| anyhow!("player_registrar lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("player_registrar"))?;
             *pr = Some(player_registrar.clone());
         }
 
@@ -521,7 +509,7 @@ impl ServerRuntime {
             let mut aps = self
                 .admin_permission_service
                 .write()
-                .map_err(|_| anyhow!("admin_permission_service lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("admin_permission_service"))?;
             *aps = Some(AdminPermissionService::new(
                 db_conn.clone(),
                 player_registrar.clone(),
@@ -533,7 +521,7 @@ impl ServerRuntime {
             let mut is = self
                 .identity_service
                 .write()
-                .map_err(|_| anyhow!("identity_service lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("identity_service"))?;
             *is = Some(identity_service.clone());
         }
 
@@ -684,7 +672,7 @@ impl ServerRuntime {
             let mut wr = self
                 .webhook_receiver
                 .write()
-                .map_err(|_| anyhow!("webhook_receiver lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("webhook_receiver"))?;
             *wr = Some(webhook_receiver.clone());
         }
 
@@ -693,7 +681,7 @@ impl ServerRuntime {
             let mut cm = self
                 .cache_manager
                 .write()
-                .map_err(|_| anyhow!("cache_manager lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("cache_manager"))?;
             *cm = Some(cache_manager.clone());
         }
 
@@ -720,14 +708,14 @@ impl ServerRuntime {
             let mut aps = self
                 .audio_playback_service
                 .write()
-                .map_err(|_| anyhow!("audio_playback_service lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("audio_playback_service"))?;
             *aps = Some(audio_playback_service.clone());
         }
         {
             let mut dc = self
                 .db_conn
                 .write()
-                .map_err(|_| anyhow!("db_conn lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("db_conn"))?;
             *dc = Some(db_conn.clone());
         }
 
@@ -1284,15 +1272,15 @@ impl ServerRuntime {
     pub async fn update_positions(
         &self,
         players: Vec<common::PlayerEnum>,
-    ) -> Result<(), anyhow::Error> {
+    ) -> Result<(), RuntimeError> {
         let wr_guard = self
             .webhook_receiver
             .read()
-            .map_err(|_| anyhow!("Failed to acquire webhook_receiver lock"))?;
+            .map_err(|_| RuntimeError::WebhookReceiverLock)?;
 
         let webhook_receiver = wr_guard
             .as_ref()
-            .ok_or_else(|| anyhow!("Server not started - webhook_receiver not available"))?;
+            .ok_or(RuntimeError::WebhookReceiverUnavailable)?;
 
         position_updater::PositionUpdater::broadcast_positions(players, webhook_receiver).await;
         Ok(())
@@ -1467,13 +1455,13 @@ impl ServerRuntime {
         anyhow::Error,
     > {
         if crate::config::Registry::peerlink().is_none() {
-            return Err(anyhow!("server.tls.play needs a build with a registry"));
+            return Err(RuntimeError::PlayNeedsRegistry.into());
         }
 
         let client = self
             .dial_registry(node_secret)
             .await?
-            .ok_or_else(|| anyhow!("server.tls.play needs a build with a registry"))?;
+            .ok_or(RuntimeError::PlayNeedsRegistry)?;
         let service = crate::services::play::PlayService::new_shared(
             crate::services::play::PlayAuthority::Relay(client),
             db_conn,
@@ -1512,7 +1500,7 @@ impl ServerRuntime {
         if let Some(client) = self
             .relay_enrollment
             .read()
-            .map_err(|_| anyhow!("relay enrollment lock poisoned"))?
+            .map_err(|_| RuntimeError::LockPoisoned("relay enrollment"))?
             .clone()
         {
             return Ok(Some(client));
@@ -1535,7 +1523,7 @@ impl ServerRuntime {
         };
 
         let addr = bvc_relay::node::PeerTicket::parse(&peerlink)
-            .map_err(|e| anyhow!("the baked-in BVC_REGISTRY_PEERLINK is not a peer link: {e}"))?;
+            .map_err(RuntimeError::BakedPeerLink)?;
 
         let identity = bvc_relay::node::NodeIdentity::from_secret_bytes(node_secret);
         let client =
@@ -1543,7 +1531,7 @@ impl ServerRuntime {
 
         self.relay_enrollment
             .write()
-            .map_err(|_| anyhow!("relay enrollment lock poisoned"))?
+            .map_err(|_| RuntimeError::LockPoisoned("relay enrollment"))?
             .replace(client.clone());
 
         Ok(Some(client))

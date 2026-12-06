@@ -1,6 +1,7 @@
 mod client;
 pub(crate) mod commands;
 mod login_client_config;
+mod login_error;
 mod login_failure;
 mod login_http_client;
 mod server_check_classifier;
@@ -11,6 +12,7 @@ mod session_service;
 
 pub(crate) use client::AuthClient;
 pub use login_client_config::LoginClientConfig;
+pub use login_error::LoginError;
 pub use login_failure::LoginFailure;
 pub(crate) use login_http_client::LoginHttpClient;
 pub use server_check_classifier::ServerCheckClassifier;

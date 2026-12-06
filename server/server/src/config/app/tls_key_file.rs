@@ -1,6 +1,8 @@
-use anyhow::{Context, anyhow};
+use anyhow::Context;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use rustls_pemfile::Item;
+
+use super::ConfigError;
 
 /// Reads the private key out of a PEM file that may hold other items.
 ///
@@ -34,10 +36,10 @@ impl TlsKeyFile {
             }
         }
 
-        Err(anyhow!(
-            "no private key found in TLS key file at {}",
-            path.display()
-        ))
+        Err(ConfigError::NoPrivateKey {
+            path: path.display().to_string(),
+        }
+        .into())
     }
 
     fn encode(label: &str, der: &[u8]) -> String {

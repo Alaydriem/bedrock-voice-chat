@@ -9,6 +9,7 @@ pub mod peer_grant;
 pub mod peer_pairing_code;
 pub mod player;
 pub mod player_auth_code;
+pub mod player_certificate_error;
 pub mod player_identity;
 pub mod player_permission;
 pub mod player_world;

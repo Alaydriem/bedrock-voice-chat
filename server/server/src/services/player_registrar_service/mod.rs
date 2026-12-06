@@ -18,9 +18,11 @@ use crate::services::CertificateService;
 
 mod bound_uuid_cache;
 mod cache;
+mod error;
 
 pub use bound_uuid_cache::BoundUuidCache;
 pub use cache::RegisteredPlayersCache;
+pub use error::PlayerRegistrarError;
 
 /// Service for player registration logic.
 /// Creates new player records in the database with certificates.
@@ -166,7 +168,7 @@ impl PlayerRegistrarService {
         player_name: &str,
         game_type: &Game,
         player_uuid: Option<&str>,
-    ) -> Result<player::Model, anyhow::Error> {
+    ) -> Result<player::Model, PlayerRegistrarError> {
         let _registering = self.register_lock.lock().await;
         self.create_unlocked(player_name, game_type, player_uuid)
             .await
@@ -178,11 +180,11 @@ impl PlayerRegistrarService {
         player_name: &str,
         game_type: &Game,
         player_uuid: Option<&str>,
-    ) -> Result<player::Model, anyhow::Error> {
+    ) -> Result<player::Model, PlayerRegistrarError> {
         let existing = self
             .find(player_name, game_type)
             .await
-            .map_err(|e| anyhow::anyhow!("failed to look up player: {}", e))?;
+            .map_err(PlayerRegistrarError::Lookup)?;
 
         if let Some(existing) = existing {
             self.cache.insert(player_name.to_string());
@@ -201,7 +203,7 @@ impl PlayerRegistrarService {
                     player_name,
                     e.to_string()
                 );
-                anyhow::anyhow!("failed to sign certificate: {}", e)
+                PlayerRegistrarError::SignCertificate(e)
             })?;
 
         let gamerpic: Option<String> = None;
@@ -224,7 +226,7 @@ impl PlayerRegistrarService {
                 player_name,
                 e.to_string()
             );
-            anyhow::anyhow!("failed to insert player: {}", e)
+            PlayerRegistrarError::Insert(e)
         })?;
 
         curia::info!("Created player record for: {}", player_name);
