@@ -6,6 +6,7 @@ use common::curia;
 use tokio_util::sync::CancellationToken;
 
 use super::registry_tls::RegistryTls;
+use super::server_error::HttpServerError;
 use crate::config::HttpConfig;
 use crate::runtime::TlsProvider;
 use crate::storage::CertificateMaterial;
@@ -88,7 +89,7 @@ impl HttpServer {
 
         Self::spawn_reload(rustls.clone(), renewed, cancel.clone());
 
-        let bind = config.bind_address().map_err(|e| anyhow::anyhow!(e))?;
+        let bind = config.bind_address().map_err(HttpServerError::BindAddress)?;
         let listener = Self::listener(bind, config.port)?;
         let addr = listener.local_addr().context("reading the bound address")?;
         curia::info!("registry HTTP listening", { "bind": addr.to_string(), "hostname": config.hostname.clone() });

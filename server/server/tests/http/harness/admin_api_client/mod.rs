@@ -2,6 +2,8 @@
 
 #[path = "../../../../src/commands/admin/api_error.rs"]
 pub mod api_error;
+#[path = "../../../../src/commands/admin/api_transport_error.rs"]
+pub mod api_transport_error;
 #[path = "../../../../src/commands/admin/api_client.rs"]
 pub mod api_client;
 

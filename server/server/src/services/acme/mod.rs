@@ -1,21 +1,25 @@
 //! ACME DNS-01 certificate management: issuance, storage, and renewal.
 
 mod cert_paths;
+mod challenge_error;
 mod expiry;
 mod propagation;
 pub mod provider;
 mod storage;
+mod storage_error;
 
 pub use cert_paths::AcmeCertPaths;
+pub use challenge_error::AcmeChallengeError;
 pub use expiry::CertificateExpiry;
 pub use propagation::PropagationChecker;
 pub use provider::{AcmeDnsProvider, CloudflareProvider, DnsProvider};
 pub use storage::AcmeStorage;
+pub use storage_error::AcmeStorageError;
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result};
 use tokio_util::sync::CancellationToken;
 use common::curia;
 
@@ -205,7 +209,7 @@ impl AcmeService {
             }
             let mut challenge = authz
                 .challenge(instant_acme::ChallengeType::Dns01)
-                .ok_or_else(|| anyhow!("no DNS-01 challenge offered"))?;
+                .ok_or(AcmeChallengeError::NoDns01Offered)?;
             let domain = challenge.identifier().to_string();
             let txt_value = challenge.key_authorization().dns_value();
             let fqdn = format!("_acme-challenge.{domain}");

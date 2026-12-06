@@ -8,7 +8,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_curia::curia;
 use tauri_plugin_keyring::KeyringExt;
 
-use super::{CredentialVault, KeyringFault, OsKeyringEntries, StoredLogin, VaultStore};
+use super::{CredentialVault, KeyringError, KeyringFault, OsKeyringEntries, StoredLogin, VaultStore};
 
 pub(super) const KEY_GAMERPIC: &str = "gamerpic";
 pub(super) const KEY_GAMERTAG: &str = "gamertag";
@@ -60,13 +60,13 @@ impl KeyringService {
         }
     }
 
-    pub fn initialize(&self) -> Result<(), anyhow::Error> {
+    pub fn initialize(&self) -> Result<(), KeyringError> {
         let identifier = self.app_handle.config().identifier.clone();
         let service_name = format!("{}-servers", identifier);
         self.app_handle
             .keyring()
             .initialize_service(service_name)
-            .map_err(|e| anyhow::anyhow!("Failed to initialize keyring service: {}", e))
+            .map_err(|e| KeyringError::Initialize { error: e })
     }
 
     /// Write one server's credentials, or leave the previous ones as they were.
@@ -81,7 +81,7 @@ impl KeyringService {
         &mut self,
         server: &str,
         response: &LoginResponse,
-    ) -> Result<(), anyhow::Error> {
+    ) -> Result<(), KeyringError> {
         let store = self.store().map_err(Self::labelled)?;
         store.seal(server, response).map_err(Self::labelled)?;
         store.clear_legacy(server);
@@ -145,7 +145,7 @@ impl KeyringService {
     ///
     /// A client that last stored credentials on beta.27 has per-field keyring entries and no
     /// vault. The first read moves them into the vault and removes the plain entries.
-    pub fn get_credentials(&mut self, server: &str) -> Result<LoginResponse, anyhow::Error> {
+    pub fn get_credentials(&mut self, server: &str) -> Result<LoginResponse, KeyringError> {
         if let Some(cached) = self.cache.get(server) {
             return Ok(cached.clone());
         }
@@ -157,10 +157,11 @@ impl KeyringService {
         Ok(stored.response)
     }
 
-    pub fn get_credential(&mut self, server: &str, key: &str) -> Result<String, anyhow::Error> {
+    pub fn get_credential(&mut self, server: &str, key: &str) -> Result<String, KeyringError> {
         let response = self.get_credentials(server)?;
-        Self::extract_field(&response, key)
-            .ok_or_else(|| anyhow::anyhow!("No stored value for {}", key))
+        Self::extract_field(&response, key).ok_or_else(|| KeyringError::NoStoredValue {
+            key: key.to_string(),
+        })
     }
 
     /// Change one field of the stored login: read the vault, change the field, seal the result.
@@ -169,7 +170,7 @@ impl KeyringService {
         server: &str,
         key: &str,
         value: &str,
-    ) -> Result<(), anyhow::Error> {
+    ) -> Result<(), KeyringError> {
         self.set_fields(server, &[(key, value)])
     }
 
@@ -180,7 +181,7 @@ impl KeyringService {
         server: &str,
         certificate: &str,
         certificate_key: &str,
-    ) -> Result<(), anyhow::Error> {
+    ) -> Result<(), KeyringError> {
         self.set_fields(
             server,
             &[
@@ -190,7 +191,7 @@ impl KeyringService {
         )
     }
 
-    fn set_fields(&mut self, server: &str, fields: &[(&str, &str)]) -> Result<(), anyhow::Error> {
+    fn set_fields(&mut self, server: &str, fields: &[(&str, &str)]) -> Result<(), KeyringError> {
         let StoredLogin {
             mut response,
             complete,
@@ -202,7 +203,7 @@ impl KeyringService {
             None => self.store()?.load(server)?,
         };
         if !complete {
-            anyhow::bail!("The stored credentials could not be read in full, so none was changed");
+            return Err(KeyringError::PartialRead);
         }
         for (key, value) in fields {
             Self::apply_field(&mut response, key, value)?;
@@ -214,12 +215,13 @@ impl KeyringService {
         Ok(())
     }
 
-    pub fn is_certificate_expired(&mut self, server: &str) -> Result<bool, anyhow::Error> {
+    pub fn is_certificate_expired(&mut self, server: &str) -> Result<bool, KeyringError> {
         let not_after = match self.cert_expiry.get(server) {
             Some(not_after) => *not_after,
             None => {
                 let cert_pem = self.get_credential(server, KEY_CERTIFICATE)?;
-                let not_after = super::CertificateValidator::not_after(&cert_pem)?;
+                let not_after = super::CertificateValidator::not_after(&cert_pem)
+                    .map_err(KeyringError::Certificate)?;
                 self.cert_expiry.insert(server.to_string(), not_after);
                 not_after
             }
@@ -228,7 +230,7 @@ impl KeyringService {
         Ok(not_after <= chrono::Utc::now().timestamp())
     }
 
-    pub fn delete_credentials(&mut self, server: &str) -> Result<(), anyhow::Error> {
+    pub fn delete_credentials(&mut self, server: &str) -> Result<(), KeyringError> {
         if let Ok(store) = self.store() {
             store.delete(server);
         }
@@ -257,7 +259,7 @@ impl KeyringService {
     // The vault directory is read lazily: on Android the data directory needs the activity,
     // which a plugin's setup does not have yet. The first successful answer is kept, because
     // each lookup is a JNI call; a failed lookup is not kept, so the next call asks again.
-    fn store(&self) -> Result<VaultStore<OsKeyringEntries>, anyhow::Error> {
+    fn store(&self) -> Result<VaultStore<OsKeyringEntries>, KeyringError> {
         let dir = match self.data_dir.get() {
             Some(dir) => dir.clone(),
             None => {
@@ -265,9 +267,7 @@ impl KeyringService {
                     .app_handle
                     .path()
                     .app_data_dir()
-                    .map_err(|e| {
-                        anyhow::anyhow!("Failed to resolve the app data directory: {}", e)
-                    })?;
+                    .map_err(|e| KeyringError::AppDataDir { error: e })?;
                 self.data_dir.get_or_init(|| resolved).clone()
             }
         };
@@ -277,9 +277,12 @@ impl KeyringService {
         ))
     }
 
-    fn labelled(e: anyhow::Error) -> anyhow::Error {
+    fn labelled(e: KeyringError) -> KeyringError {
         let message = e.to_string();
-        anyhow::anyhow!("{}: {}", KeyringFault::label(&message), message)
+        KeyringError::Labelled {
+            label: KeyringFault::label(&message),
+            message,
+        }
     }
 
     fn extract_field(response: &LoginResponse, key: &str) -> Option<String> {
@@ -307,7 +310,7 @@ impl KeyringService {
         response: &mut LoginResponse,
         key: &str,
         value: &str,
-    ) -> Result<(), anyhow::Error> {
+    ) -> Result<(), KeyringError> {
         match key {
             KEY_GAMERPIC => response.gamerpic = value.to_string(),
             KEY_GAMERTAG => response.gamertag = value.to_string(),
@@ -320,7 +323,11 @@ impl KeyringService {
             }
             KEY_MINECRAFT_USERNAME => response.minecraft_username = Some(value.to_string()),
             KEY_GAME => response.game = Some(serde_json::from_str::<Game>(value)?),
-            _ => anyhow::bail!("{} is not a stored credential", key),
+            _ => {
+                return Err(KeyringError::NotStoredCredential {
+                    key: key.to_string(),
+                });
+            }
         }
         Ok(())
     }
@@ -328,7 +335,7 @@ impl KeyringService {
 
 impl super::CredentialStore for KeyringService {
     fn get_credential(&mut self, server: &str, key: &str) -> Result<String, anyhow::Error> {
-        KeyringService::get_credential(self, server, key)
+        KeyringService::get_credential(self, server, key).map_err(anyhow::Error::from)
     }
 
     fn set_credential(
@@ -337,7 +344,7 @@ impl super::CredentialStore for KeyringService {
         key: &str,
         value: &str,
     ) -> Result<(), anyhow::Error> {
-        KeyringService::set_credential(self, server, key, value)
+        KeyringService::set_credential(self, server, key, value).map_err(anyhow::Error::from)
     }
 
     fn set_certificate_pair(
@@ -347,5 +354,6 @@ impl super::CredentialStore for KeyringService {
         certificate_key: &str,
     ) -> Result<(), anyhow::Error> {
         KeyringService::set_certificate_pair(self, server, certificate, certificate_key)
+            .map_err(anyhow::Error::from)
     }
 }

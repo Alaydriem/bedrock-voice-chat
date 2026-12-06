@@ -1,7 +1,8 @@
-use anyhow::{Result, anyhow};
 use common::crypto::MlDsaSigningKey;
 use rcgen::{BasicConstraints, CertificateParams, DistinguishedName, DnType, IsCa, KeyUsagePurpose};
 use time::{Duration, OffsetDateTime};
+
+use super::CaCertificateError;
 
 /// The self-signed ML-DSA-87 root every certificate of the deployment chains to.
 pub struct RootCertificate;
@@ -22,23 +23,23 @@ impl RootCertificate {
     }
 
     /// The certificate parameters of the root: a CA that may issue leaves only, with no names.
-    pub fn params(now: OffsetDateTime) -> Result<CertificateParams> {
+    pub fn params(now: OffsetDateTime) -> Result<CertificateParams, CaCertificateError> {
         let mut params = CertificateParams::new(Vec::<String>::new())
-            .map_err(|e| anyhow!("building root parameters: {e}"))?;
+            .map_err(CaCertificateError::RootParameters)?;
         params.distinguished_name = Self::distinguished_name();
         params.is_ca = IsCa::Ca(BasicConstraints::Constrained(0));
         params.key_usages = vec![KeyUsagePurpose::KeyCertSign, KeyUsagePurpose::CrlSign];
         params.not_before = now
             .checked_sub(Self::BACKDATE)
-            .ok_or_else(|| anyhow!("root not_before underflow"))?;
+            .ok_or(CaCertificateError::RootNotBeforeUnderflow)?;
         params.not_after = now
             .checked_add(Self::LIFETIME)
-            .ok_or_else(|| anyhow!("root not_after overflow"))?;
+            .ok_or(CaCertificateError::RootNotAfterOverflow)?;
         Ok(params)
     }
 
     /// A fresh root key and its self-signed certificate, as `(certificate_pem, key_pem)`.
-    pub fn generate(now: OffsetDateTime) -> Result<(String, String)> {
+    pub fn generate(now: OffsetDateTime) -> Result<(String, String), CaCertificateError> {
         let key = MlDsaSigningKey::generate()?;
         let certificate = Self::sign(&key, now)?;
         Ok((certificate, key.serialize_pkcs8_pem()?))
@@ -46,10 +47,10 @@ impl RootCertificate {
 
     /// Self-signs the root again with its existing key. Subject and key are unchanged, so every
     /// certificate already issued under it stays valid.
-    pub fn sign(key: &MlDsaSigningKey, now: OffsetDateTime) -> Result<String> {
+    pub fn sign(key: &MlDsaSigningKey, now: OffsetDateTime) -> Result<String, CaCertificateError> {
         let certificate = Self::params(now)?
             .self_signed(key)
-            .map_err(|e| anyhow!("self-signing the root certificate: {e}"))?;
+            .map_err(CaCertificateError::RootSelfSign)?;
         Ok(certificate.pem())
     }
 

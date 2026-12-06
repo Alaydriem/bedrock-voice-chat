@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use bvc_client_lib::KeyringEntries;
+use bvc_client_lib::{KeyringEntries, KeyringError};
 
 #[derive(Default)]
 struct State {
@@ -50,22 +50,27 @@ impl FakeEntries {
 }
 
 impl KeyringEntries for FakeEntries {
-    fn get(&self, _server: &str, key: &str) -> Result<Option<String>, anyhow::Error> {
+    fn get(&self, _server: &str, key: &str) -> Result<Option<String>, KeyringError> {
         let state = self.state.lock().unwrap();
         if state.unreadable.contains(key) {
-            return Err(anyhow::anyhow!("the keyring did not answer"));
+            return Err(KeyringError::Get {
+                key: key.to_string(),
+                error: tauri_plugin_keyring::Error::PlatformError(
+                    "the keyring did not answer".to_string(),
+                ),
+            });
         }
         Ok(state.values.get(key).cloned())
     }
 
-    fn set(&self, _server: &str, key: &str, value: &str) -> Result<(), anyhow::Error> {
+    fn set(&self, _server: &str, key: &str, value: &str) -> Result<(), KeyringError> {
         let mut state = self.state.lock().unwrap();
         state.writes.push(format!("set:{key}"));
         state.values.insert(key.to_string(), value.to_string());
         Ok(())
     }
 
-    fn delete(&self, _server: &str, key: &str) -> Result<(), anyhow::Error> {
+    fn delete(&self, _server: &str, key: &str) -> Result<(), KeyringError> {
         let mut state = self.state.lock().unwrap();
         state.writes.push(format!("delete:{key}"));
         state.values.remove(key);

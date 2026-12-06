@@ -7,6 +7,7 @@
 
 mod bridge_certificate;
 mod bridge_schedule;
+mod error;
 mod key_match;
 mod root_certificate;
 mod san_key_set;
@@ -14,12 +15,12 @@ mod server_certificate;
 
 pub use bridge_certificate::BridgeCertificate;
 pub use bridge_schedule::BridgeSchedule;
+pub use error::CaCertificateError;
 pub use key_match::KeyMatch;
 pub use root_certificate::RootCertificate;
 pub use san_key_set::SanKeySet;
 pub use server_certificate::ServerCertificate;
 
-use anyhow::{Result, anyhow};
 use rcgen::{
     CertificateParams, DistinguishedName, ExtendedKeyUsagePurpose, IsCa, KeyPair, KeyUsagePurpose,
 };
@@ -53,9 +54,9 @@ impl CaCertManager {
         key_pem: &str,
         san_strings: &[String],
         now: OffsetDateTime,
-    ) -> Result<Option<String>> {
-        let keypair = KeyPair::from_pem(key_pem)
-            .map_err(|e| anyhow!("parsing the legacy authority key: {e}"))?;
+    ) -> Result<Option<String>, CaCertificateError> {
+        let keypair =
+            KeyPair::from_pem(key_pem).map_err(CaCertificateError::LegacyKey)?;
         if KeyMatch::matches(certificate_pem, &keypair)
             && !Self::is_expiring_at(certificate_pem, now)
         {
@@ -71,9 +72,9 @@ impl CaCertManager {
         keypair: &KeyPair,
         san_strings: &[String],
         now: OffsetDateTime,
-    ) -> Result<String> {
+    ) -> Result<String, CaCertificateError> {
         let mut params = CertificateParams::new(san_strings.to_vec())
-            .map_err(|e| anyhow!("invalid SAN entry: {e}"))?;
+            .map_err(CaCertificateError::SanEntry)?;
         let mut dn = DistinguishedName::new();
         dn.push(rcgen::DnType::CommonName, CA_SUBJECT_CN);
         params.distinguished_name = dn;
@@ -86,13 +87,13 @@ impl CaCertManager {
         ];
         params.not_before = now
             .checked_sub(Duration::days(3))
-            .ok_or_else(|| anyhow!("not_before underflow"))?;
+            .ok_or(CaCertificateError::NotBeforeUnderflow)?;
         params.not_after = now
             .checked_add(Duration::days(90))
-            .ok_or_else(|| anyhow!("not_after overflow"))?;
+            .ok_or(CaCertificateError::NotAfterOverflow)?;
         let cert = params
             .self_signed(keypair)
-            .map_err(|e| anyhow!("self-signing ca.crt: {e}"))?;
+            .map_err(CaCertificateError::SelfSignCa)?;
         Ok(cert.pem())
     }
 }

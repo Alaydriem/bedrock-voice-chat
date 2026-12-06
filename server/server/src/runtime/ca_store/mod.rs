@@ -4,7 +4,6 @@
 //! because `CertificateService` and the TLS stacks take file paths. `certs_path` can be a
 //! temp directory: a container needs no persistent volume.
 
-use anyhow::{Result, anyhow};
 use common::curia;
 use entity::certificate_authority;
 use sea_orm::{ActiveValue, ConnectionTrait, EntityTrait, PaginatorTrait};
@@ -12,11 +11,13 @@ use std::fs;
 use std::path::Path;
 
 mod disk_material;
+mod error;
 mod generation;
 mod legacy_ca;
 mod root_ca;
 
 pub use disk_material::CaDiskMaterial;
+pub use error::CaStoreError;
 pub use generation::CaGeneration;
 pub use legacy_ca::LegacyCa;
 pub use root_ca::RootCa;
@@ -28,7 +29,7 @@ pub struct CaStore;
 
 impl CaStore {
     /// Whether the database already holds a certificate authority.
-    pub async fn exists<C: ConnectionTrait>(conn: &C) -> Result<bool> {
+    pub async fn exists<C: ConnectionTrait>(conn: &C) -> Result<bool, CaStoreError> {
         Ok(certificate_authority::Entity::find().count(conn).await? > 0)
     }
 
@@ -39,7 +40,7 @@ impl CaStore {
         conn: &C,
         certs_path: &str,
         now: OffsetDateTime,
-    ) -> Result<bool> {
+    ) -> Result<bool, CaStoreError> {
         if Self::exists(conn).await? {
             return Ok(false);
         }
@@ -74,13 +75,15 @@ impl CaStore {
         certificate_authority::Entity::insert(model)
             .exec(conn)
             .await
-            .map_err(|e| anyhow!("importing the legacy certificate authority: {e}"))?;
+            .map_err(CaStoreError::ImportLegacy)?;
         curia::info!("Imported the on-disk certificate authority as the legacy authority.");
         Ok(true)
     }
 
     /// The legacy authority, while it is not retired and still holds its key.
-    pub async fn active_legacy<C: ConnectionTrait>(conn: &C) -> Result<Option<LegacyCa>> {
+    pub async fn active_legacy<C: ConnectionTrait>(
+        conn: &C,
+    ) -> Result<Option<LegacyCa>, CaStoreError> {
         let Some(row) = certificate_authority::Entity::find_by_id(CaGeneration::Legacy.row_id())
             .one(conn)
             .await?
@@ -101,7 +104,7 @@ impl CaStore {
         conn: &C,
         certificate_pem: &str,
         now: OffsetDateTime,
-    ) -> Result<()> {
+    ) -> Result<(), CaStoreError> {
         let model = certificate_authority::ActiveModel {
             id: ActiveValue::Unchanged(CaGeneration::Legacy.row_id()),
             certificate_pem: ActiveValue::Set(certificate_pem.to_string()),
@@ -114,13 +117,16 @@ impl CaStore {
         certificate_authority::Entity::update(model)
             .exec(conn)
             .await
-            .map_err(|e| anyhow!("updating the legacy certificate authority: {e}"))?;
+            .map_err(CaStoreError::UpdateLegacy)?;
         Ok(())
     }
 
     /// Loads the ML-DSA-87 root from row 2, or creates it. Signs the certificate again with the
     /// same key when it nears its end. Never creates a second key.
-    pub async fn ensure_root<C: ConnectionTrait>(conn: &C, now: OffsetDateTime) -> Result<RootCa> {
+    pub async fn ensure_root<C: ConnectionTrait>(
+        conn: &C,
+        now: OffsetDateTime,
+    ) -> Result<RootCa, CaStoreError> {
         let row = certificate_authority::Entity::find_by_id(CaGeneration::Root.row_id())
             .one(conn)
             .await?;
@@ -141,13 +147,13 @@ impl CaStore {
             certificate_authority::Entity::insert(model)
                 .exec(conn)
                 .await
-                .map_err(|e| anyhow!("storing the root certificate authority: {e}"))?;
+                .map_err(CaStoreError::StoreRoot)?;
             return Ok(root);
         };
 
         let key_pem = row
             .key_pem
-            .ok_or_else(|| anyhow!("the stored root certificate authority has no key"))?;
+            .ok_or(CaStoreError::RootHasNoKey)?;
         let root = RootCa::new(row.certificate_pem, key_pem, row.created_at)?;
         if !RootCertificate::needs_resign(root.certificate_pem(), now) {
             return Ok(root);
@@ -167,13 +173,16 @@ impl CaStore {
         certificate_authority::Entity::update(model)
             .exec(conn)
             .await
-            .map_err(|e| anyhow!("updating the root certificate authority: {e}"))?;
+            .map_err(CaStoreError::UpdateRoot)?;
         Ok(resigned)
     }
 
     /// Clears the key of row 1 and records the retirement. A no-op when row 1 is missing or
     /// already retired.
-    pub async fn retire_legacy<C: ConnectionTrait>(conn: &C, now: OffsetDateTime) -> Result<()> {
+    pub async fn retire_legacy<C: ConnectionTrait>(
+        conn: &C,
+        now: OffsetDateTime,
+    ) -> Result<(), CaStoreError> {
         let Some(row) = certificate_authority::Entity::find_by_id(CaGeneration::Legacy.row_id())
             .one(conn)
             .await?
@@ -196,14 +205,16 @@ impl CaStore {
         certificate_authority::Entity::update(model)
             .exec(conn)
             .await
-            .map_err(|e| anyhow!("retiring the legacy certificate authority: {e}"))?;
+            .map_err(CaStoreError::RetireLegacy)?;
         curia::info!("Retired the legacy certificate authority and cleared its key.");
         Ok(())
     }
 
     /// The certificate that names the deployment: row 1 when it exists, retired or not,
     /// else row 2.
-    pub async fn identity_certificate<C: ConnectionTrait>(conn: &C) -> Result<String> {
+    pub async fn identity_certificate<C: ConnectionTrait>(
+        conn: &C,
+    ) -> Result<String, CaStoreError> {
         for generation in [CaGeneration::Legacy, CaGeneration::Root] {
             if let Some(row) = certificate_authority::Entity::find_by_id(generation.row_id())
                 .one(conn)
@@ -212,7 +223,7 @@ impl CaStore {
                 return Ok(row.certificate_pem);
             }
         }
-        Err(anyhow!("the database holds no certificate authority"))
+        Err(CaStoreError::NoAuthority)
     }
 
 }

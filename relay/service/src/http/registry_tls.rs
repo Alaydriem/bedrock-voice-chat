@@ -7,6 +7,7 @@ use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use rustls::sign::{CertifiedKey, SingleCertAndKey};
 
+use super::registry_tls_error::RegistryTlsError;
 use crate::storage::CertificateMaterial;
 
 // The registry listener's TLS configuration: TLS 1.3 only, built from the same provider
@@ -19,7 +20,7 @@ impl RegistryTls {
             .collect::<Result<Vec<_>, _>>()
             .context("reading the registry certificate chain")?;
         if chain.is_empty() {
-            anyhow::bail!("the registry certificate chain holds no certificate");
+            return Err(RegistryTlsError::EmptyChain.into());
         }
         let key = PrivateKeyDer::from_pem_slice(material.key_pem.as_bytes())
             .context("reading the registry private key")?;

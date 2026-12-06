@@ -4,11 +4,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result};
 use entity::acme_credential;
 use sea_orm::{ActiveValue, DatabaseConnection, EntityTrait};
 
 use super::expiry::CertificateExpiry;
+use super::storage_error::AcmeStorageError;
 
 const CERT_FILE: &str = "cert.pem";
 const KEY_FILE: &str = "key.pem";
@@ -151,9 +152,7 @@ impl AcmeStorage {
 
     pub async fn store_certificate(&self, cert_pem: &str, key_pem: &str) -> Result<()> {
         let Some(row) = self.row().await? else {
-            return Err(anyhow!(
-                "storing an ACME certificate before its account: the account row must exist first"
-            ));
+            return Err(AcmeStorageError::AccountMissing.into());
         };
         let model = acme_credential::ActiveModel {
             id: ActiveValue::Unchanged(row.id),

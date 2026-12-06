@@ -72,7 +72,7 @@ mod keyring;
 // Re-exported for the integration test crate (a separate crate root that can only reach
 // `pub` items) to cover how a platform keystore failure is classified.
 pub use keyring::{
-    CredentialStore, CredentialVault, KeyringEntries, KeyringFault, KeyringFaultKind,
+    CredentialStore, CredentialVault, KeyringEntries, KeyringError, KeyringFault, KeyringFaultKind,
     KeyringService, OsKeyringEntries, StoredLogin, VaultKey, VaultStore,
 };
 pub mod logging;

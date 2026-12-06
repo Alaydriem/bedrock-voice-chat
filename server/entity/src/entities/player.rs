@@ -4,7 +4,7 @@ use sea_orm::{ActiveModelBehavior, ActiveValue};
 use x509_parser::prelude::*;
 
 use ::time::{Duration, OffsetDateTime};
-use anyhow::anyhow;
+use super::player_certificate_error::PlayerCertificateError;
 
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
 #[sea_orm(table_name = "player")]
@@ -48,11 +48,11 @@ impl ActiveModelBehavior for ActiveModel {
 
 impl Model {
     /// Returns true if the certificate in storage is expiring within 15 days
-    pub fn is_certificate_expiring(&self) -> Result<bool, anyhow::Error> {
+    pub fn is_certificate_expiring(&self) -> Result<bool, PlayerCertificateError> {
         let (_, pem) = parse_x509_pem(self.certificate.as_bytes())
-            .map_err(|e| anyhow!("Failed to parse certificate PEM: {}", e))?;
+            .map_err(PlayerCertificateError::Pem)?;
         let (_, cert) = X509Certificate::from_der(&pem.contents)
-            .map_err(|e| anyhow!("Failed to parse X.509 certificate: {}", e))?;
+            .map_err(PlayerCertificateError::X509)?;
 
         let not_after = cert.validity().not_after.to_datetime();
         let renewal_threshold = OffsetDateTime::now_utc() + Duration::days(15);

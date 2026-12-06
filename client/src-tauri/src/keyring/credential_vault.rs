@@ -5,7 +5,7 @@ use aws_lc_rs::aead::{AES_256_GCM, Aad, LessSafeKey, NONCE_LEN, Nonce, UnboundKe
 use aws_lc_rs::{digest, rand};
 use common::response::LoginResponse;
 
-use super::VaultKey;
+use super::{KeyringError, VaultKey};
 
 /// One AES-256-GCM-encrypted file per server, holding that server's whole `LoginResponse`.
 ///
@@ -47,10 +47,9 @@ impl CredentialVault {
         server: &str,
         key: &VaultKey,
         response: &LoginResponse,
-    ) -> Result<(), anyhow::Error> {
+    ) -> Result<(), KeyringError> {
         let mut nonce_bytes = [0u8; NONCE_LEN];
-        rand::fill(&mut nonce_bytes)
-            .map_err(|_| anyhow::anyhow!("the system random source failed"))?;
+        rand::fill(&mut nonce_bytes).map_err(|_| KeyringError::RandomSource)?;
 
         let mut sealed = serde_json::to_vec(response)?;
         Self::cipher(key)?
@@ -59,7 +58,7 @@ impl CredentialVault {
                 Aad::from(server.as_bytes()),
                 &mut sealed,
             )
-            .map_err(|_| anyhow::anyhow!("could not encrypt the credential vault"))?;
+            .map_err(|_| KeyringError::VaultEncrypt)?;
 
         let mut contents = Vec::with_capacity(1 + NONCE_LEN + sealed.len());
         contents.push(Self::VERSION);
@@ -85,7 +84,7 @@ impl CredentialVault {
         &self,
         server: &str,
         key: &VaultKey,
-    ) -> Result<Option<LoginResponse>, anyhow::Error> {
+    ) -> Result<Option<LoginResponse>, KeyringError> {
         let contents = match std::fs::read(self.path_for(server)) {
             Ok(contents) => contents,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -93,10 +92,12 @@ impl CredentialVault {
         };
 
         if contents.len() < 1 + NONCE_LEN + Self::TAG_LENGTH {
-            anyhow::bail!("the credential vault is truncated");
+            return Err(KeyringError::VaultTruncated);
         }
         if contents[0] != Self::VERSION {
-            anyhow::bail!("the credential vault has an unknown version {}", contents[0]);
+            return Err(KeyringError::VaultVersion {
+                version: contents[0],
+            });
         }
 
         let mut nonce_bytes = [0u8; NONCE_LEN];
@@ -109,12 +110,12 @@ impl CredentialVault {
                 Aad::from(server.as_bytes()),
                 &mut sealed,
             )
-            .map_err(|_| anyhow::anyhow!("the credential vault does not open with this key"))?;
+            .map_err(|_| KeyringError::VaultOpen)?;
 
         Ok(Some(serde_json::from_slice(opened)?))
     }
 
-    pub fn remove(&self, server: &str) -> Result<(), anyhow::Error> {
+    pub fn remove(&self, server: &str) -> Result<(), KeyringError> {
         let path = self.path_for(server);
         let _ = std::fs::remove_file(Self::temporary_for(&path));
         match std::fs::remove_file(&path) {
@@ -124,9 +125,9 @@ impl CredentialVault {
         }
     }
 
-    fn cipher(key: &VaultKey) -> Result<LessSafeKey, anyhow::Error> {
+    fn cipher(key: &VaultKey) -> Result<LessSafeKey, KeyringError> {
         let unbound = UnboundKey::new(&AES_256_GCM, key.as_bytes())
-            .map_err(|_| anyhow::anyhow!("the vault key is not usable"))?;
+            .map_err(|_| KeyringError::KeyNotUsable)?;
         Ok(LessSafeKey::new(unbound))
     }
 

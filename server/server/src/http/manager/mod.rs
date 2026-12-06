@@ -1,8 +1,10 @@
 mod bds_routes;
+mod error;
 mod listener;
 mod loopback_routes;
 
 pub use bds_routes::BdsRoutes;
+pub use error::RocketManagerError;
 pub use listener::RocketListener;
 pub use loopback_routes::LoopbackRoutes;
 
@@ -231,9 +233,10 @@ impl RocketManager {
 
                 let mut rocket = match self.listener {
                     RocketListener::Public => {
-                        let client_verifier = self.client_verifier.clone().ok_or_else(|| {
-                            anyhow::anyhow!("the public listener has no client certificate verifier")
-                        })?;
+                        let client_verifier = self
+                            .client_verifier
+                            .clone()
+                            .ok_or(RocketManagerError::NoClientVerifier)?;
                         let config = Arc::new(
                             crate::http::tls::ApiTlsResolver::load_api_config(
                                 &self.config.server.tls,
@@ -323,14 +326,14 @@ impl RocketManager {
                         curia::info!("Rocket server is now running and awaiting requests!");
                         let result = ignite.launch().await;
                         if let Err(e) = result {
-                            return Err(anyhow::anyhow!("Rocket launch error: {}", e));
+                            return Err(RocketManagerError::Launch(e.to_string()).into());
                         }
                         Ok(())
                     }
-                    Err(e) => Err(anyhow::anyhow!("Rocket ignite error: {}", e)),
+                    Err(e) => Err(RocketManagerError::Ignite(e.to_string()).into()),
                 }
             }
-            Err(error) => Err(anyhow::anyhow!("Rocket config error: {}", error)),
+            Err(error) => Err(RocketManagerError::Config(error).into()),
         }
     }
 

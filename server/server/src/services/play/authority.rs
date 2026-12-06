@@ -35,7 +35,7 @@ impl PlayAuthority {
             Self::Relay(client) => Ok(client
                 .play_preflight(address, port, |value| nonce.set(value))
                 .await?),
-            Self::Scripted(scripted) => scripted.preflight().await,
+            Self::Scripted(scripted) => Ok(scripted.preflight().await?),
         }
     }
 

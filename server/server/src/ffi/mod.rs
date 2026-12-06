@@ -1043,7 +1043,9 @@ pub unsafe extern "C" fn bvc_provision_login_code(
             .create(gamertag_str, &game_type, None)
             .await?;
         // FFI-minted codes are single-use (ephemeral), matching prior behavior.
-        AuthCodeService::generate_code(db_conn.as_ref(), player.id, ttl_secs as u64, true).await
+        AuthCodeService::generate_code(db_conn.as_ref(), player.id, ttl_secs as u64, true)
+            .await
+            .map_err(anyhow::Error::from)
     });
 
     match result {

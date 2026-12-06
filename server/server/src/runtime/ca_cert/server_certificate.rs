@@ -1,4 +1,3 @@
-use anyhow::{Result, anyhow};
 use common::crypto::{MlDsaSigningKey, X509SignatureVerifier};
 use rcgen::{
     CertificateParams, DistinguishedName, DnType, ExtendedKeyUsagePurpose, IsCa, KeyPair,
@@ -6,7 +5,7 @@ use rcgen::{
 };
 use time::{Duration, OffsetDateTime};
 
-use super::SanKeySet;
+use super::{CaCertificateError, SanKeySet};
 use crate::runtime::ca_store::RootCa;
 
 /// The ML-DSA-87 certificate the API, QUIC and WebSocket listeners present, issued by the root.
@@ -25,9 +24,9 @@ impl ServerCertificate {
         root: &RootCa,
         san_strings: &[String],
         now: OffsetDateTime,
-    ) -> Result<(String, String)> {
+    ) -> Result<(String, String), CaCertificateError> {
         let mut params = CertificateParams::new(san_strings.to_vec())
-            .map_err(|e| anyhow!("invalid SAN entry: {e}"))?;
+            .map_err(CaCertificateError::SanEntry)?;
         let mut dn = DistinguishedName::new();
         dn.push(DnType::CommonName, Self::SUBJECT_CN);
         params.distinguished_name = dn;
@@ -37,17 +36,17 @@ impl ServerCertificate {
         params.use_authority_key_identifier_extension = true;
         params.not_before = now
             .checked_sub(Self::BACKDATE)
-            .ok_or_else(|| anyhow!("server not_before underflow"))?;
+            .ok_or(CaCertificateError::ServerNotBeforeUnderflow)?;
         params.not_after = now
             .checked_add(Self::LIFETIME)
-            .ok_or_else(|| anyhow!("server not_after overflow"))?;
+            .ok_or(CaCertificateError::ServerNotAfterOverflow)?;
 
         let pair = KeyPair::generate_for(&PKCS_ML_DSA_87)
-            .map_err(|e| anyhow!("generating the server key: {e}"))?;
+            .map_err(CaCertificateError::ServerKeyGeneration)?;
         let issuer = root.issuer()?;
         let certificate = params
             .signed_by(&pair, &issuer)
-            .map_err(|e| anyhow!("signing the server certificate: {e}"))?;
+            .map_err(CaCertificateError::ServerSign)?;
         Ok((certificate.pem(), pair.serialize_pem()))
     }
 
@@ -69,13 +68,13 @@ impl ServerCertificate {
         root: &RootCa,
         san_strings: &[String],
         now: OffsetDateTime,
-    ) -> Result<bool> {
+    ) -> anyhow::Result<bool> {
         use x509_parser::prelude::*;
 
         let (_, pem) = x509_parser::pem::parse_x509_pem(certificate_pem.as_bytes())
-            .map_err(|e| anyhow!("parsing the server certificate PEM: {e}"))?;
+            .map_err(CaCertificateError::ServerCertificatePem)?;
         let (_, certificate) = X509Certificate::from_der(&pem.contents)
-            .map_err(|e| anyhow!("parsing the server certificate: {e}"))?;
+            .map_err(CaCertificateError::ServerCertificate)?;
 
         if SanKeySet::from_certificate_pem(certificate_pem)? != SanKeySet::from_strings(san_strings)?
         {
@@ -87,7 +86,7 @@ impl ServerCertificate {
 
         let root_der = root.certificate_der();
         let (_, root_certificate) = X509Certificate::from_der(root_der.as_ref())
-            .map_err(|e| anyhow!("parsing the root certificate: {e}"))?;
+            .map_err(CaCertificateError::RootCertificate)?;
         if X509SignatureVerifier::verify_certificate(&certificate, root_certificate.public_key())
             .is_err()
         {

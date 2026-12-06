@@ -7,7 +7,7 @@ use super::service::{
     KEY_MINECRAFT_USERNAME, KEY_QUIC_CONNECT_STRING, KEY_SERVER_PERMISSIONS, KEY_VAULT_KEY,
 };
 use super::key_slot::KeySlot;
-use super::{CredentialVault, KeyringEntries, KeyringService, StoredLogin, VaultKey};
+use super::{CredentialVault, KeyringEntries, KeyringError, KeyringService, StoredLogin, VaultKey};
 
 /// One server's login across the platform keyring and the vault file: the keyring holds the key,
 /// the vault holds the login, and a beta.27 keyring of plain entries moves into the vault on its
@@ -28,7 +28,7 @@ impl<E: KeyringEntries> VaultStore<E> {
     /// answer refuses the store and changes nothing, because the key may still be there and
     /// replacing it would orphan the vault it opens. A failed seal deletes a key only when this
     /// call created it.
-    pub fn seal(&self, server: &str, response: &LoginResponse) -> Result<(), anyhow::Error> {
+    pub fn seal(&self, server: &str, response: &LoginResponse) -> Result<(), KeyringError> {
         let (key, created) = match self.read_slot(server)? {
             KeySlot::Present(key) => (key, false),
             KeySlot::Missing | KeySlot::Unusable => {
@@ -49,7 +49,7 @@ impl<E: KeyringEntries> VaultStore<E> {
 
     /// The server's login from the vault, else from a beta.27 keyring, which is moved into the
     /// vault when every entry was read.
-    pub fn load(&self, server: &str) -> Result<StoredLogin, anyhow::Error> {
+    pub fn load(&self, server: &str) -> Result<StoredLogin, KeyringError> {
         match self.read_slot(server)? {
             KeySlot::Present(key) => {
                 if let Some(response) = self.vault.open(server, &key)? {
@@ -61,7 +61,7 @@ impl<E: KeyringEntries> VaultStore<E> {
             }
             KeySlot::Missing | KeySlot::Unusable => {
                 if self.vault.exists(server) {
-                    anyhow::bail!("The credential vault key is missing from the keyring");
+                    return Err(KeyringError::VaultKeyMissing);
                 }
             }
         }
@@ -108,7 +108,7 @@ impl<E: KeyringEntries> VaultStore<E> {
         self.vault.exists(server)
     }
 
-    fn read_slot(&self, server: &str) -> Result<KeySlot, anyhow::Error> {
+    fn read_slot(&self, server: &str) -> Result<KeySlot, KeyringError> {
         match self.entries.get(server, KEY_VAULT_KEY)? {
             None => Ok(KeySlot::Missing),
             Some(encoded) => match VaultKey::from_base64(&encoded) {
@@ -121,10 +121,12 @@ impl<E: KeyringEntries> VaultStore<E> {
         }
     }
 
-    fn required(&self, server: &str, key: &str) -> Result<String, anyhow::Error> {
-        self.entries.get(server, key)?.ok_or_else(|| {
-            anyhow::anyhow!("Failed to get keyring password for {}: not found", key)
-        })
+    fn required(&self, server: &str, key: &str) -> Result<String, KeyringError> {
+        self.entries
+            .get(server, key)?
+            .ok_or_else(|| KeyringError::NotFound {
+                key: key.to_string(),
+            })
     }
 
     // `None` for an entry that does not exist. An entry that could not be read marks the login
@@ -143,7 +145,7 @@ impl<E: KeyringEntries> VaultStore<E> {
         }
     }
 
-    fn load_legacy(&self, server: &str) -> Result<StoredLogin, anyhow::Error> {
+    fn load_legacy(&self, server: &str) -> Result<StoredLogin, KeyringError> {
         let gamerpic = self.required(server, KEY_GAMERPIC)?;
         let gamertag = self.required(server, KEY_GAMERTAG)?;
         let certificate = self.required(server, KEY_CERTIFICATE)?;

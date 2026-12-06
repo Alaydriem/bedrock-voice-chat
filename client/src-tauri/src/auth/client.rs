@@ -1,4 +1,3 @@
-use anyhow::anyhow;
 use common::request::{CodeLoginRequest, LoginRequest};
 use common::consts::version::PROTOCOL_VERSION;
 use common::response::ApiConfigResponse;
@@ -6,6 +5,7 @@ use common::response::api::config::ProtocolCompatibility;
 use common::response::{JsonMessage, LoginResponse};
 use tauri_plugin_http::reqwest::StatusCode;
 
+use crate::auth::LoginError;
 use crate::auth::LoginFailure;
 use crate::auth::LoginHttpClient;
 use crate::auth::ServerCheckClassifier;
@@ -71,18 +71,20 @@ impl AuthClient {
     async fn check_compatibility(
         server: &str,
         preference: AddressFamilyPreference,
-    ) -> Result<ProtocolCompatibility, anyhow::Error> {
+    ) -> Result<ProtocolCompatibility, LoginError> {
         match Self::fetch_public_config(server.to_string(), preference).await {
-            ServerCheckReport::Failed { detail, .. } => Err(anyhow!(detail)),
+            ServerCheckReport::Failed { detail, .. } => {
+                Err(LoginError::ServerCheckFailed { detail })
+            }
             ServerCheckReport::Reachable { config } => {
                 let comparison =
                     ProtocolCompatibility::between(&config.protocol_version, PROTOCOL_VERSION);
                 match comparison.fault_code() {
-                    Some(code) => Err(anyhow!(
-                        "{code}: server protocol {}, app protocol {}",
-                        config.protocol_version,
-                        PROTOCOL_VERSION
-                    )),
+                    Some(code) => Err(LoginError::ProtocolMismatch {
+                        code,
+                        server_protocol: config.protocol_version.to_string(),
+                        app_protocol: PROTOCOL_VERSION.to_string(),
+                    }),
                     None => Ok(comparison),
                 }
             }
@@ -93,7 +95,7 @@ impl AuthClient {
     async fn upgrade_required(
         response: tauri_plugin_http::reqwest::Response,
         comparison: &ProtocolCompatibility,
-    ) -> anyhow::Error {
+    ) -> LoginError {
         let code = if comparison.client_too_old {
             "VER01"
         } else {
@@ -104,7 +106,7 @@ impl AuthClient {
             .ok()
             .and_then(|m| m.message)
             .unwrap_or(body);
-        anyhow!("{code}: {message}")
+        LoginError::UpgradeRequired { code, message }
     }
 
     pub(crate) async fn server_login(
@@ -112,7 +114,7 @@ impl AuthClient {
         code: String,
         redirect: String,
         preference: AddressFamilyPreference,
-    ) -> Result<LoginResponse, anyhow::Error> {
+    ) -> Result<LoginResponse, LoginError> {
         let comparison = Self::check_compatibility(&server, preference).await?;
 
         let payload = LoginRequest::new(code.clone(), redirect);
@@ -132,11 +134,11 @@ impl AuthClient {
                 StatusCode::OK => match response.json::<JsonMessage<LoginResponse>>().await {
                     Ok(message) => match message.data {
                         Some(data) => Ok(data),
-                        None => Err(anyhow!("Login response contained no data")),
+                        None => Err(LoginError::NoData),
                     },
                     Err(e) => {
                         curia::error!("login response could not be parsed", { error: e.to_string() });
-                        Err(anyhow!("Login response could not be parsed"))
+                        Err(LoginError::Unparseable { source: e })
                     }
                 },
                 StatusCode::UPGRADE_REQUIRED => {
@@ -144,25 +146,19 @@ impl AuthClient {
                 }
                 // The server answers 403 when the account authenticated with Xbox Live
                 // but is not authorized on this server (not registered, or banished).
-                StatusCode::FORBIDDEN => Err(anyhow!(
-                    "403 Forbidden: the server denied access for this account"
-                )),
+                StatusCode::FORBIDDEN => Err(LoginError::Forbidden),
                 // The sign-in itself did not complete: the authorization code was spent,
                 // expired, or refused. Retryable, and nothing to do with the account — so the
                 // wording avoids the words the caller reads as a denial.
-                StatusCode::UNAUTHORIZED => Err(anyhow!(
-                    "401 Unauthorized: the sign-in did not complete; please sign in again"
-                )),
+                StatusCode::UNAUTHORIZED => Err(LoginError::Unauthorized),
                 // Upstream identity providers, not us and not the account.
-                StatusCode::BAD_GATEWAY => Err(anyhow!(
-                    "502 Bad Gateway: Xbox Live could not be reached; please try again"
-                )),
-                status => Err(anyhow!("Login failed: server returned HTTP {}", status)),
+                StatusCode::BAD_GATEWAY => Err(LoginError::BadGateway),
+                status => Err(LoginError::UnexpectedStatus { status }),
             },
             Err(e) => {
                 let message = LoginFailure::describe(&endpoint, &e);
                 curia::error!("login request failed", { error: message.clone() });
-                Err(anyhow!(message))
+                Err(LoginError::Transport { message })
             }
         }
     }
@@ -171,7 +167,7 @@ impl AuthClient {
         server: String,
         code: String,
         preference: AddressFamilyPreference,
-    ) -> Result<LoginResponse, anyhow::Error> {
+    ) -> Result<LoginResponse, LoginError> {
         let comparison = Self::check_compatibility(&server, preference).await?;
 
         let payload = CodeLoginRequest::new(code);
@@ -191,11 +187,11 @@ impl AuthClient {
                 StatusCode::OK => match response.json::<JsonMessage<LoginResponse>>().await {
                     Ok(message) => match message.data {
                         Some(data) => Ok(data),
-                        None => Err(anyhow!("Login response contained no data")),
+                        None => Err(LoginError::NoData),
                     },
                     Err(e) => {
                         curia::error!("login response could not be parsed", { error: e.to_string() });
-                        Err(anyhow!("Login response could not be parsed"))
+                        Err(LoginError::Unparseable { source: e })
                     }
                 },
                 StatusCode::UPGRADE_REQUIRED => {
@@ -205,16 +201,15 @@ impl AuthClient {
                     curia::error!("code login returned a non-200 status", {
                         status: response.status().as_u16(),
                     });
-                    Err(anyhow!(
-                        "Login failed: server returned HTTP {}",
-                        response.status()
-                    ))
+                    Err(LoginError::UnexpectedStatus {
+                        status: response.status(),
+                    })
                 }
             },
             Err(e) => {
                 let message = LoginFailure::describe(&endpoint, &e);
                 curia::error!("code login request failed", { error: message.clone() });
-                Err(anyhow!(message))
+                Err(LoginError::Transport { message })
             }
         }
     }

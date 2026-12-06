@@ -14,6 +14,7 @@ mod cache_manager;
 mod certificate_common_name;
 pub mod connection;
 mod connection_identity;
+mod error;
 mod packet_identity_stamp;
 pub mod path;
 pub mod peer;
@@ -41,6 +42,7 @@ pub use cache_manager::{
 pub use certificate_common_name::CertificateCommonName;
 pub use connection::PrefixedConnectionIdFormat;
 pub use connection_identity::{ConnectionClassifier, ConnectionKind};
+pub use error::QuicServerError;
 pub use packet_identity_stamp::PacketIdentityStamp;
 pub use path::{PathObserver, PathObserverContext};
 pub use peer::identity::{PeerIdentityCapture, PeerIdentityContext};
@@ -242,7 +244,7 @@ impl StreamTrait for QuicServerManager {
         let mut webhook_rx = self
             .webhook_rx
             .take()
-            .ok_or_else(|| anyhow::anyhow!("QUIC server already started"))?;
+            .ok_or(QuicServerError::AlreadyStarted)?;
         let cache_manager = self.cache_manager.clone();
         let connection_registry = self.connection_registry.clone();
         let player_cache = cache_manager.players().inner_arc();
@@ -251,7 +253,7 @@ impl StreamTrait for QuicServerManager {
         let mut shutdown_rx = self
             .shutdown_rx
             .take()
-            .ok_or_else(|| anyhow::anyhow!("QUIC server already started"))?;
+            .ok_or(QuicServerError::AlreadyStarted)?;
 
         curia::info!("QUIC server started on {}", bind_addr);
 

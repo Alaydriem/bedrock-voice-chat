@@ -5,17 +5,19 @@
 //! trusts the legacy authority for client certificates. Both end fifteen days after the root
 //! was created, in a fixed order: the chain first, then the trusted roots, then the database.
 
+mod error;
 mod material;
 mod state;
 mod tick_outcome;
 
+pub use error::CaRotationError;
 pub use material::ServerCaMaterial;
 pub use tick_outcome::CaTickOutcome;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result};
 use arc_swap::ArcSwap;
 use common::curia;
 use common::rustls::{QuicServerTlsProvider, SwappableCertResolver, SwappableClientVerifier};
@@ -344,13 +346,11 @@ impl CaRotationService {
         format!("{}\n", pem.replace("\r\n", "\n").trim())
     }
 
-    fn der(pem: &str) -> Result<CertificateDer<'static>> {
-        CertificateDer::from_pem_slice(pem.as_bytes())
-            .map_err(|e| anyhow!("reading a certificate: {e}"))
+    fn der(pem: &str) -> Result<CertificateDer<'static>, CaRotationError> {
+        CertificateDer::from_pem_slice(pem.as_bytes()).map_err(CaRotationError::ReadCertificate)
     }
 
-    fn key(pem: &str) -> Result<PrivateKeyDer<'static>> {
-        PrivateKeyDer::from_pem_slice(pem.as_bytes())
-            .map_err(|e| anyhow!("reading the server key: {e}"))
+    fn key(pem: &str) -> Result<PrivateKeyDer<'static>, CaRotationError> {
+        PrivateKeyDer::from_pem_slice(pem.as_bytes()).map_err(CaRotationError::ReadServerKey)
     }
 }
