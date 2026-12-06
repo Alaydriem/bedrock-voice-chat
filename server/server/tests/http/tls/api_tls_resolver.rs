@@ -72,7 +72,7 @@ async fn the_api_serves_an_unknown_server_name_with_the_bvc_config() {
 
 fn distinct_config() -> Arc<ServerConfig> {
     Arc::new(
-        ApiTlsResolver::bds_config(Arc::new(ResolvesServerCertUsingSni::new()))
+        ApiTlsResolver::tls12_config(Arc::new(ResolvesServerCertUsingSni::new()))
             .expect("a server configuration"),
     )
 }

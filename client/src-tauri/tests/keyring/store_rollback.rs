@@ -36,7 +36,7 @@ fn a_failed_store_leaves_the_previous_identity_readable() {
     assert!(vault.seal(SERVER, &key, &response("Replacement")).is_err());
 
     let kept = vault
-        .open(SERVER, &key)
+        .open::<LoginResponse>(SERVER, &key)
         .expect("the previous identity opens")
         .expect("the previous identity exists");
     assert_eq!(kept.gamertag, "Previous");
@@ -56,7 +56,7 @@ fn a_failed_first_store_leaves_no_vault() {
     assert!(vault.seal(SERVER, &key, &response("First")).is_err());
 
     assert!(!vault.exists(SERVER));
-    assert!(vault.open(SERVER, &key).expect("open").is_none());
+    assert!(vault.open::<LoginResponse>(SERVER, &key).expect("open").is_none());
 }
 
 // A beta.27 keyring still holds both retired keys. Logout must remove them, and a login of this

@@ -52,7 +52,7 @@ fn an_ml_dsa_87_login_is_sealed_and_opened() {
 
     vault.seal(SERVER, &key, &stored).expect("seal");
     let opened = vault
-        .open(SERVER, &key)
+        .open::<LoginResponse>(SERVER, &key)
         .expect("open")
         .expect("the vault exists");
 
@@ -74,7 +74,7 @@ fn a_vault_opened_with_another_key_is_refused() {
         .seal(SERVER, &VaultKey::generate().expect("key"), &response())
         .expect("seal");
 
-    let refused = vault.open(SERVER, &VaultKey::generate().expect("other key"));
+    let refused = vault.open::<LoginResponse>(SERVER, &VaultKey::generate().expect("other key"));
 
     assert!(refused.is_err());
 }
@@ -89,7 +89,7 @@ fn a_vault_moved_to_another_server_is_refused() {
     let other = "https://other.example.invalid:8443";
     std::fs::copy(vault.path_for(SERVER), vault.path_for(other)).expect("copy the vault");
 
-    assert!(vault.open(other, &key).is_err());
+    assert!(vault.open::<LoginResponse>(other, &key).is_err());
 }
 
 #[test]
@@ -108,7 +108,7 @@ fn a_flipped_byte_is_refused() {
         std::fs::write(&path, &changed).expect("write the changed vault");
 
         assert!(
-            vault.open(SERVER, &key).is_err(),
+            vault.open::<LoginResponse>(SERVER, &key).is_err(),
             "a changed byte at {index} is refused"
         );
     }
@@ -120,7 +120,7 @@ fn a_missing_vault_is_none() {
     let vault = CredentialVault::new(dir.path().to_path_buf());
 
     let opened = vault
-        .open(SERVER, &VaultKey::generate().expect("key"))
+        .open::<LoginResponse>(SERVER, &VaultKey::generate().expect("key"))
         .expect("a missing vault is not an error");
 
     assert!(opened.is_none());
@@ -144,7 +144,7 @@ fn a_failed_seal_keeps_the_previous_vault() {
     assert!(vault.seal(SERVER, &key, &second).is_err());
 
     let kept = vault
-        .open(SERVER, &key)
+        .open::<LoginResponse>(SERVER, &key)
         .expect("the previous vault still opens")
         .expect("the previous vault exists");
     assert_eq!(json(&kept), json(&first));
@@ -161,7 +161,7 @@ fn remove_deletes_the_vault() {
     vault.remove(SERVER).expect("remove");
 
     assert!(!vault.exists(SERVER));
-    assert!(vault.open(SERVER, &key).expect("open").is_none());
+    assert!(vault.open::<LoginResponse>(SERVER, &key).expect("open").is_none());
     vault.remove(SERVER).expect("removing a missing vault is not an error");
 }
 

@@ -8,7 +8,9 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_curia::curia;
 use tauri_plugin_keyring::KeyringExt;
 
-use super::{CredentialVault, KeyringError, KeyringFault, OsKeyringEntries, StoredLogin, VaultStore};
+use super::{
+    CredentialVault, KeyringError, KeyringFault, OsKeyringEntries, StoredRecord, VaultStore,
+};
 
 pub(super) const KEY_GAMERPIC: &str = "gamerpic";
 pub(super) const KEY_GAMERTAG: &str = "gamertag";
@@ -32,11 +34,14 @@ pub struct KeyringService {
 }
 
 impl KeyringService {
-    /// Keys a beta.27 login wrote and nothing reads. Logout and the next login remove them.
+    const STORE_FILE: &'static str = "store.json";
+
+    /// Keys a prior keyring entry set held and nothing reads. Logout and the next login remove
+    /// them.
     pub const RETIRED_KEYS: [&'static str; 2] = ["keypair", "signature"];
 
-    /// Every plain keyring entry a beta.27 client wrote, which logout deletes: the per-field
-    /// keys, then the retired ones.
+    /// Every plain keyring entry a prior client wrote, which logout deletes: the per-field keys,
+    /// then the retired ones.
     pub const DELETED_KEYS: &'static [&'static str] = &[
         KEY_GAMERPIC,
         KEY_GAMERTAG,
@@ -84,7 +89,7 @@ impl KeyringService {
     ) -> Result<(), KeyringError> {
         let store = self.store().map_err(Self::labelled)?;
         store.seal(server, response).map_err(Self::labelled)?;
-        store.clear_legacy(server);
+        store.clear_prior::<LoginResponse>(server);
 
         self.cache.insert(server.to_string(), response.clone());
         self.cert_expiry.remove(server);
@@ -99,7 +104,7 @@ impl KeyringService {
     fn launch_server(app: &AppHandle) -> Option<String> {
         use tauri_plugin_store::StoreExt;
 
-        let store = app.store("store.json").ok()?;
+        let store = app.store(Self::STORE_FILE).ok()?;
 
         if let Some(current) = store
             .get("current_server")
@@ -143,18 +148,18 @@ impl KeyringService {
 
     /// One server's credentials, from the cache, else the vault.
     ///
-    /// A client that last stored credentials on beta.27 has per-field keyring entries and no
-    /// vault. The first read moves them into the vault and removes the plain entries.
+    /// A client with a prior keyring entry set has per-field keyring entries and no vault. The
+    /// first read moves them into the vault and removes the plain entries.
     pub fn get_credentials(&mut self, server: &str) -> Result<LoginResponse, KeyringError> {
         if let Some(cached) = self.cache.get(server) {
             return Ok(cached.clone());
         }
 
-        let stored = self.store()?.load(server)?;
+        let stored = self.store()?.load::<LoginResponse>(server)?;
         if stored.complete {
-            self.cache.insert(server.to_string(), stored.response.clone());
+            self.cache.insert(server.to_string(), stored.record.clone());
         }
-        Ok(stored.response)
+        Ok(stored.record)
     }
 
     pub fn get_credential(&mut self, server: &str, key: &str) -> Result<String, KeyringError> {
@@ -192,15 +197,15 @@ impl KeyringService {
     }
 
     fn set_fields(&mut self, server: &str, fields: &[(&str, &str)]) -> Result<(), KeyringError> {
-        let StoredLogin {
-            mut response,
+        let StoredRecord {
+            record: mut response,
             complete,
         } = match self.cache.get(server) {
-            Some(cached) => StoredLogin {
-                response: cached.clone(),
+            Some(cached) => StoredRecord {
+                record: cached.clone(),
                 complete: true,
             },
-            None => self.store()?.load(server)?,
+            None => self.store()?.load::<LoginResponse>(server)?,
         };
         if !complete {
             return Err(KeyringError::PartialRead);
@@ -232,7 +237,7 @@ impl KeyringService {
 
     pub fn delete_credentials(&mut self, server: &str) -> Result<(), KeyringError> {
         if let Ok(store) = self.store() {
-            store.delete(server);
+            store.delete::<LoginResponse>(server);
         }
 
         self.cache.remove(server);
@@ -251,29 +256,34 @@ impl KeyringService {
         self.store().map(|s| s.has_vault(server)).unwrap_or(false)
     }
 
-    /// Whether any beta.27 plain entry for `server` is still in the OS keyring.
+    /// Whether any prior plain entry for `server` is still in the OS keyring.
     pub fn has_legacy_entries(&self, server: &str) -> bool {
-        self.store().map(|s| s.has_legacy(server)).unwrap_or(false)
+        self.store()
+            .map(|s| s.has_prior::<LoginResponse>(server))
+            .unwrap_or(false)
     }
 
-    // The vault directory is read lazily: on Android the data directory needs the activity,
+    // The vault files sit in the directory that holds `store.json`, resolved the way the store
+    // plugin resolves it. The directory is read lazily: on Android the data directory needs the activity,
     // which a plugin's setup does not have yet. The first successful answer is kept, because
     // each lookup is a JNI call; a failed lookup is not kept, so the next call asks again.
     fn store(&self) -> Result<VaultStore<OsKeyringEntries>, KeyringError> {
         let dir = match self.data_dir.get() {
             Some(dir) => dir.clone(),
             None => {
-                let resolved = self
-                    .app_handle
-                    .path()
-                    .app_data_dir()
-                    .map_err(|e| KeyringError::AppDataDir { error: e })?;
+                let store_path =
+                    tauri_plugin_store::resolve_store_path(&self.app_handle, Self::STORE_FILE)
+                        .map_err(|e| KeyringError::StoreDir { error: e })?;
+                let resolved = store_path
+                    .parent()
+                    .ok_or(KeyringError::StoreDirMissing)?
+                    .to_path_buf();
                 self.data_dir.get_or_init(|| resolved).clone()
             }
         };
         Ok(VaultStore::new(
             OsKeyringEntries::new(self.app_handle.clone()),
-            CredentialVault::new(dir.join("credentials")),
+            CredentialVault::new(dir),
         ))
     }
 

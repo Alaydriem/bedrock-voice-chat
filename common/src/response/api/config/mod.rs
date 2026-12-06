@@ -5,6 +5,7 @@ pub mod chat;
 mod check;
 mod compatibility;
 pub mod protected_groups;
+mod protocol_fault;
 pub mod radar;
 pub mod recording;
 
@@ -15,6 +16,7 @@ pub use chat::ApiConfigChat;
 pub use check::ApiConfigCheckResponse;
 pub use compatibility::ProtocolCompatibility;
 pub use protected_groups::ApiConfigProtectedGroups;
+pub use protocol_fault::ProtocolFault;
 pub use radar::ApiConfigRadar;
 pub use recording::ApiConfigRecording;
 

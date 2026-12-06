@@ -65,8 +65,8 @@ fn a_transient_key_read_error_refuses_the_store_and_keeps_the_vault() {
     assert_eq!(entries.writes(), writes_before, "the keyring was not written");
 
     entries.restore_reads_of("vault_key");
-    let kept = store.load(SERVER).expect("the previous login still opens");
-    assert_eq!(kept.response.gamertag, "Previous");
+    let kept = store.load::<LoginResponse>(SERVER).expect("the previous login still opens");
+    assert_eq!(kept.record.gamertag, "Previous");
     VaultKey::from_base64(&stored_key).expect("the key is intact");
 }
 
@@ -99,7 +99,7 @@ fn a_failed_seal_deletes_only_a_key_this_store_created() {
 
     assert_eq!(entries.value("vault_key"), Some(stored_key));
     assert_eq!(
-        store.load(SERVER).expect("the vault opens").response.gamertag,
+        store.load::<LoginResponse>(SERVER).expect("the vault opens").record.gamertag,
         "Previous"
     );
 }
@@ -117,10 +117,10 @@ fn a_failed_optional_read_keeps_the_plain_entries() {
     );
 
     entries.fail_reads_of("game");
-    let partial = store.load(SERVER).expect("the required entries read");
+    let partial = store.load::<LoginResponse>(SERVER).expect("the required entries read");
 
     assert!(!partial.complete, "the login is marked partial");
-    assert_eq!(partial.response.gamertag, "Legacy");
+    assert_eq!(partial.record.gamertag, "Legacy");
     assert!(!store.has_vault(SERVER), "nothing was sealed");
     assert_eq!(entries.value("game"), Some(game_json()));
     assert_eq!(entries.value("minecraft_username"), Some("LegacyMc".to_string()));
@@ -128,11 +128,11 @@ fn a_failed_optional_read_keeps_the_plain_entries() {
 
     // The next read works: the whole keyring moves.
     entries.restore_reads_of("game");
-    let moved = store.load(SERVER).expect("the move happens");
+    let moved = store.load::<LoginResponse>(SERVER).expect("the move happens");
 
     assert!(moved.complete);
-    assert_eq!(moved.response.minecraft_username.as_deref(), Some("LegacyMc"));
-    assert!(moved.response.game.is_some(), "the game came across");
+    assert_eq!(moved.record.minecraft_username.as_deref(), Some("LegacyMc"));
+    assert!(moved.record.game.is_some(), "the game came across");
     assert!(store.has_vault(SERVER));
-    assert!(!store.has_legacy(SERVER), "the plain entries are gone");
+    assert!(!store.has_prior::<LoginResponse>(SERVER), "the plain entries are gone");
 }

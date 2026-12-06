@@ -83,6 +83,7 @@ export type { LinkJavaIdentityResponse } from './LinkJavaIdentityResponse';
 export type { LinkQuality } from './LinkQuality';
 export type { LinkRollup } from './LinkRollup';
 export type { LinkSample } from './LinkSample';
+export type { LoginFault } from './LoginFault';
 export type { LoginRequest } from './LoginRequest';
 export type { LoginResponse } from './LoginResponse';
 export type { MetricsPush } from './MetricsPush';

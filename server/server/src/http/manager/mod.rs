@@ -288,7 +288,7 @@ impl RocketManager {
                     }
                     RocketListener::Bds => {
                         let config = Arc::new(
-                            crate::http::tls::ApiTlsResolver::load_bds_config(
+                            crate::http::tls::ApiTlsResolver::load_tls12_config(
                                 &self.config.server.tls,
                             )?,
                         );

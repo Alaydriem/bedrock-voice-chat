@@ -35,12 +35,7 @@ path = "./src/lib.rs"
 #
 # The relay crates opt out with `default-features = false`. Anything else that
 # only speaks the peer wire should do the same.
-#
-# `pki` is the rcgen-backed certificate code, which the relay crates leave out.
-default = ["net", "pki"]
-
-# ML-DSA-87 signing keys, certificate request reading and the rcgen traits they implement.
-pki = ["dep:rcgen"]
+default = ["net"]
 
 # HTTP: the `auth` and `net` modules and
 # everything they pull in — reqwest, hyper, hickory.
@@ -121,7 +116,7 @@ subtle = { version = "^2.6" }
 x509-parser = { version = "^0.18", features = ["verify-aws"] }
 aws-lc-rs = { version = "^1.19" }
 arc-swap = { version = "^1.9" }
-rcgen = { version = "^0.14.10", default-features = false, features = ["aws_lc_rs", "pem", "x509-parser"], optional = true }
+rcgen = { version = "^0.14.10", default-features = false, features = ["aws_lc_rs", "pem", "x509-parser"] }
 webpki-roots = { version = "^0.26" }
 rustls-pemfile = { version = "^2.0", optional = true }
 s2n-quic = { version = "=1.92.0", default-features = false, features = [

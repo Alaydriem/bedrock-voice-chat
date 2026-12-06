@@ -84,9 +84,8 @@ fn issues_a_certificate_that_verifies_under_its_own_key() {
     let issuer = CertifiedIssuer::self_signed(params, MlDsaSigningKey::generate().unwrap()).unwrap();
 
     let (_, cert) = X509Certificate::from_der(issuer.der()).unwrap();
-    assert_eq!(
-        cert.signature_algorithm.algorithm.to_id_string(),
-        X509SignatureVerifier::ML_DSA_87_OID
-    );
+    assert!(X509SignatureVerifier::is_ml_dsa_87(
+        &cert.signature_algorithm.algorithm
+    ));
     X509SignatureVerifier::verify_certificate(&cert, cert.public_key()).unwrap();
 }

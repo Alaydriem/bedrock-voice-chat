@@ -27,7 +27,7 @@ axum = { version = "^0.8" }
 axum-server = { version = "^0.7", features = ["tls-rustls"] }
 base64 = { version = "^0.22" }
 bvc-relay = { path = "../lib" }
-common = { path = "../../common", default-features = false, features = ["pki"] }
+common = { path = "../../common", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 getrandom = { version = "^0.3" }
 moka = { version = "^0.12", features = ["sync"] }

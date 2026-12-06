@@ -391,11 +391,11 @@ msgstr ""
 msgid "Audio settings"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:56
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:57
 msgid "Auth callback missing required parameters"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:77
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:78
 msgid "AuthCallbackHandler: Authorization code already exchanged"
 msgstr ""
 
@@ -403,7 +403,7 @@ msgstr ""
 msgid "Authentication failed"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:103
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:104
 msgid "Authentication failed. Please try again."
 msgstr ""
 
@@ -1550,8 +1550,8 @@ msgstr ""
 msgid "Logging smoke test"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:110
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:164
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:111
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:162
 msgid "Login failed. Please check your server URL and try again."
 msgstr ""
 
@@ -2252,7 +2252,7 @@ msgstr ""
 msgid "Please enter a valid server URL"
 msgstr ""
 
-#: src/js/app/loginCode.ts:50
+#: src/js/app/loginCode.ts:51
 msgid "Please enter your code."
 msgstr ""
 
@@ -3067,7 +3067,7 @@ msgstr ""
 msgid "That address belongs to {name}. It may be your game server or panel, not the voice server"
 msgstr ""
 
-#: src/js/app/loginCode.ts:103
+#: src/js/app/loginCode.ts:105
 msgid "That code was not accepted. Check it and try again."
 msgstr ""
 
@@ -3103,10 +3103,10 @@ msgstr ""
 msgid "That server's configuration cannot be read by this version. Check for an app update"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:156
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:234
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:245
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:252
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:152
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:231
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:242
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:249
 msgid "That sign-in could not be completed. Please sign in again."
 msgstr ""
 
@@ -3630,7 +3630,7 @@ msgstr ""
 msgid "WSS port"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:160
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:157
 msgid "Xbox Live could not be reached. Please try again in a moment."
 msgstr ""
 

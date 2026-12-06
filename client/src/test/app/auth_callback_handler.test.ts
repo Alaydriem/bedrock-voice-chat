@@ -54,7 +54,7 @@ describe("exchanging an authorization code", () => {
         window.history.replaceState({}, "", "/login");
         mockInvoke({
             server_login: () => {
-                throw new Error("401 Unauthorized: the sign-in did not complete");
+                throw "LOGIN01";
             },
         });
     });
@@ -196,8 +196,8 @@ describe("exchanging an authorization code", () => {
  * the device's secure storage is fixed, so it is a terminal screen with the remedy rather than an
  * inline warning on the login form.
  *
- * The Rust command prefixes the fault code, so the webview classifies on a code this app owns
- * rather than on a platform message it does not control.
+ * The Rust command rejects with a `LoginFault` code, so the webview classifies on a code this
+ * app owns rather than on a platform message it does not control.
  */
 describe("a credential write that failed", () => {
     let replaced: string[];
@@ -210,18 +210,16 @@ describe("a credential write that failed", () => {
         });
     });
 
-    function failingWith(message: string) {
+    function failingWith(fault: string) {
         mockInvoke({
             server_login: () => {
-                throw new Error(message);
+                throw fault;
             },
         });
     }
 
     it("sends an unusable keyring to the keyring fault screen", async () => {
-        failingWith(
-            "AUTH04: Failed to set keyring password for gamerpic: Platform error: Couldn't access platform storage: Secret Service: no result found",
-        );
+        failingWith("AUTH04");
 
         await new AuthCallbackHandler(store() as never).handle(callback("CODE_K1"));
 
@@ -229,32 +227,16 @@ describe("a credential write that failed", () => {
     });
 
     it("sends any other storage failure to the generic storage fault screen", async () => {
-        failingWith(
-            "AUTH03: Failed to set keyring password for gamerpic: Platform error: no space left on device",
-        );
+        failingWith("AUTH03");
 
         await new AuthCallbackHandler(store() as never).handle(callback("CODE_K2"));
 
         expect(replaced).toContain("/error?code=AUTH03");
     });
 
-    /**
-     * A platform message can contain "denied". Reaching the 403 branch it would tell someone to
-     * join the Minecraft server in-game to fix their keyring, so the storage branch has to be
-     * tested before it.
-     */
-    it("does not mistake a storage message containing 'denied' for an access denial", async () => {
-        failingWith("AUTH03: Platform error: access is denied");
-
-        await new AuthCallbackHandler(store() as never).handle(callback("CODE_K3"));
-
-        expect(replaced).toContain("/error?code=AUTH03");
-        expect(replaced).not.toContain("/error?code=AUTH02");
-    });
-
     // The single-use code must not be left looking replayable on a launch that follows.
     it("clears the pending callback", async () => {
-        failingWith("AUTH04: Secret Service: no result found");
+        failingWith("AUTH04");
         const shared = store();
 
         await new AuthCallbackHandler(shared as never).handle(callback("CODE_K4"));
@@ -278,16 +260,16 @@ describe("a protocol mismatch", () => {
         });
     });
 
-    function failingWith(message: string) {
+    function failingWith(fault: string) {
         mockInvoke({
             server_login: () => {
-                throw new Error(message);
+                throw fault;
             },
         });
     }
 
     it("sends a VER01 refusal to the client update screen", async () => {
-        failingWith("VER01: server protocol 3.6.0, app protocol 3.5.0");
+        failingWith("VER01");
 
         const shared = store();
         await new AuthCallbackHandler(shared as never).handle(callback("CODE_V1"));
@@ -297,7 +279,7 @@ describe("a protocol mismatch", () => {
     });
 
     it("sends a VER02 refusal to the server update screen", async () => {
-        failingWith("VER02: server protocol 3.4.0, app protocol 3.5.0");
+        failingWith("VER02");
 
         const shared = store();
         await new AuthCallbackHandler(shared as never).handle(callback("CODE_V2"));
@@ -306,10 +288,9 @@ describe("a protocol mismatch", () => {
         expect(shared.delete).toHaveBeenCalledWith("pending_deep_link");
     });
 
-    it("does not read a version code out of a host name in a network failure", async () => {
-        failingWith(
-            "error sending request for url (https://server01.example.net/api/auth): tcp connect error",
-        );
+    // The server lookup before the login rejects with its own text, which names no fault.
+    it("does not read a version code out of a rejection that is not a fault code", async () => {
+        failingWith("no address found for server01.example.net");
 
         const shared = store();
         await new AuthCallbackHandler(shared as never).handle(callback("CODE_HOST"));
@@ -317,13 +298,28 @@ describe("a protocol mismatch", () => {
         expect(replaced.some((url) => url.includes("VER01") || url.includes("VER02"))).toBe(false);
         expect(replaced.some((url) => url.includes("UPD01"))).toBe(false);
     });
+});
 
-    it("does not read VER02 out of a host name either", async () => {
-        failingWith("error sending request for url (https://server02.example.net/): timed out");
+/** An account the server does not authorize is a terminal screen, not a login-form warning. */
+describe("an account the server denied", () => {
+    let replaced: string[];
 
-        const shared = store();
-        await new AuthCallbackHandler(shared as never).handle(callback("CODE_HOST2"));
+    beforeEach(() => {
+        window.history.replaceState({}, "", "/login");
+        replaced = [];
+        vi.spyOn(window.location, "replace").mockImplementation((url: string | URL) => {
+            replaced.push(String(url));
+        });
+        mockInvoke({
+            server_login: () => {
+                throw "AUTH02";
+            },
+        });
+    });
 
-        expect(replaced.some((url) => url.includes("VER02"))).toBe(false);
+    it("sends the denial to the access denied screen", async () => {
+        await new AuthCallbackHandler(store() as never).handle(callback("CODE_D1"));
+
+        expect(replaced).toContain("/error?code=AUTH02");
     });
 });

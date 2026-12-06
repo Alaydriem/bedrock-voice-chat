@@ -60,8 +60,11 @@ pub enum KeyringError {
     #[error("Failed to initialize keyring service: {error}")]
     Initialize { error: tauri_plugin_keyring::Error },
 
-    #[error("Failed to resolve the app data directory: {error}")]
-    AppDataDir { error: tauri::Error },
+    #[error("Failed to resolve the store directory: {error}")]
+    StoreDir { error: tauri_plugin_store::Error },
+
+    #[error("The store path has no parent directory")]
+    StoreDirMissing,
 
     #[error("The stored credentials could not be read in full, so none was changed")]
     PartialRead,

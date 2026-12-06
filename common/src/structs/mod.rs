@@ -2,6 +2,7 @@ pub mod age_gate;
 pub mod analytics;
 pub mod app;
 pub mod audio;
+pub mod auth;
 pub mod bedrock;
 pub mod certificate;
 pub mod channel;

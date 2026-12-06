@@ -1,7 +1,8 @@
 use aws_lc_rs::signature::{ML_DSA_87, UnparsedPublicKey};
+use rustls::pki_types::alg_id;
 use x509_parser::certificate::X509Certificate;
 use x509_parser::certification_request::X509CertificationRequest;
-use x509_parser::der_parser::asn1_rs::BitString;
+use x509_parser::der_parser::asn1_rs::{BitString, FromDer, Oid};
 use x509_parser::error::X509Error;
 use x509_parser::x509::{AlgorithmIdentifier, SubjectPublicKeyInfo};
 
@@ -10,7 +11,10 @@ use crate::errors::CryptoError;
 pub struct X509SignatureVerifier;
 
 impl X509SignatureVerifier {
-    pub const ML_DSA_87_OID: &'static str = "2.16.840.1.101.3.4.3.19";
+    /// Whether `oid` names ML-DSA-87, read from the algorithm identifier rustls-pki-types defines.
+    pub fn is_ml_dsa_87(oid: &Oid<'_>) -> bool {
+        Oid::from_der(alg_id::ML_DSA_87.as_ref()).is_ok_and(|(_, ml_dsa_87)| ml_dsa_87 == *oid)
+    }
 
     pub fn verify(
         public_key: &SubjectPublicKeyInfo<'_>,
@@ -18,8 +22,8 @@ impl X509SignatureVerifier {
         signature: &BitString<'_>,
         message: &[u8],
     ) -> Result<(), CryptoError> {
-        if algorithm.algorithm.to_id_string() == Self::ML_DSA_87_OID {
-            if public_key.algorithm.algorithm.to_id_string() != Self::ML_DSA_87_OID {
+        if Self::is_ml_dsa_87(&algorithm.algorithm) {
+            if !Self::is_ml_dsa_87(&public_key.algorithm.algorithm) {
                 return Err(CryptoError::BadSignature);
             }
             return UnparsedPublicKey::new(&ML_DSA_87, public_key.subject_public_key.data.as_ref())

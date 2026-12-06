@@ -20,7 +20,7 @@ impl SpkiPublicKey {
             ));
         }
 
-        if spki.algorithm.algorithm.to_id_string() == X509SignatureVerifier::ML_DSA_87_OID {
+        if X509SignatureVerifier::is_ml_dsa_87(&spki.algorithm.algorithm) {
             return Ok(Self {
                 algorithm: &rcgen::PKCS_ML_DSA_87,
                 key: spki.subject_public_key.data.to_vec(),

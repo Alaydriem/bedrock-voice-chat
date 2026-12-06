@@ -24,9 +24,8 @@ impl CertificatePem {
         let Ok((_, cert)) = X509Certificate::from_der(der.as_ref()) else {
             return false;
         };
-        cert.signature_algorithm.algorithm.to_id_string() == X509SignatureVerifier::ML_DSA_87_OID
-            && cert.public_key().algorithm.algorithm.to_id_string()
-                == X509SignatureVerifier::ML_DSA_87_OID
+        X509SignatureVerifier::is_ml_dsa_87(&cert.signature_algorithm.algorithm)
+            && X509SignatureVerifier::is_ml_dsa_87(&cert.public_key().algorithm.algorithm)
     }
 }
 
