@@ -6,6 +6,7 @@
 use crate::harness::TestServer;
 
 use common::Game;
+use common::crypto::X509SignatureVerifier;
 use common::response::auth::AuthStateResponse;
 use entity::player;
 use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
@@ -26,25 +27,23 @@ impl StateCall {
         response.json().await.unwrap()
     }
 
-    fn signature_oid(pem: &str) -> String {
+    fn is_ml_dsa_87(pem: &str) -> bool {
         let (_, parsed) = x509_parser::pem::parse_x509_pem(pem.as_bytes()).unwrap();
         let certificate = parsed.parse_x509().unwrap();
-        certificate.signature_algorithm.algorithm.to_id_string()
+        X509SignatureVerifier::is_ml_dsa_87(&certificate.signature_algorithm.algorithm)
     }
 }
-
-const ML_DSA_87_OID: &str = "2.16.840.1.101.3.4.3.19";
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_legacy_p256_player_is_moved_to_ml_dsa_on_the_state_call() {
     let env = TestServer::start_bridged().await.unwrap();
     let (certificate, key) = env.legacy_player("Alice", &Game::Minecraft).await.unwrap();
-    assert_ne!(StateCall::signature_oid(&certificate), ML_DSA_87_OID);
+    assert!(!StateCall::is_ml_dsa_87(&certificate));
 
     let state = StateCall::get(&env, &certificate, &key).await;
 
     let issued = state.certificate.expect("a new certificate");
-    assert_eq!(StateCall::signature_oid(&issued), ML_DSA_87_OID);
+    assert!(StateCall::is_ml_dsa_87(&issued));
     assert!(state.certificate_key.is_some());
     assert_eq!(state.certificate_ca, Some(env.root_pem()));
 
