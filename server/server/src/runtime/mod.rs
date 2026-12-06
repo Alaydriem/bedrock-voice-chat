@@ -789,6 +789,15 @@ impl ServerRuntime {
         // through the demultiplexer.
         let bds_bind = crate::demux::ApiBind::reserve()?;
 
+        // The play leaf is ML-DSA-87. TLS 1.2 has no ML-DSA suite and Windows offers no
+        // ML-DSA signature scheme, so an external BDS mod cannot complete a handshake with it.
+        if self.config.server.tls.play.is_some() {
+            curia::warn!(
+                "Play mode TLS cannot serve an external BDS mod: its ML-DSA certificate is refused by TLS 1.2 and Windows clients. Use the loader's localhost connection, or a publicly signed certificate for external mode",
+                { "bds_error": "0x80072f8f" }
+            );
+        }
+
         // Built first, from clones, because the TLS manager below takes ownership of the
         // originals. Every `.manage(...)` is the same `Arc`, so a mod and a player see the
         // same state.

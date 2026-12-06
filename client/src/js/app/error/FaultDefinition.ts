@@ -30,4 +30,10 @@ export default interface FaultDefinition {
     hint: string;
     primaryAction: FaultAction;
     secondaryAction?: FaultAction;
+    /**
+     * Offers to sign out of the server that failed. For faults where the server is the
+     * problem, so that someone with one saved server is not left with only a retry that
+     * lands on the same screen.
+     */
+    signOut?: boolean;
 }

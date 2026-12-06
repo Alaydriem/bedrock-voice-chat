@@ -59,6 +59,29 @@ describe("dropping the server switch", () => {
     });
 });
 
+/**
+ * With one saved server the switch is dropped, and a server fault's other action is a retry
+ * that lands on the same screen. Sign out is the way off it.
+ */
+describe("signing out of the failed server", () => {
+    const SERVER_FAULTS = ["CONN01", "DNS01", "QUIC01", "AUTH01", "AUTH02"];
+
+    it("is offered on every server fault however many servers are saved", () => {
+        for (const code of SERVER_FAULTS) {
+            expect(FaultCatalog.forScreen(code, null, true).signOut, code).toBe(true);
+            expect(FaultCatalog.forScreen(code, null, false).signOut, code).toBe(true);
+        }
+    });
+
+    it("is not offered where the server is not the problem", () => {
+        const others = DEFINITIONS.filter((definition) => !SERVER_FAULTS.includes(definition.code));
+        for (const definition of others) {
+            expect(FaultCatalog.forScreen(definition.code, null, true).signOut, definition.code)
+                .toBeFalsy();
+        }
+    });
+});
+
 describe("naming the version", () => {
     it("puts it in the update's copy and caption", () => {
         const named = FaultCatalog.withVersion(FaultCatalog.DEFINITIONS.UPD01, "1.0.0-beta.9");

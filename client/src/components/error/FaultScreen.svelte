@@ -42,6 +42,8 @@
          */
         platformId?: string;
         actions: readonly Action[];
+        /** The server the fault is about, under the title. Left out when empty. */
+        server?: string;
         /**
          * Replaces the visual with the mark spinner. The update is the longest wait in the
          * app, and a borrowed spinner said only that something was happening.
@@ -66,6 +68,7 @@
         appVersion,
         platformId = "",
         actions,
+        server = "",
         working = false,
         workingPhrases,
         footnote,
@@ -118,6 +121,11 @@
             <h2 class="rad-display rad-rise" style="--d: 120; margin-top: 12px; font-size: 2rem">
                 {title}
             </h2>
+            {#if server}
+                <span class="rad-label rad-num rad-rise" style="--d: 170; margin-top: 8px">
+                    {server}
+                </span>
+            {/if}
             <p class="rad-body rad-rise" style="--d: 210">{message}</p>
 
             <div class="rad-rise" style="--d: 300; margin-top: 22px; max-width: 370px">
