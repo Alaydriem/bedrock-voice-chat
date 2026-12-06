@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { writable, type Readable, type Writable } from "svelte/store";
 import { I18n } from "#lib/i18n/index.js";
 import BVCApp from "./BVCApp.ts";
+import type { LoginFault } from "../bindings/LoginFault";
 import type { LoginResponse } from "../bindings/LoginResponse";
 import type { Game } from "../bindings/Game";
 import type { ServerListEntry } from "../bindings/ServerListEntry";
@@ -91,17 +92,20 @@ export default class LoginCode extends BVCApp {
             window.location.replace("/setup");
         } catch (e) {
             logError(`Code login failed: ${String(e)}`);
-            const errorStr = String(e).toLowerCase();
-            if (errorStr.includes("ver01")) {
-                window.location.replace("/error?code=VER01");
-                return;
+            const fault = String(e) as LoginFault;
+            switch (fault) {
+                case "VER01":
+                case "VER02":
+                case "AUTH03":
+                case "AUTH04":
+                    window.location.replace(`/error?code=${fault}`);
+                    return;
+                default:
+                    this.errorStore.set(
+                        I18n.t("That code was not accepted. Check it and try again."),
+                    );
+                    this.isSubmittingStore.set(false);
             }
-            if (errorStr.includes("ver02")) {
-                window.location.replace("/error?code=VER02");
-                return;
-            }
-            this.errorStore.set(I18n.t("That code was not accepted. Check it and try again."));
-            this.isSubmittingStore.set(false);
         }
     }
 }

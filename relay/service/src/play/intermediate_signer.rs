@@ -67,7 +67,7 @@ impl IntermediateSigner {
             .map_err(|e| unreadable("certificate", e.to_string()))?;
 
         let spki = certificate.public_key();
-        if spki.algorithm.algorithm.to_id_string() != X509SignatureVerifier::ML_DSA_87_OID
+        if !X509SignatureVerifier::is_ml_dsa_87(&spki.algorithm.algorithm)
             || spki.subject_public_key.data.as_ref() != key.public_key_raw()
         {
             return Err(PlayError::IntermediateKeyMismatch);

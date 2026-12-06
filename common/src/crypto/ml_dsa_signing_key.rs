@@ -58,7 +58,6 @@ impl MlDsaSigningKey {
     }
 }
 
-#[cfg(feature = "pki")]
 impl rcgen::PublicKeyData for MlDsaSigningKey {
     fn der_bytes(&self) -> &[u8] {
         self.public_key_raw()
@@ -69,7 +68,6 @@ impl rcgen::PublicKeyData for MlDsaSigningKey {
     }
 }
 
-#[cfg(feature = "pki")]
 impl rcgen::SigningKey for MlDsaSigningKey {
     fn sign(&self, msg: &[u8]) -> Result<Vec<u8>, rcgen::Error> {
         let mut signature = vec![0u8; ML_DSA_87_SIGNING.signature_len()];

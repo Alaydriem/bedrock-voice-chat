@@ -1,7 +1,7 @@
 use common::request::{CodeLoginRequest, LoginRequest};
 use common::consts::version::PROTOCOL_VERSION;
 use common::response::ApiConfigResponse;
-use common::response::api::config::ProtocolCompatibility;
+use common::response::api::config::{ProtocolCompatibility, ProtocolFault};
 use common::response::{JsonMessage, LoginResponse};
 use tauri_plugin_http::reqwest::StatusCode;
 
@@ -79,9 +79,9 @@ impl AuthClient {
             ServerCheckReport::Reachable { config } => {
                 let comparison =
                     ProtocolCompatibility::between(&config.protocol_version, PROTOCOL_VERSION);
-                match comparison.fault_code() {
-                    Some(code) => Err(LoginError::ProtocolMismatch {
-                        code,
+                match comparison.fault() {
+                    Some(fault) => Err(LoginError::ProtocolMismatch {
+                        fault,
                         server_protocol: config.protocol_version.to_string(),
                         app_protocol: PROTOCOL_VERSION.to_string(),
                     }),
@@ -91,22 +91,21 @@ impl AuthClient {
         }
     }
 
-    /// Turns the server's 426 body into the error text the screens route on.
+    /// Turns the server's 426 body into a protocol refusal.
     async fn upgrade_required(
         response: tauri_plugin_http::reqwest::Response,
         comparison: &ProtocolCompatibility,
     ) -> LoginError {
-        let code = if comparison.client_too_old {
-            "VER01"
-        } else {
-            "VER02"
+        let fault = match comparison.client_too_old {
+            true => ProtocolFault::ClientTooOld,
+            false => ProtocolFault::ServerTooOld,
         };
         let body = response.text().await.unwrap_or_default();
         let message = serde_json::from_str::<JsonMessage<serde_json::Value>>(&body)
             .ok()
             .and_then(|m| m.message)
             .unwrap_or(body);
-        LoginError::UpgradeRequired { code, message }
+        LoginError::UpgradeRequired { fault, message }
     }
 
     pub(crate) async fn server_login(
@@ -146,13 +145,12 @@ impl AuthClient {
                 }
                 // The server answers 403 when the account authenticated with Xbox Live
                 // but is not authorized on this server (not registered, or banished).
-                StatusCode::FORBIDDEN => Err(LoginError::Forbidden),
+                StatusCode::FORBIDDEN => Err(LoginError::Denied),
                 // The sign-in itself did not complete: the authorization code was spent,
-                // expired, or refused. Retryable, and nothing to do with the account — so the
-                // wording avoids the words the caller reads as a denial.
-                StatusCode::UNAUTHORIZED => Err(LoginError::Unauthorized),
+                // expired, or refused. Retryable, and nothing to do with the account.
+                StatusCode::UNAUTHORIZED => Err(LoginError::SignInIncomplete),
                 // Upstream identity providers, not us and not the account.
-                StatusCode::BAD_GATEWAY => Err(LoginError::BadGateway),
+                StatusCode::BAD_GATEWAY => Err(LoginError::IdentityUnreachable),
                 status => Err(LoginError::UnexpectedStatus { status }),
             },
             Err(e) => {

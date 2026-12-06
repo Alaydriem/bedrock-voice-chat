@@ -289,14 +289,12 @@ fn builtin_roots_are_ml_dsa_87() {
     for root in PlayRoots::builtin().unwrap() {
         let (_, cert) = x509_parser::parse_x509_certificate(root.as_ref()).unwrap();
 
-        assert_eq!(
-            cert.tbs_certificate.subject_pki.algorithm.algorithm.to_id_string(),
-            X509SignatureVerifier::ML_DSA_87_OID
-        );
-        assert_eq!(
-            cert.signature_algorithm.algorithm.to_id_string(),
-            X509SignatureVerifier::ML_DSA_87_OID
-        );
+        assert!(X509SignatureVerifier::is_ml_dsa_87(
+            &cert.tbs_certificate.subject_pki.algorithm.algorithm
+        ));
+        assert!(X509SignatureVerifier::is_ml_dsa_87(
+            &cert.signature_algorithm.algorithm
+        ));
     }
 }
 

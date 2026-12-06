@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::ProtocolFault;
+
 /// Whether this client and a server speak the same protocol.
 ///
 /// Separate from reachability on purpose: a server can answer perfectly and still be
@@ -30,14 +32,12 @@ impl ProtocolCompatibility {
         }
     }
 
-    /// The error screen code for an incompatible pair, or `None` when they match.
-    pub fn fault_code(&self) -> Option<&'static str> {
-        if self.compatible {
-            None
-        } else if self.client_too_old {
-            Some("VER01")
-        } else {
-            Some("VER02")
+    /// Which side is behind for an incompatible pair, or `None` when they match.
+    pub fn fault(&self) -> Option<ProtocolFault> {
+        match (self.compatible, self.client_too_old) {
+            (true, _) => None,
+            (false, true) => Some(ProtocolFault::ClientTooOld),
+            (false, false) => Some(ProtocolFault::ServerTooOld),
         }
     }
 

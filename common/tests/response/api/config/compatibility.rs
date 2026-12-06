@@ -1,4 +1,4 @@
-use common::response::api::config::ProtocolCompatibility;
+use common::response::api::config::{ProtocolCompatibility, ProtocolFault};
 
 #[test]
 fn the_same_major_and_minor_are_compatible() {
@@ -49,22 +49,22 @@ fn an_unparseable_version_is_treated_as_zero() {
 
 #[test]
 fn a_patch_difference_has_no_fault() {
-    assert_eq!(ProtocolCompatibility::between("3.5.0", "3.5.7").fault_code(), None);
+    assert_eq!(ProtocolCompatibility::between("3.5.0", "3.5.7").fault(), None);
 }
 
 #[test]
 fn a_newer_server_asks_for_a_client_update() {
     assert_eq!(
-        ProtocolCompatibility::between("3.5.0", "3.4.0").fault_code(),
-        Some("VER01")
+        ProtocolCompatibility::between("3.5.0", "3.4.0").fault(),
+        Some(ProtocolFault::ClientTooOld)
     );
 }
 
 #[test]
 fn an_older_server_asks_for_a_server_update() {
     assert_eq!(
-        ProtocolCompatibility::between("3.4.0", "3.5.0").fault_code(),
-        Some("VER02")
+        ProtocolCompatibility::between("3.4.0", "3.5.0").fault(),
+        Some(ProtocolFault::ServerTooOld)
     );
 }
 

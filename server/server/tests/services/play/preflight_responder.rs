@@ -169,10 +169,9 @@ async fn the_preflight_certificate_is_ml_dsa_87() {
     .expect("the handshake completes");
     let (_, leaf) = X509Certificate::from_der(&der).expect("the leaf parses");
 
-    assert_eq!(
-        leaf.public_key().algorithm.algorithm.to_id_string(),
-        X509SignatureVerifier::ML_DSA_87_OID
-    );
+    assert!(X509SignatureVerifier::is_ml_dsa_87(
+        &leaf.public_key().algorithm.algorithm
+    ));
     responder.stop().await;
 }
 

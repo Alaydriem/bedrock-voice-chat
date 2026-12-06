@@ -272,10 +272,9 @@ async fn the_play_key_and_leaf_are_ml_dsa_87() {
     let (_, pem) = x509_parser::pem::parse_x509_pem(&chain).expect("the chain parses");
     let (_, leaf) = X509Certificate::from_der(&pem.contents).expect("the leaf parses");
 
-    assert_eq!(
-        leaf.public_key().algorithm.algorithm.to_id_string(),
-        X509SignatureVerifier::ML_DSA_87_OID
-    );
+    assert!(X509SignatureVerifier::is_ml_dsa_87(
+        &leaf.public_key().algorithm.algorithm
+    ));
     assert_eq!(
         leaf.public_key().subject_public_key.data.as_ref(),
         key.public_key_raw()

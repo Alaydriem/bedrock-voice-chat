@@ -277,13 +277,13 @@ fn check_protocol_refuses_an_absent_version() {
 }
 
 #[test]
-fn check_protocol_refuses_an_older_minor() {
+fn check_protocol_refuses_another_minor() {
     let (major, minor) = ProtocolVersions::major_minor();
 
     assert!(
         bvc_server_lib::services::AuthService::check_protocol(Some(&format!(
             "{major}.{}.0",
-            minor - 1
+            minor + 1
         )))
         .is_err()
     );

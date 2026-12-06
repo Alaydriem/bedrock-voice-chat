@@ -3,11 +3,12 @@ use std::path::{Path, PathBuf};
 
 use aws_lc_rs::aead::{AES_256_GCM, Aad, LessSafeKey, NONCE_LEN, Nonce, UnboundKey};
 use aws_lc_rs::{digest, rand};
-use common::response::LoginResponse;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 
 use super::{KeyringError, VaultKey};
 
-/// One AES-256-GCM-encrypted file per server, holding that server's whole `LoginResponse`.
+/// One AES-256-GCM-encrypted file per server, holding one serialized value for that server.
 ///
 /// The OS keyring stores only the 32-byte `VaultKey`, so a credential larger than a platform
 /// keyring accepts (Windows Credential Manager caps a value at 2,560 characters) still fits.
@@ -41,17 +42,17 @@ impl CredentialVault {
         self.path_for(server).is_file()
     }
 
-    /// Replaces `server`'s vault with `response`, or leaves the previous vault as it was.
-    pub fn seal(
+    /// Replaces `server`'s vault with `value`, or leaves the previous vault as it was.
+    pub fn seal<T: Serialize>(
         &self,
         server: &str,
         key: &VaultKey,
-        response: &LoginResponse,
+        value: &T,
     ) -> Result<(), KeyringError> {
         let mut nonce_bytes = [0u8; NONCE_LEN];
         rand::fill(&mut nonce_bytes).map_err(|_| KeyringError::RandomSource)?;
 
-        let mut sealed = serde_json::to_vec(response)?;
+        let mut sealed = serde_json::to_vec(value)?;
         Self::cipher(key)?
             .seal_in_place_append_tag(
                 Nonce::from(&nonce_bytes),
@@ -80,11 +81,11 @@ impl CredentialVault {
 
     /// `None` when `server` has no vault. An error when the file is not a vault this key opens
     /// for this server.
-    pub fn open(
+    pub fn open<T: DeserializeOwned>(
         &self,
         server: &str,
         key: &VaultKey,
-    ) -> Result<Option<LoginResponse>, KeyringError> {
+    ) -> Result<Option<T>, KeyringError> {
         let contents = match std::fs::read(self.path_for(server)) {
             Ok(contents) => contents,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),

@@ -3,6 +3,7 @@ import { Store } from "@tauri-apps/plugin-store";
 import { invoke } from "@tauri-apps/api/core";
 import { info, error as logError } from "@charlesportwoodii/tauri-plugin-curia";
 import Analytics from "../analytics";
+import { type LoginFault } from "../../bindings/LoginFault";
 import { type LoginResponse } from "../../bindings/LoginResponse";
 import { type ServerListEntry } from "../../bindings/ServerListEntry";
 import { ServerListStore } from "../services/ServerListStore";
@@ -126,44 +127,40 @@ export class AuthCallbackHandler {
             await this.establishSession(authStateEndpoint, response);
         } catch (e) {
             logError(`AuthCallbackHandler: Login failed: ${e}`);
-            const errorStr = String(e).toLowerCase();
-            // Ahead of the 403 chain: a platform storage message can contain "denied", and
-            // classified as an access denial it would tell someone to join the Minecraft server
-            // in-game to fix their keyring.
-            // A version refusal carries its code first, as in the code-login path. The code
-            // elsewhere in the text is not one: a host name such as server01 contains "ver01".
-            const versionCode = /^(?:error:\s*)?ver0([12])\b/.exec(errorStr);
-            if (versionCode?.[1] === "1") {
-                await this.failVersion("VER01");
-            } else if (versionCode?.[1] === "2") {
-                await this.failVersion("VER02");
-            } else if (errorStr.includes("auth04")) {
-                await this.failStorage("AUTH04");
-            } else if (errorStr.includes("auth03")) {
-                await this.failStorage("AUTH03");
-            } else if (
-                errorStr.includes("403") ||
-                errorStr.includes("forbidden") ||
-                errorStr.includes("denied") ||
-                errorStr.includes("banned") ||
-                errorStr.includes("whitelist")
-            ) {
+            await this.failWith(String(e) as LoginFault);
+        }
+    }
+
+    /** Routes the fault code `server_login` rejected with to its screen. */
+    private async failWith(fault: LoginFault): Promise<void> {
+        switch (fault) {
+            case "VER01":
+            case "VER02":
+                await this.failVersion(fault);
+                return;
+            case "AUTH03":
+            case "AUTH04":
+                await this.failStorage(fault);
+                return;
+            case "AUTH02":
                 await this.denyLogin();
-            } else if (errorStr.includes("401")) {
+                return;
+            case "LOGIN01":
                 // The sign-in did not complete. Sending someone to check their server URL
                 // for this points them at the one thing that was working.
                 await this.failLogin(
                     I18n.t("That sign-in could not be completed. Please sign in again."),
                 );
-            } else if (errorStr.includes("502")) {
+                return;
+            case "LOGIN02":
                 await this.failLogin(
                     I18n.t("Xbox Live could not be reached. Please try again in a moment."),
                 );
-            } else {
+                return;
+            default:
                 await this.failLogin(
                     I18n.t("Login failed. Please check your server URL and try again."),
                 );
-            }
         }
     }
 

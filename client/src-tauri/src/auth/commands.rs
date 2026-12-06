@@ -1,5 +1,6 @@
 use crate::analytics::AnalyticsService;
 use crate::auth::AuthClient;
+use crate::auth::LoginError;
 use crate::auth::ServerStateRefresh;
 use crate::keyring::KeyringService;
 use crate::network::ServerEndpointService;
@@ -32,31 +33,30 @@ pub(crate) async fn server_login(
     // The one lookup of this login, made before its first request and kept for the client.
     let endpoint = endpoints.refresh(&server).await?;
 
-    let login_result =
-        AuthClient::server_login(endpoint.base_url(), code, redirect, preference).await;
+    let response = AuthClient::server_login(endpoint.base_url(), code, redirect, preference)
+        .await
+        .map_err(LoginError::reported)?;
 
-    if let Ok(ref response) = login_result {
-        let mut state = app_state.lock().await;
-        state
-            .initialize_api_client(
-                server.clone(),
-                endpoint,
-                response.certificate_ca.clone(),
-                response.certificate.clone() + &response.certificate_key.clone(),
-            )
-            .await;
+    let mut state = app_state.lock().await;
+    state
+        .initialize_api_client(
+            server.clone(),
+            endpoint,
+            response.certificate_ca.clone(),
+            response.certificate.clone() + &response.certificate_key.clone(),
+        )
+        .await;
 
-        let mut kr = keyring.lock().await;
-        if let Err(e) = kr.store_credentials(&server, response) {
-            curia::error!("failed to store credentials in keyring", {
-                defect: crate::logging::Defect::KeyringWriteFailed,
-                error: e.to_string(),
-            });
-            return Err(e.to_string());
-        }
+    let mut kr = keyring.lock().await;
+    if let Err(e) = kr.store_credentials(&server, &response) {
+        curia::error!("failed to store credentials in keyring", {
+            defect: crate::logging::Defect::KeyringWriteFailed,
+            error: e.to_string(),
+        });
+        return Err(LoginError::from(e).reported());
     }
 
-    login_result.map_err(|e| e.to_string())
+    Ok(response)
 }
 
 /// The availability check the sign-in screen gates on.
@@ -112,14 +112,7 @@ pub(crate) async fn code_login(
 
     let login_result = AuthClient::code_login(endpoint.base_url(), code, preference)
         .await
-        .map_err(|e| {
-            let text = e.to_string();
-            if text.starts_with("VER0") {
-                text
-            } else {
-                "Code login failed".to_string()
-            }
-        })?;
+        .map_err(LoginError::reported)?;
 
     let mut state = app_state.lock().await;
     state
@@ -137,7 +130,7 @@ pub(crate) async fn code_login(
             defect: crate::logging::Defect::KeyringWriteFailed,
             error: e.to_string(),
         });
-        return Err(e.to_string());
+        return Err(LoginError::from(e).reported());
     }
 
     Ok(login_result)

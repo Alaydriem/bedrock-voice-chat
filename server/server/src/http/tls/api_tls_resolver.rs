@@ -50,9 +50,11 @@ impl ApiTlsResolver {
         Ok(config)
     }
 
-    /// TLS 1.3 and TLS 1.2, for clients that cannot speak 1.3 (Bedrock Dedicated Server).
-    /// No client certificate is requested.
-    pub fn bds_config(certificates: Arc<dyn ResolvesServerCert>) -> anyhow::Result<ServerConfig> {
+    /// TLS 1.3 and TLS 1.2, for clients that cannot speak 1.3. No client certificate is
+    /// requested.
+    pub fn tls12_config(
+        certificates: Arc<dyn ResolvesServerCert>,
+    ) -> anyhow::Result<ServerConfig> {
         let mut config = ServerConfig::builder_with_provider(Tls13Provider::with_tls12())
             .with_protocol_versions(&[&TLS13, &TLS12])?
             .with_no_client_auth()
@@ -72,10 +74,10 @@ impl ApiTlsResolver {
         Self::api_config(certificates, client_verifier)
     }
 
-    pub fn load_bds_config(tls: &Tls) -> anyhow::Result<ServerConfig> {
+    pub fn load_tls12_config(tls: &Tls) -> anyhow::Result<ServerConfig> {
         let certificates = ReloadableCertResolver::load(&tls.certificate, &tls.key)?;
 
-        Self::bds_config(certificates)
+        Self::tls12_config(certificates)
     }
 }
 

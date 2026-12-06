@@ -27,14 +27,12 @@ fn the_server_certificate_is_ml_dsa_87_for_ninety_days_with_the_configured_sans(
     let der = der_of(&pem);
     let (_, cert) = X509Certificate::from_der(&der).unwrap();
 
-    assert_eq!(
-        cert.signature_algorithm.algorithm.to_id_string(),
-        X509SignatureVerifier::ML_DSA_87_OID
-    );
-    assert_eq!(
-        cert.public_key().algorithm.algorithm.to_id_string(),
-        X509SignatureVerifier::ML_DSA_87_OID
-    );
+    assert!(X509SignatureVerifier::is_ml_dsa_87(
+        &cert.signature_algorithm.algorithm
+    ));
+    assert!(X509SignatureVerifier::is_ml_dsa_87(
+        &cert.public_key().algorithm.algorithm
+    ));
     assert_eq!(
         SanKeySet::from_certificate_pem(&pem).unwrap(),
         SanKeySet::from_strings(&sans()).unwrap()

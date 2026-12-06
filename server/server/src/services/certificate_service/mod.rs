@@ -64,9 +64,7 @@ impl CertificateService {
         let Ok((_, certificate)) = x509_parser::parse_x509_certificate(der) else {
             return false;
         };
-        if certificate.signature_algorithm.algorithm.to_id_string()
-            != X509SignatureVerifier::ML_DSA_87_OID
-        {
+        if !X509SignatureVerifier::is_ml_dsa_87(&certificate.signature_algorithm.algorithm) {
             return false;
         }
         let Ok((_, root)) = x509_parser::parse_x509_certificate(&self.root_der) else {

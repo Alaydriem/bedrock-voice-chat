@@ -73,7 +73,8 @@ mod keyring;
 // `pub` items) to cover how a platform keystore failure is classified.
 pub use keyring::{
     CredentialStore, CredentialVault, KeyringEntries, KeyringError, KeyringFault, KeyringFaultKind,
-    KeyringService, OsKeyringEntries, StoredLogin, VaultKey, VaultStore,
+    KeyringService, OsKeyringEntries, PriorEntries, StoredRecord, VaultKey, VaultRecord,
+    VaultStore,
 };
 pub mod logging;
 // Public for the one behavioural seam the integration tests need: `TransportVerdict`,
