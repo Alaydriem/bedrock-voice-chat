@@ -9,12 +9,12 @@
     import { openUrl } from "@tauri-apps/plugin-opener";
     import { getVersion } from "@tauri-apps/api/app";
     import { stopForegroundService, isServiceRunning } from "tauri-plugin-audio-permissions";
-    import { Store } from "@tauri-apps/plugin-store";
     import FaultCatalog from "../../js/app/error/FaultCatalog";
     import { ClientUpdateRoute } from "../../js/app/error/ClientUpdateRoute";
     import HelpLinks from "../../js/app/HelpLinks";
     import PlatformDetector from "../../js/app/utils/PlatformDetector";
     import { AppStore } from "../../js/app/services/AppStore";
+    import { ServerRosterManager } from "../../js/app/serverList/ServerRosterManager";
 
     /**
      * Tears down audio streams, network streams, and the foreground service.
@@ -52,6 +52,7 @@
     let errorCode = $state<string | null>(null);
     let updateVersion = $state<string | null>(null);
     let singleServer = $state(false);
+    let currentServer = $state("");
 
     const currentError = $derived(FaultCatalog.forScreen(errorCode, updateVersion, singleServer));
 
@@ -104,6 +105,15 @@
                 disabled: isUpdating,
             });
         }
+        if (currentError.signOut) {
+            const signOut = FaultCatalog.SIGN_OUT_ACTION;
+            list.push({
+                label: signOut.label,
+                onclick: () => go(signOut.url),
+                primary: false,
+                disabled: isUpdating,
+            });
+        }
         return list;
     });
 
@@ -146,6 +156,9 @@
             }> | null;
 
             singleServer = serverList == null || serverList.length <= 1;
+
+            const server = (await store.get("current_server")) as string | null;
+            currentServer = server ? ServerRosterManager.hostOf(server) : "";
         }
     });
 </script>
@@ -165,6 +178,7 @@
         {appVersion}
         {platformId}
         {actions}
+        server={currentError.signOut ? currentServer : ""}
         working={isUpdating}
         workingPhrases={FaultCatalog.UPDATE_PHRASES}
     >

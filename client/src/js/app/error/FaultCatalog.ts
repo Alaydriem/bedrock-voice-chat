@@ -1,4 +1,5 @@
 import { I18n } from "#lib/i18n/index.js";
+import type FaultAction from "./FaultAction";
 import type FaultDefinition from "./FaultDefinition";
 
 /**
@@ -169,6 +170,7 @@ export default class FaultCatalog {
                 hint: I18n.t("Check the name, and that your server is online and running."),
                 primaryAction: { label: I18n.t("Try Again"), url: "/dashboard" },
                 secondaryAction: { label: I18n.t("Choose Different Server"), url: "/" },
+                signOut: true,
             },
             QUIC01: {
                 code: "QUIC01",
@@ -184,6 +186,7 @@ export default class FaultCatalog {
                 hint: I18n.t("Voice path is blocked"),
                 primaryAction: { label: I18n.t("Try Again"), url: "/dashboard" },
                 secondaryAction: { label: I18n.t("Choose Different Server"), url: "/" },
+                signOut: true,
             },
             CONN01: {
                 code: "CONN01",
@@ -199,6 +202,7 @@ export default class FaultCatalog {
                 hint: I18n.t("The server isn't responding"),
                 primaryAction: { label: I18n.t("Try Again"), url: "/dashboard" },
                 secondaryAction: { label: I18n.t("Choose Different Server"), url: "/" },
+                signOut: true,
             },
             AUTH01: {
                 code: "AUTH01",
@@ -214,6 +218,7 @@ export default class FaultCatalog {
                 hint: I18n.t("Try signing out then back in"),
                 primaryAction: { label: I18n.t("Sign In Again"), url: "/login" },
                 secondaryAction: { label: I18n.t("Choose Different Server"), url: "/" },
+                signOut: true,
             },
             AUTH02: {
                 code: "AUTH02",
@@ -230,6 +235,7 @@ export default class FaultCatalog {
                 hint: I18n.t("You don't have permission to access this server"),
                 primaryAction: { label: I18n.t("Try Again"), url: "/login" },
                 secondaryAction: { label: I18n.t("Choose Different Server"), url: "/" },
+                signOut: true,
             },
             AUTH03: {
                 code: "AUTH03",
@@ -342,6 +348,11 @@ export default class FaultCatalog {
                 primaryAction: { label: I18n.t("Back to Home"), url: "/dashboard" },
             },
         };
+    }
+
+    /** Signs out of the current server, which also removes it from the saved list. */
+    static get SIGN_OUT_ACTION(): FaultAction {
+        return { label: I18n.t("Sign Out"), url: "/login?logout=true" };
     }
 
     static isUpdate(code: string | null): boolean {
