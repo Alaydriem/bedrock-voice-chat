@@ -3,7 +3,7 @@ use std::sync::Arc;
 use common::structs::app::DeviceInfo;
 use sentry::protocol::{Context, DeviceContext, Event, Log, LogAttribute, OsContext};
 
-use crate::analytics::PlatformId;
+use crate::analytics::{AnalyticsContext, PlatformId};
 
 /// Stamps the platform ID and the device description onto everything sent to Sentry.
 ///
@@ -13,19 +13,44 @@ use crate::analytics::PlatformId;
 /// had already reported. The send callbacks run for every event and log from every thread.
 pub struct SentryEnricher {
     platform_id: Arc<PlatformId>,
+    context: Arc<AnalyticsContext>,
     device: Option<DeviceInfo>,
 }
 
 impl SentryEnricher {
-    pub fn new(platform_id: Arc<PlatformId>, device: Option<DeviceInfo>) -> Self {
+    pub fn new(
+        platform_id: Arc<PlatformId>,
+        context: Arc<AnalyticsContext>,
+        device: Option<DeviceInfo>,
+    ) -> Self {
         Self {
             platform_id,
+            context,
             device,
         }
     }
 
-    pub fn new_shared(platform_id: Arc<PlatformId>, device: Option<DeviceInfo>) -> Arc<Self> {
-        Arc::new(Self::new(platform_id, device))
+    pub fn new_shared(
+        platform_id: Arc<PlatformId>,
+        context: Arc<AnalyticsContext>,
+        device: Option<DeviceInfo>,
+    ) -> Arc<Self> {
+        Arc::new(Self::new(platform_id, context, device))
+    }
+
+    // The session fields that are set, keyed by their tag and attribute name.
+    fn session_fields(&self) -> Vec<(&'static str, String)> {
+        let mut fields = vec![("session_id", self.context.session_id().to_string())];
+        if let Some(player) = self.context.player_ref() {
+            fields.push(("player_ref", player));
+        }
+        if let Some(server) = self.context.server_ref() {
+            fields.push(("server_ref", server));
+        }
+        if let Some(kind) = self.context.server_kind() {
+            fields.push(("server_kind", kind.to_string()));
+        }
+        fields
     }
 
     pub fn device(&self) -> Option<DeviceInfo> {
@@ -39,6 +64,10 @@ impl SentryEnricher {
     }
 
     pub fn enrich_event(&self, mut event: Event<'static>) -> Event<'static> {
+        for (key, value) in self.session_fields() {
+            event.tags.entry(key.to_string()).or_insert(value);
+        }
+
         if let Some(id) = self.user_id() {
             let mut user = event.user.take().unwrap_or_default();
             user.id = Some(id);
@@ -86,6 +115,12 @@ impl SentryEnricher {
     }
 
     pub fn enrich_log(&self, mut log: Log) -> Log {
+        for (key, value) in self.session_fields() {
+            log.attributes
+                .entry(key.to_string())
+                .or_insert_with(|| LogAttribute(value.into()));
+        }
+
         if let Some(id) = self.user_id() {
             log.attributes
                 .insert("user.id".to_string(), LogAttribute(id.into()));

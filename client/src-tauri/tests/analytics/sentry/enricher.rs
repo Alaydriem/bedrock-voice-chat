@@ -1,8 +1,12 @@
+use std::sync::Arc;
 use std::time::SystemTime;
 
 use bvc_client_lib::PlatformId;
+use bvc_client_lib::analytics::AnalyticsContext;
 use bvc_client_lib::analytics::sentry::SentryEnricher;
+use common::Game;
 use common::structs::app::DeviceInfo;
+use common::telemetry::Pseudonym;
 use sentry::protocol::{Context, DeviceContext, Event, Log, LogAttribute, LogLevel, OsContext};
 
 fn android() -> DeviceInfo {
@@ -30,6 +34,106 @@ fn log() -> Log {
     }
 }
 
+fn context() -> Arc<AnalyticsContext> {
+    AnalyticsContext::new_shared(Pseudonym::new_shared(b"test"))
+}
+
+fn populated(context: &Arc<AnalyticsContext>) {
+    let context = context.clone();
+    std::thread::spawn(move || {
+        context.set_server(Some("play.example.com".to_string()));
+        context.set_player(&Game::Minecraft, "Steve");
+    })
+    .join()
+    .unwrap();
+}
+
+fn expected(context: &AnalyticsContext) -> [(&'static str, String); 4] {
+    [
+        ("session_id", context.session_id().to_string()),
+        ("player_ref", context.player_ref().unwrap()),
+        ("server_ref", context.server_ref().unwrap()),
+        ("server_kind", context.server_kind().unwrap().to_string()),
+    ]
+}
+
+#[test]
+fn context_set_on_another_thread_reaches_event_tags() {
+    let context = context();
+    let enricher = SentryEnricher::new(
+        PlatformId::new_shared("id".to_string()),
+        context.clone(),
+        None,
+    );
+    populated(&context);
+
+    let event = enricher.enrich_event(Event::default());
+
+    for (key, value) in expected(&context) {
+        assert_eq!(event.tags.get(key), Some(&value), "tag {key}");
+    }
+}
+
+#[test]
+fn context_reaches_log_attributes() {
+    let context = context();
+    let enricher = SentryEnricher::new(
+        PlatformId::new_shared("id".to_string()),
+        context.clone(),
+        None,
+    );
+    populated(&context);
+
+    let entry = enricher.enrich_log(log());
+
+    for (key, value) in expected(&context) {
+        assert_eq!(attribute(&entry, key), Some(value), "attribute {key}");
+    }
+}
+
+#[test]
+fn existing_tag_is_kept() {
+    let context = context();
+    let enricher = SentryEnricher::new(
+        PlatformId::new_shared("id".to_string()),
+        context.clone(),
+        None,
+    );
+    populated(&context);
+
+    let mut event = Event::default();
+    event
+        .tags
+        .insert("player_ref".to_string(), "fixed".to_string());
+    let event = enricher.enrich_event(event);
+    assert_eq!(
+        event.tags.get("player_ref").map(String::as_str),
+        Some("fixed")
+    );
+
+    let mut entry = log();
+    entry
+        .attributes
+        .insert("player_ref".to_string(), LogAttribute("fixed".into()));
+    let entry = enricher.enrich_log(entry);
+    assert_eq!(attribute(&entry, "player_ref").as_deref(), Some("fixed"));
+}
+
+#[test]
+fn unset_player_and_server_are_absent() {
+    let enricher = SentryEnricher::new(PlatformId::new_shared("id".to_string()), context(), None);
+
+    let event = enricher.enrich_event(Event::default());
+    let entry = enricher.enrich_log(log());
+
+    for key in ["player_ref", "server_ref", "server_kind"] {
+        assert!(!event.tags.contains_key(key), "tag {key}");
+        assert!(entry.attributes.get(key).is_none(), "attribute {key}");
+    }
+    assert!(event.tags.contains_key("session_id"), "tag session_id");
+    assert!(entry.attributes.get("session_id").is_some(), "attribute session_id");
+}
+
 fn attribute(log: &Log, key: &str) -> Option<String> {
     log.attributes
         .get(key)
@@ -39,7 +143,7 @@ fn attribute(log: &Log, key: &str) -> Option<String> {
 #[test]
 fn a_refreshed_platform_id_reaches_the_next_event() {
     let platform_id = PlatformId::new_shared("first".to_string());
-    let enricher = SentryEnricher::new(platform_id.clone(), None);
+    let enricher = SentryEnricher::new(platform_id.clone(), context(), None);
 
     platform_id.set("second".to_string());
     let event = enricher.enrich_event(Event::default());
@@ -49,15 +153,25 @@ fn a_refreshed_platform_id_reaches_the_next_event() {
 
 #[test]
 fn no_user_is_reported_before_the_platform_id_is_known() {
-    let enricher = SentryEnricher::new(PlatformId::new_shared(String::new()), None);
+    let enricher = SentryEnricher::new(PlatformId::new_shared(String::new()), context(), None);
 
     assert!(enricher.enrich_event(Event::default()).user.is_none());
-    assert!(enricher.enrich_log(log()).attributes.get("user.id").is_none());
+    assert!(
+        enricher
+            .enrich_log(log())
+            .attributes
+            .get("user.id")
+            .is_none()
+    );
 }
 
 #[test]
 fn a_mobile_device_replaces_the_kernel_derived_os_and_keeps_the_arch() {
-    let enricher = SentryEnricher::new(PlatformId::new_shared("id".to_string()), Some(android()));
+    let enricher = SentryEnricher::new(
+        PlatformId::new_shared("id".to_string()),
+        context(),
+        Some(android()),
+    );
 
     let mut event = Event::default();
     event.contexts.insert(
@@ -99,7 +213,11 @@ fn a_mobile_device_replaces_the_kernel_derived_os_and_keeps_the_arch() {
 
 #[test]
 fn a_mobile_log_overrides_the_cached_os_name() {
-    let enricher = SentryEnricher::new(PlatformId::new_shared("id".to_string()), Some(android()));
+    let enricher = SentryEnricher::new(
+        PlatformId::new_shared("id".to_string()),
+        context(),
+        Some(android()),
+    );
 
     let mut entry = log();
     entry
@@ -111,13 +229,19 @@ fn a_mobile_log_overrides_the_cached_os_name() {
     assert_eq!(attribute(&entry, "user.id").as_deref(), Some("id"));
     assert_eq!(attribute(&entry, "os.name").as_deref(), Some("Android"));
     assert_eq!(attribute(&entry, "os.version").as_deref(), Some("16"));
-    assert_eq!(attribute(&entry, "device.manufacturer").as_deref(), Some("OnePlus"));
-    assert_eq!(attribute(&entry, "device.model").as_deref(), Some("OnePlus 13"));
+    assert_eq!(
+        attribute(&entry, "device.manufacturer").as_deref(),
+        Some("OnePlus")
+    );
+    assert_eq!(
+        attribute(&entry, "device.model").as_deref(),
+        Some("OnePlus 13")
+    );
 }
 
 #[test]
 fn desktop_keeps_what_the_sdk_detected() {
-    let enricher = SentryEnricher::new(PlatformId::new_shared("id".to_string()), None);
+    let enricher = SentryEnricher::new(PlatformId::new_shared("id".to_string()), context(), None);
 
     let mut entry = log();
     entry

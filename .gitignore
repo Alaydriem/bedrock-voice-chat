@@ -46,3 +46,6 @@ relay/service/.play-ca/
 # The built-in play roots are public certificates compiled into common, so the blanket
 # *.pem rule above must not hide them.
 !common/resources/play_roots/*.pem
+
+# Local mise overrides, including BVC_PSEUDONYM_KEY
+mise.local.toml

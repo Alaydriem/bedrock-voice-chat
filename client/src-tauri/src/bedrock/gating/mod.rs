@@ -158,7 +158,14 @@ mod tests {
             None,
         ));
         let telemetry = Arc::new(crate::logging::Telemetry::new(false));
-        let analytics = Arc::new(AnalyticsService::new(telemetry, platform_id));
+        let analytics = Arc::new(AnalyticsService::new(
+            telemetry,
+            platform_id,
+            crate::analytics::AnalyticsContext::new_shared(Arc::new(
+                common::telemetry::Pseudonym::from_build()
+                    .expect("BVC_PSEUDONYM_KEY was not set when this build was compiled"),
+            )),
+        ));
         ProtocolGatingService::new(flag_service, analytics)
     }
 

@@ -213,7 +213,6 @@ pub async fn export_recording(
 
     for failure in &outcome.failed {
         curia::error!("error rendering a recording track", {
-            track: failure.track.to_string(),
             error: failure.reason.to_string(),
         });
     }

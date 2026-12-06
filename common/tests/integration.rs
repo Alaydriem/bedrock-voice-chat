@@ -7,4 +7,5 @@ mod players;
 mod response;
 mod rustls;
 mod structs;
+mod telemetry;
 mod traits;

@@ -25,7 +25,6 @@ impl Presence {
         app.listen(PLAYER_PRESENCE, |event| {
             if let Ok(payload) = serde_json::from_str::<Presence>(&event.payload()) {
                 curia::info!("player presence changed", {
-                    player: payload.player,
                     status: payload.status,
                 });
             }

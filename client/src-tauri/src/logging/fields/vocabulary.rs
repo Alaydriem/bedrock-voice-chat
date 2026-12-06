@@ -4,7 +4,7 @@ use crate::logging::Defect;
 
 use super::{Destination, FieldSpec, RoutedFields};
 
-const RESERVED: &[&str] = &["ts", "level", "target", "msg"];
+const RESERVED: &[&str] = &["ts", "level", "target", "msg", "session_id"];
 
 // AudioDeviceHost's variants are cfg-gated per platform, so the union is
 // declared here rather than a per-target set: a Windows user's log file read on
@@ -28,7 +28,7 @@ const DECLARED: &[FieldSpec] = &[
     FieldSpec {
         name: "game",
         destination: Destination::Tag,
-        variants: &["minecraft", "bedrock"],
+        variants: &["minecraft"],
     },
     FieldSpec {
         name: "defect",
@@ -42,11 +42,6 @@ const DECLARED: &[FieldSpec] = &[
     },
     FieldSpec {
         name: "device_name",
-        destination: Destination::Attribute,
-        variants: &[],
-    },
-    FieldSpec {
-        name: "player_hash",
         destination: Destination::Attribute,
         variants: &[],
     },

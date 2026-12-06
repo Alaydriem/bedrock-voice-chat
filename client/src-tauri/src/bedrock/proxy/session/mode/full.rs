@@ -113,10 +113,7 @@ impl ModeDispatch for FullDispatch {
                 false
             }
             EventPacket::Disconnected(reason) => {
-                DisconnectedHandler {
-                    player_name: &self.player_name,
-                }
-                .handle(reason, state, emitter);
+                DisconnectedHandler.handle(reason, state, emitter);
                 return DispatchResult {
                     outcome: DispatchOutcome::SessionEnded {
                         reason: "peer_disconnect",

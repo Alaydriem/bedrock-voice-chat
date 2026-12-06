@@ -54,9 +54,9 @@ impl Provider {
             is_debug: self.is_debug,
             is_first_run: self.is_first_run,
             install_date: self.install_date.clone(),
-            connected_server: event.connected_server.clone(),
-            player_display: event.player_display.clone(),
-            player_hash: event.player_hash.clone(),
+            server_ref: event.server_ref.clone(),
+            server_kind: event.server_kind,
+            player_ref: event.player_ref.clone(),
             custom,
         }
     }

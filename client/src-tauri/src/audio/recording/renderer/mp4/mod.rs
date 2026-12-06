@@ -117,7 +117,7 @@ impl AudioRenderer for Mp4Renderer {
         let stream = OpusPacketStream::new(session_path, player_name)?;
         let info = stream
             .info()
-            .ok_or_else(|| anyhow::anyhow!("No audio data for player: {}", player_name))?
+            .ok_or_else(|| anyhow::anyhow!("No audio data for the track"))?
             .clone();
 
         self.mux(stream, info, output_path)
