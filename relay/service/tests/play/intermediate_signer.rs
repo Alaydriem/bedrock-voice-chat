@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use bvc_relay_service::config::PlayCaConfig;
 use bvc_relay_service::play::{IntermediateSigner, PlayError};
+use common::crypto::X509SignatureVerifier;
 use rcgen::IsCa;
 use rustls::RootCertStore;
 use rustls::client::WebPkiServerVerifier;
@@ -15,7 +16,6 @@ use x509_parser::prelude::{FromDer, X509Certificate};
 use crate::harness::{CsrFixture, PlayCaFixture};
 
 const FQDN: &str = "node-1.play.bedrockvc.stream";
-const ML_DSA_87_OID: &str = "2.16.840.1.101.3.4.3.19";
 
 const OPENSSL_ROOT: &str = include_str!("../resources/play/openssl/root_ca.crt");
 const OPENSSL_INTERMEDIATE: &str = include_str!("../resources/play/openssl/intermediate.crt");
@@ -166,7 +166,9 @@ fn the_leaf_follows_the_play_leaf_template() {
     let (_, intermediate) =
         X509Certificate::from_der(intermediate_der.as_ref()).expect("the intermediate parses");
 
-    assert_eq!(leaf.signature_algorithm.algorithm.to_id_string(), ML_DSA_87_OID);
+    assert!(X509SignatureVerifier::is_ml_dsa_87(
+        &leaf.signature_algorithm.algorithm
+    ));
 
     let common_names: Vec<_> = leaf
         .subject()

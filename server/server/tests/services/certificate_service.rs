@@ -4,12 +4,10 @@ use x509_parser::extensions::GeneralName;
 
 use crate::harness::{CaBridgeFixture, CertificateFixture};
 use bvc_server_lib::services::CertificateService;
-use common::crypto::MlDsaSigningKey;
+use common::crypto::{MlDsaSigningKey, X509SignatureVerifier};
 use entity::player;
 use rustls::pki_types::CertificateDer;
 use rustls::pki_types::pem::PemObject;
-
-const ML_DSA_87_OID: &str = "2.16.840.1.101.3.4.3.19";
 
 struct RootIssued;
 
@@ -136,10 +134,9 @@ fn issued_player_certificates_are_ml_dsa_87_from_the_root() {
     let (_, leaf) = x509_parser::parse_x509_certificate(certificate.der()).unwrap();
     let (_, root) = x509_parser::parse_x509_certificate(&root_der).unwrap();
 
-    assert_eq!(
-        leaf.signature_algorithm.algorithm.to_id_string(),
-        ML_DSA_87_OID
-    );
+    assert!(X509SignatureVerifier::is_ml_dsa_87(
+        &leaf.signature_algorithm.algorithm
+    ));
     assert_eq!(leaf.issuer().as_raw(), root.subject().as_raw());
 }
 
