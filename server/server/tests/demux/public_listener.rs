@@ -4,6 +4,8 @@ use bvc_server_lib::demux::PublicListener;
 use bvc_server_lib::services::CurrentNonce;
 use bvc_server_lib::services::play::PlayPreflightResponder;
 
+use crate::harness::TlsProbe;
+
 // The demultiplexer binds the port with the public listener's socket options. Those must
 // find the port free straight after a served request, whatever state the closed connection
 // left it in.
@@ -17,7 +19,7 @@ async fn it_binds_straight_after_a_request_served_by_the_preflight_responder() {
     let addr = responder.local_addr();
 
     reqwest::Client::builder()
-        .danger_accept_invalid_certs(true)
+        .use_preconfigured_tls((*TlsProbe::tls13()).clone())
         .build()
         .unwrap()
         .get(format!("https://{addr}{}", PlayPreflightResponder::PATH))

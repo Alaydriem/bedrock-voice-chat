@@ -1,5 +1,4 @@
 use anyhow::Result;
-use common::ncryptflib as ncryptf;
 use common::structs::permission::PermissionEffect;
 use entity::player_permission;
 use sea_orm::sea_query::OnConflict;
@@ -14,7 +13,7 @@ impl PermissionFixture {
         permission: &str,
         effect: PermissionEffect,
     ) -> Result<()> {
-        let now = ncryptf::rocket::Utc::now().timestamp();
+        let now = chrono::Utc::now().timestamp();
         let active = player_permission::ActiveModel {
             id: ActiveValue::NotSet,
             player_id: ActiveValue::Set(player_id),

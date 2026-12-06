@@ -5,8 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use common::Game;
-use common::ncryptflib as ncryptf;
-use common::ncryptflib::rocket::Utc;
+use chrono::Utc;
 use common::traits::player_data::PlayerData;
 use entity::{player, player_identity};
 use sea_orm::sea_query::OnConflict;
@@ -19,9 +18,11 @@ use crate::services::CertificateService;
 
 mod bound_uuid_cache;
 mod cache;
+mod error;
 
 pub use bound_uuid_cache::BoundUuidCache;
 pub use cache::RegisteredPlayersCache;
+pub use error::PlayerRegistrarError;
 
 /// Service for player registration logic.
 /// Creates new player records in the database with certificates.
@@ -55,7 +56,7 @@ impl PlayerRegistrarService {
     }
 
     /// Get a reference to the registered players cache.
-    /// This allows sharing the cache with HTTP routes that use sea_orm_rocket.
+    /// This allows sharing the cache with HTTP routes that use the `Db` guard.
     pub fn cache(&self) -> &RegisteredPlayersCache {
         &self.cache
     }
@@ -167,7 +168,7 @@ impl PlayerRegistrarService {
         player_name: &str,
         game_type: &Game,
         player_uuid: Option<&str>,
-    ) -> Result<player::Model, anyhow::Error> {
+    ) -> Result<player::Model, PlayerRegistrarError> {
         let _registering = self.register_lock.lock().await;
         self.create_unlocked(player_name, game_type, player_uuid)
             .await
@@ -179,11 +180,11 @@ impl PlayerRegistrarService {
         player_name: &str,
         game_type: &Game,
         player_uuid: Option<&str>,
-    ) -> Result<player::Model, anyhow::Error> {
+    ) -> Result<player::Model, PlayerRegistrarError> {
         let existing = self
             .find(player_name, game_type)
             .await
-            .map_err(|e| anyhow::anyhow!("failed to look up player: {}", e))?;
+            .map_err(PlayerRegistrarError::Lookup)?;
 
         if let Some(existing) = existing {
             self.cache.insert(player_name.to_string());
@@ -192,16 +193,6 @@ impl PlayerRegistrarService {
             }
             return Ok(existing);
         }
-
-        let kp = ncryptf::Keypair::new();
-        let signature = ncryptf::Signature::new();
-
-        let mut kpv = Vec::<u8>::new();
-        kpv.append(&mut kp.get_public_key());
-        kpv.append(&mut kp.get_secret_key());
-        let mut sgv = Vec::<u8>::new();
-        sgv.append(&mut signature.get_public_key());
-        sgv.append(&mut signature.get_secret_key());
 
         let (cert, key) = self
             .cert_service
@@ -212,7 +203,7 @@ impl PlayerRegistrarService {
                     player_name,
                     e.to_string()
                 );
-                anyhow::anyhow!("failed to sign certificate: {}", e)
+                PlayerRegistrarError::SignCertificate(e)
             })?;
 
         let gamerpic: Option<String> = None;
@@ -224,8 +215,6 @@ impl PlayerRegistrarService {
             certificate: ActiveValue::Set(cert.pem()),
             certificate_key: ActiveValue::Set(key.serialize_pem()),
             banished: ActiveValue::Set(false),
-            keypair: ActiveValue::Set(kpv),
-            signature: ActiveValue::Set(sgv),
             created_at: ActiveValue::Set(Utc::now().timestamp()),
             updated_at: ActiveValue::Set(Utc::now().timestamp()),
             game: ActiveValue::Set(game_type.clone()),
@@ -237,7 +226,7 @@ impl PlayerRegistrarService {
                 player_name,
                 e.to_string()
             );
-            anyhow::anyhow!("failed to insert player: {}", e)
+            PlayerRegistrarError::Insert(e)
         })?;
 
         curia::info!("Created player record for: {}", player_name);

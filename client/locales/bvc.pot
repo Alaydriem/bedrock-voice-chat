@@ -1551,7 +1551,7 @@ msgid "Logging smoke test"
 msgstr ""
 
 #: src/js/app/deepLinkHandlers/authCallbackHandler.ts:110
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:157
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:164
 msgid "Login failed. Please check your server URL and try again."
 msgstr ""
 
@@ -2247,8 +2247,8 @@ msgstr ""
 msgid "Please enter a server URL"
 msgstr ""
 
-#: src/js/app/login.ts:422
-#: src/js/app/login.ts:628
+#: src/js/app/login.ts:421
+#: src/js/app/login.ts:627
 msgid "Please enter a valid server URL"
 msgstr ""
 
@@ -3063,7 +3063,7 @@ msgstr ""
 msgid "That address belongs to {name}. It may be your game server or panel, not the voice server"
 msgstr ""
 
-#: src/js/app/loginCode.ts:94
+#: src/js/app/loginCode.ts:103
 msgid "That code was not accepted. Check it and try again."
 msgstr ""
 
@@ -3099,10 +3099,10 @@ msgstr ""
 msgid "That server's configuration cannot be read by this version. Check for an app update"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:149
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:227
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:238
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:156
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:234
 #: src/js/app/deepLinkHandlers/authCallbackHandler.ts:245
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:252
 msgid "That sign-in could not be completed. Please sign in again."
 msgstr ""
 
@@ -3626,7 +3626,7 @@ msgstr ""
 msgid "WSS port"
 msgstr ""
 
-#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:153
+#: src/js/app/deepLinkHandlers/authCallbackHandler.ts:160
 msgid "Xbox Live could not be reached. Please try again in a moment."
 msgstr ""
 

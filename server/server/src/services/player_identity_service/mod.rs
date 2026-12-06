@@ -445,7 +445,7 @@ impl PlayerIdentityService {
         game: &Game,
         alias_type: &str,
     ) -> Result<(), anyhow::Error> {
-        let now = common::ncryptflib::rocket::Utc::now().timestamp();
+        let now = chrono::Utc::now().timestamp();
 
         // Check if alias already exists
         let existing = player_identity::Entity::find()

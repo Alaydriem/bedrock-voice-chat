@@ -1,4 +1,6 @@
+pub mod ca_rows;
 pub mod client_proc;
+pub mod compat_probe;
 #[cfg(debug_assertions)]
 pub mod dev_trust;
 pub mod drop_pattern;
@@ -8,6 +10,7 @@ pub mod jukebox_fixture;
 pub mod jukebox_world;
 pub mod lossy_relay;
 pub mod note_energy;
+pub mod pqc_ca_fixture;
 pub mod protocol_matrix;
 pub mod proxy_driver;
 pub mod proxy_scale;

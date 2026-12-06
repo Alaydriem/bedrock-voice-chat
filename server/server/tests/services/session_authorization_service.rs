@@ -35,7 +35,7 @@ impl Fixture {
     }
 
     async fn insert_player(&self, gamertag: &str, game: &Game) {
-        let now = common::ncryptflib::rocket::Utc::now().timestamp();
+        let now = chrono::Utc::now().timestamp();
         let active = player::ActiveModel {
             id: ActiveValue::NotSet,
             gamertag: ActiveValue::Set(Some(gamertag.to_string())),
@@ -43,8 +43,6 @@ impl Fixture {
             certificate: ActiveValue::Set(String::new()),
             certificate_key: ActiveValue::Set(String::new()),
             banished: ActiveValue::Set(false),
-            keypair: ActiveValue::Set(Vec::new()),
-            signature: ActiveValue::Set(Vec::new()),
             created_at: ActiveValue::Set(now),
             updated_at: ActiveValue::Set(now),
             game: ActiveValue::Set(game.clone()),

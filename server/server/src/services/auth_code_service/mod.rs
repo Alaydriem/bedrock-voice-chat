@@ -1,4 +1,4 @@
-use common::ncryptflib::rocket::Utc;
+use chrono::Utc;
 use entity::{player, player_auth_code};
 use sea_orm::sea_query::Expr;
 use sea_orm::{
@@ -17,7 +17,7 @@ impl AuthCodeService {
         player_id: i32,
         duration_secs: u64,
         ephemeral: bool,
-    ) -> Result<String, anyhow::Error> {
+    ) -> Result<String, AuthCodeError> {
         let alphabet: Vec<char> = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".chars().collect();
         let code = nanoid::nanoid!(8, &alphabet);
 
@@ -38,7 +38,7 @@ impl AuthCodeService {
         active_model
             .insert(conn)
             .await
-            .map_err(|e| anyhow::anyhow!("Failed to insert auth code: {}", e))?;
+            .map_err(AuthCodeError::InsertFailed)?;
 
         Ok(code)
     }

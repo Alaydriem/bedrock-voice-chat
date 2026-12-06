@@ -14,6 +14,7 @@ use tokio::net::TcpStream;
 
 use super::RouteProbe;
 use crate::net::NetTimeouts;
+use crate::rustls::Tls13ClientConfig;
 use crate::structs::network::VoiceProtocol;
 use crate::structs::reachability::{AnsweredVia, ReachabilityOutcome};
 
@@ -132,14 +133,8 @@ impl WsVoiceProbe {
     /// Offering a second protocol would let a server that serves only the API negotiate that
     /// one instead, and the refusal this probe reads as its answer would never arrive.
     fn client_config() -> Result<ClientConfig, rustls::Error> {
-        let verifier = VoiceProbeVerifier::new_shared();
-        let provider = verifier.crypto_provider();
-
-        let mut config = ClientConfig::builder_with_provider(provider)
-            .with_safe_default_protocol_versions()?
-            .dangerous()
-            .with_custom_certificate_verifier(verifier)
-            .with_no_client_auth();
+        let mut config = Tls13ClientConfig::new(VoiceProbeVerifier::new_shared(), None)
+            .map_err(|e| rustls::Error::General(e.to_string()))?;
 
         config.alpn_protocols = vec![VoiceProtocol::ALPN.to_vec()];
         // SNI is the only thing that places this probe on the right backend behind a

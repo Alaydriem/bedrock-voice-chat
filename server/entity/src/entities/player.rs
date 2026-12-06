@@ -1,12 +1,10 @@
 use sea_orm::entity::prelude::*;
 use sea_orm::{ActiveModelBehavior, ActiveValue};
 
-use common::ncryptflib as ncryptf;
-
 use x509_parser::prelude::*;
 
 use ::time::{Duration, OffsetDateTime};
-use anyhow::anyhow;
+use super::player_certificate_error::PlayerCertificateError;
 
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
 #[sea_orm(table_name = "player")]
@@ -18,8 +16,6 @@ pub struct Model {
     pub certificate: String,
     pub certificate_key: String,
     pub banished: bool,
-    pub keypair: Vec<u8>,
-    pub signature: Vec<u8>,
     pub created_at: i64,
     pub updated_at: i64,
     pub game: common::Game,
@@ -45,40 +41,18 @@ impl ActiveModelBehavior for ActiveModel {
     where
         C: ConnectionTrait,
     {
-        self.updated_at = ActiveValue::Set(common::ncryptflib::rocket::Utc::now().timestamp());
+        self.updated_at = ActiveValue::Set(chrono::Utc::now().timestamp());
         Ok(self)
     }
 }
 
 impl Model {
-    /// Returns the ncryptf keypair
-    pub fn get_keypair(&self) -> Result<ncryptf::Keypair, anyhow::Error> {
-        let pk = self.keypair[0..32].to_vec();
-        let sk = self.keypair[32..64].to_vec();
-
-        match ncryptf::Keypair::from(sk, pk) {
-            Ok(kp) => Ok(kp),
-            Err(_) => Err(anyhow!("Could not retrieve keypair.")),
-        }
-    }
-
-    /// Returns the ncryptf signature
-    pub fn get_signature(&self) -> Result<ncryptf::Keypair, anyhow::Error> {
-        let pk = self.signature[0..32].to_vec();
-        let sk = self.signature[32..96].to_vec();
-
-        match ncryptf::Keypair::from(sk, pk) {
-            Ok(kp) => Ok(kp),
-            Err(_) => Err(anyhow!("Could not retrieve signature keypair.")),
-        }
-    }
-
     /// Returns true if the certificate in storage is expiring within 15 days
-    pub fn is_certificate_expiring(&self) -> Result<bool, anyhow::Error> {
+    pub fn is_certificate_expiring(&self) -> Result<bool, PlayerCertificateError> {
         let (_, pem) = parse_x509_pem(self.certificate.as_bytes())
-            .map_err(|e| anyhow!("Failed to parse certificate PEM: {}", e))?;
+            .map_err(PlayerCertificateError::Pem)?;
         let (_, cert) = X509Certificate::from_der(&pem.contents)
-            .map_err(|e| anyhow!("Failed to parse X.509 certificate: {}", e))?;
+            .map_err(PlayerCertificateError::X509)?;
 
         let not_after = cert.validity().not_after.to_datetime();
         let renewal_threshold = OffsetDateTime::now_utc() + Duration::days(15);

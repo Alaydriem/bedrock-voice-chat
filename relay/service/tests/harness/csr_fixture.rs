@@ -51,8 +51,23 @@ impl CsrFixture {
         pem
     }
 
-    fn der(params: CertificateParams) -> Vec<u8> {
+    // A request with a P-256 key, which servers older than this build still send.
+    pub fn p256_for_names(names: &[&str]) -> Vec<u8> {
+        let mut params = CertificateParams::new(
+            names.iter().map(|n| n.to_string()).collect::<Vec<_>>(),
+        )
+        .expect("valid names");
+        params.distinguished_name = DistinguishedName::new();
         let key = KeyPair::generate().expect("a key generates");
+        params
+            .serialize_request(&key)
+            .expect("the request serializes")
+            .der()
+            .to_vec()
+    }
+
+    fn der(params: CertificateParams) -> Vec<u8> {
+        let key = KeyPair::generate_for(&rcgen::PKCS_ML_DSA_87).expect("a key generates");
         params
             .serialize_request(&key)
             .expect("the request serializes")

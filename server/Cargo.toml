@@ -27,7 +27,6 @@ sea-orm = { version = "^2.0.2", features = [
     "macros",
     "sqlx-sqlite",
 ] }
-sea-orm-rocket = { version = "^0.6" }
 clap = { version = "^4", features = ["derive"] }
 # Shared across server crates. Mirror of the root bvc/Cargo.toml workspace.dependencies —
 # keep versions in lockstep when bumping either side.
@@ -36,4 +35,4 @@ nanoid = { version = "^0.5" }
 schemars = { version = "0.8" }
 opus2 = { version = "^0.4" }
 x509-parser = { version = "^0.18" }
-rcgen = { version = "^0.14", features = ["x509-parser"] }
+rcgen = { version = "^0.14", features = ["x509-parser", "aws_lc_rs"] }

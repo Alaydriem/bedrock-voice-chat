@@ -18,7 +18,7 @@ server {{
 }
 
 fn parse(log_block: &str) -> Result<ApplicationConfig, anyhow::Error> {
-    ApplicationConfig::from_hcl_str_with_env(&doc(log_block), &HashMap::new())
+    Ok(ApplicationConfig::from_hcl_str_with_env(&doc(log_block), &HashMap::new())?)
 }
 
 #[test]

@@ -14,7 +14,7 @@ use tokio::sync::mpsc::Sender;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
-use crate::harness::CertificateFixture;
+use crate::harness::{CertificateFixture, TlsProbe};
 
 const SERVED_NAME: &str = "first.test";
 const RENEWED_NAME: &str = "second.test";
@@ -239,6 +239,85 @@ async fn a_renewed_certificate_is_served_without_a_restart() {
         served_the_renewal,
         "the renewed certificate was never served"
     );
+
+    running.cancel.cancel();
+}
+
+// A client that offers nothing newer than TLS 1.2, trusting the CA so that only the
+// protocol version can be the reason it fails.
+#[tokio::test]
+async fn the_registry_refuses_tls12() {
+    let running = Running::start(SERVED_NAME).await;
+
+    let tls12 = reqwest::Client::builder()
+        .add_root_certificate(
+            reqwest::Certificate::from_pem(running.ca_pem.as_bytes()).expect("a PEM certificate"),
+        )
+        .resolve(SERVED_NAME, running.connect_addr())
+        .max_tls_version(reqwest::tls::Version::TLS_1_2)
+        .timeout(Duration::from_secs(5))
+        .build()
+        .expect("a client");
+
+    assert!(
+        tls12.get(running.url(SERVED_NAME)).send().await.is_err(),
+        "a TLS 1.2 client must not complete a handshake"
+    );
+
+    running.cancel.cancel();
+}
+
+#[tokio::test]
+async fn the_registry_negotiates_x25519mlkem768_and_aes_256() {
+    let running = Running::start(SERVED_NAME).await;
+
+    let negotiated = TlsProbe::handshake(running.connect_addr(), SERVED_NAME, TlsProbe::tls13())
+        .await
+        .expect("a TLS 1.3 handshake");
+
+    assert_eq!(negotiated.version, rustls::ProtocolVersion::TLSv1_3);
+    assert_eq!(negotiated.group, rustls::NamedGroup::X25519MLKEM768);
+    assert_eq!(
+        negotiated.suite,
+        rustls::CipherSuite::TLS13_AES_256_GCM_SHA384
+    );
+
+    running.cancel.cancel();
+}
+
+// A reload builds a new configuration. If it were built differently from the first one,
+// the renewed certificate would arrive with TLS 1.2 back on.
+#[tokio::test]
+async fn a_reloaded_certificate_keeps_tls13_only() {
+    let running = Running::start(SERVED_NAME).await;
+    let before = TlsProbe::peer_certificate(running.connect_addr(), SERVED_NAME, TlsProbe::tls13())
+        .await
+        .expect("the first leaf");
+
+    let renewed = CertificateFixture::issue(RENEWED_NAME, Validity::days(90));
+    running
+        .renewed
+        .send(renewed.material.clone())
+        .await
+        .expect("signals a renewal");
+
+    let mut reloaded = false;
+    for _ in 0..50 {
+        let leaf =
+            TlsProbe::peer_certificate(running.connect_addr(), SERVED_NAME, TlsProbe::tls13())
+                .await
+                .expect("a leaf");
+        if leaf != before {
+            reloaded = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(reloaded, "the renewed certificate was never served");
+
+    let refused = TlsProbe::handshake(running.connect_addr(), SERVED_NAME, TlsProbe::tls12_only())
+        .await;
+    assert!(refused.is_err(), "a TLS 1.2 handshake must still be refused after a reload");
 
     running.cancel.cancel();
 }

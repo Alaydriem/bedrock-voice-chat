@@ -17,7 +17,7 @@ use tokio::sync::{mpsc, oneshot};
 /// A transport's job ends at handing over a `SessionLink` and the identity its handshake
 /// proved; from that point QUIC and WebSocket sessions are the same code, which is what
 /// keeps the two from drifting apart packet type by packet type.
-pub(crate) struct SessionSpawner {
+pub struct SessionSpawner {
     connection_registry: Arc<ConnectionRegistry>,
     cache_manager: CacheManager,
     broadcast_range: f32,

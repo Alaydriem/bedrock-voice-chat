@@ -1,8 +1,11 @@
+mod ca_bridge_trust;
 mod cache_manager;
 mod certificate_common_name;
 mod client_action;
+mod connect_time;
 mod connection;
 mod connection_identity;
+mod endpoint_tls;
 mod control_cache;
 mod ingress_guards;
 mod ingress_stamping;

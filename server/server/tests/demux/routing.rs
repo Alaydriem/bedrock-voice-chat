@@ -45,13 +45,27 @@ async fn spy_backend() -> (SocketAddr, mpsc::Receiver<usize>) {
 /// hello is produced by rustls itself. The handshake never completes — no backend here
 /// speaks TLS — and that is fine: routing is decided before any reply.
 async fn offer_alpn(port: u16, alpn: &[&[u8]]) {
+    offer(
+        port,
+        alpn,
+        &[&rustls::version::TLS13, &rustls::version::TLS12],
+    )
+    .await;
+}
+
+/// Like `offer_alpn`, with the protocol versions the hello offers chosen by the caller.
+async fn offer(
+    port: u16,
+    alpn: &[&[u8]],
+    versions: &[&'static rustls::SupportedProtocolVersion],
+) {
     // rustls has no ambient provider in a test process, and `builder()` panics rather
     // than erroring when one is missing.
     let mut config = rustls::ClientConfig::builder_with_provider(Arc::new(
         rustls::crypto::aws_lc_rs::default_provider(),
     ))
-    .with_safe_default_protocol_versions()
-    .expect("default protocol versions")
+    .with_protocol_versions(versions)
+    .expect("protocol versions")
     .with_root_certificates(rustls::RootCertStore::empty())
     .with_no_client_auth();
     config.alpn_protocols = alpn.iter().map(|p| p.to_vec()).collect();
@@ -67,13 +81,23 @@ async fn offer_alpn(port: u16, alpn: &[&[u8]]) {
 }
 
 async fn demux_on(api: SocketAddr, websocket: Option<SocketAddr>) -> u16 {
-    demux_with_plain(api, websocket, None).await
+    let (bds, _bds_rx) = spy_backend().await;
+    demux_with_bds(api, websocket, bds).await
+}
+
+async fn demux_with_bds(
+    api: SocketAddr,
+    websocket: Option<SocketAddr>,
+    bds: SocketAddr,
+) -> u16 {
+    demux_with_plain(api, websocket, None, bds).await
 }
 
 async fn demux_with_plain(
     api: SocketAddr,
     websocket: Option<SocketAddr>,
     plain: Option<SocketAddr>,
+    bds: SocketAddr,
 ) -> u16 {
     let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0)))
         .await
@@ -86,6 +110,7 @@ async fn demux_with_plain(
         bvc_server_lib::demux::ApiBind::new(api.port()),
         websocket,
         plain.map(|addr| bvc_server_lib::demux::ApiBind::new(addr.port())),
+        bvc_server_lib::demux::ApiBind::new(bds.port()),
     );
     tokio::spawn(async move {
         let _ = demux.start().await;
@@ -191,6 +216,7 @@ async fn the_voice_protocol_is_refused_when_no_listener_exists() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_listening_signal_is_raised_only_once_the_port_accepts() {
     let (api, _api_rx) = spy_backend().await;
+    let (bds, _bds_rx) = spy_backend().await;
     let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0)))
         .await
         .expect("reserve a demultiplexer port");
@@ -202,6 +228,7 @@ async fn the_listening_signal_is_raised_only_once_the_port_accepts() {
         bvc_server_lib::demux::ApiBind::new(api.port()),
         None,
         None,
+        bvc_server_lib::demux::ApiBind::new(bds.port()),
     );
     let mut listening = demux.listening();
     assert!(!*listening.borrow(), "nothing is listening before start");
@@ -281,7 +308,8 @@ async fn send_plain(port: u16, wait: Duration) -> Vec<u8> {
 async fn plain_http_from_loopback_reaches_the_plain_backend() {
     let (api, mut api_rx) = spy_backend().await;
     let plain = echo_backend().await;
-    let port = demux_with_plain(api, None, Some(plain)).await;
+    let (bds, _bds_rx) = spy_backend().await;
+    let port = demux_with_plain(api, None, Some(plain), bds).await;
 
     let echoed = send_plain(port, Duration::from_secs(3)).await;
 
@@ -320,7 +348,8 @@ async fn tls_still_routes_by_alpn_with_the_branch_on() {
     let (api, mut api_rx) = spy_backend().await;
     let (websocket, mut websocket_rx) = spy_backend().await;
     let (plain, mut plain_rx) = spy_backend().await;
-    let port = demux_with_plain(api, Some(websocket), Some(plain)).await;
+    let (bds, _bds_rx) = spy_backend().await;
+    let port = demux_with_plain(api, Some(websocket), Some(plain), bds).await;
 
     offer_alpn(port, &[b"h2", b"http/1.1"]).await;
     assert!(
@@ -338,4 +367,79 @@ async fn tls_still_routes_by_alpn_with_the_branch_on() {
         !received(&mut plain_rx).await,
         "TLS traffic must never reach the plain backend"
     );
+}
+
+/// The API listener accepts nothing older than TLS 1.3, so a hello that does not offer it
+/// goes to the BDS listener, which is where the older clients are served.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tls12_only_hello_reaches_the_bds_listener() {
+    let (api, mut api_rx) = spy_backend().await;
+    let (bds, mut bds_rx) = spy_backend().await;
+    let port = demux_with_bds(api, None, bds).await;
+
+    offer(port, &[], &[&rustls::version::TLS12]).await;
+
+    assert!(
+        received(&mut bds_rx).await,
+        "a client without TLS 1.3 must reach the BDS listener"
+    );
+    assert!(
+        !received(&mut api_rx).await,
+        "the API must not see a hello that cannot complete there"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tls13_hello_reaches_the_api_not_the_bds_listener() {
+    let (api, mut api_rx) = spy_backend().await;
+    let (bds, mut bds_rx) = spy_backend().await;
+    let port = demux_with_bds(api, None, bds).await;
+
+    offer(port, &[], &[&rustls::version::TLS13]).await;
+
+    assert!(
+        received(&mut api_rx).await,
+        "a TLS 1.3 client must reach the API"
+    );
+    assert!(
+        !received(&mut bds_rx).await,
+        "the BDS listener must not see a TLS 1.3 client"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_hello_offering_tls12_and_tls13_reaches_the_api() {
+    let (api, mut api_rx) = spy_backend().await;
+    let (bds, mut bds_rx) = spy_backend().await;
+    let port = demux_with_bds(api, None, bds).await;
+
+    offer(port, &[], &[&rustls::version::TLS13, &rustls::version::TLS12]).await;
+
+    assert!(
+        received(&mut api_rx).await,
+        "a client that offers TLS 1.3 among others must reach the API"
+    );
+    assert!(
+        !received(&mut bds_rx).await,
+        "the BDS listener must not see a client that offers TLS 1.3"
+    );
+}
+
+/// The voice check comes first: a TLS 1.2 voice client is refused by the WebSocket
+/// listener, not handed to the BDS listener.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tls12_hello_with_the_voice_protocol_reaches_the_websocket_listener() {
+    let (api, mut api_rx) = spy_backend().await;
+    let (websocket, mut websocket_rx) = spy_backend().await;
+    let (bds, mut bds_rx) = spy_backend().await;
+    let port = demux_with_bds(api, Some(websocket), bds).await;
+
+    offer(port, &[VoiceProtocol::ALPN], &[&rustls::version::TLS12]).await;
+
+    assert!(
+        received(&mut websocket_rx).await,
+        "a voice client must reach the WebSocket listener whatever TLS version it offers"
+    );
+    assert!(!received(&mut api_rx).await, "the API must not see voice");
+    assert!(!received(&mut bds_rx).await, "the BDS listener must not see voice");
 }

@@ -5,6 +5,7 @@ pub mod ca_cert;
 pub mod enrollment;
 pub mod node_key;
 pub mod readiness;
+pub mod runtime_error;
 pub mod secret_store;
 pub mod position_updater;
 pub mod state;
@@ -21,9 +22,9 @@ pub use ca_store::CaStore;
 pub use node_key::NodeKeyStore;
 pub use secret_store::{SecretName, SecretStore};
 pub use readiness::ReadinessState;
+pub use runtime_error::RuntimeError;
 pub use state::RuntimeState;
 
-use anyhow::anyhow;
 use common::curia;
 use sea_orm::{ConnectOptions, Database, DatabaseConnection};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -93,7 +94,7 @@ impl ServerRuntime {
     /// Create a new runtime from JSON config string
     pub fn from_json(json: &str) -> Result<Self, anyhow::Error> {
         let config: ApplicationConfig = serde_json::from_str(json)
-            .map_err(|e| anyhow!("Failed to parse config JSON: {}", e))?;
+            .map_err(RuntimeError::ConfigJson)?;
         Self::new(config)
     }
 
@@ -167,7 +168,7 @@ impl ServerRuntime {
     /// Initialize and start the server (async)
     pub async fn start_async(&mut self) -> Result<(), anyhow::Error> {
         if self.state != RuntimeState::Stopped {
-            return Err(anyhow!("Server is already running or starting"));
+            return Err(RuntimeError::AlreadyRunning.into());
         }
 
         self.state = RuntimeState::Starting;
@@ -190,7 +191,7 @@ impl ServerRuntime {
             use migration::MigratorTrait;
             migration::Migrator::up(db_conn.as_ref(), None)
                 .await
-                .map_err(|e| anyhow!("running migrations: {}", e))?;
+                .map_err(RuntimeError::Migrations)?;
         }
 
         // Created even when this server does not enroll, so the probe route answers 404.
@@ -207,13 +208,13 @@ impl ServerRuntime {
         // token, manual paths, or an ACME block. Checked before any of them is acted
         // on, so a conflict between the other two is caught as well.
         if let Some(conflict) = self.config.server.tls_source_conflict() {
-            return Err(anyhow!(conflict));
+            return Err(RuntimeError::ConfigProblem(conflict).into());
         }
         if let Some(problem) = self.config.server.tls_play_address_problem() {
-            return Err(anyhow!(problem));
+            return Err(RuntimeError::ConfigProblem(problem).into());
         }
         if let Some(problem) = self.config.server.tls_names_problem() {
-            return Err(anyhow!(problem));
+            return Err(RuntimeError::ConfigProblem(problem).into());
         }
 
         // Resolved whether or not peering is configured. Deferring this to the peering
@@ -272,18 +273,12 @@ impl ServerRuntime {
             .server
             .unbracketed_listen()
             .parse()
-            .map_err(|e| {
-                anyhow!(
-                    "server.listen = \"{}\" is not an IP address: {e}",
-                    self.config.server.listen
-                )
+            .map_err(|error| RuntimeError::ListenAddress {
+                listen: self.config.server.listen.clone(),
+                error,
             })?;
-        let public_port = u16::try_from(self.config.server.port).map_err(|_| {
-            anyhow!(
-                "server.port = {} is outside the range of a TCP port",
-                self.config.server.port
-            )
-        })?;
+        let public_port = u16::try_from(self.config.server.port)
+            .map_err(|_| RuntimeError::PortOutOfRange(self.config.server.port))?;
 
         if let Some(play) = self.config.server.tls.play.clone() {
             // `PlayTls::problem` has already rejected a value that is not an IP address.
@@ -309,12 +304,7 @@ impl ServerRuntime {
                 .server
                 .enrollment
                 .port(self.config.server.port)
-                .ok_or_else(|| {
-                    anyhow!(
-                        "server.port = {} does not fit a port number; set server.enrollment.port",
-                        self.config.server.port
-                    )
-                })?;
+                .ok_or(RuntimeError::PlayPortUnfit(self.config.server.port))?;
             let quic_port = self
                 .config
                 .server
@@ -345,7 +335,7 @@ impl ServerRuntime {
             let client = self
                 .relay_session(db_conn.as_ref(), &node_secret)
                 .await?
-                .ok_or_else(|| anyhow!("server.tls.play needs a build with a registry"))?;
+                .ok_or(RuntimeError::PlayNeedsRegistry)?;
 
             match play.address() {
                 Some(address) => {
@@ -366,11 +356,34 @@ impl ServerRuntime {
             play_renewal = Some((service, name));
         }
 
-        // Database-backed, materialised to disk. The TLS stacks take file paths and read them
-        // once at ignite, so the bytes have to land somewhere readable — but the durable copy
-        // lives in the database, which is what lets a container run without a persistent
-        // volume.
-        let (_ca_pem, _ca_key_pem) = self.generate_ca(db_conn.as_ref()).await?;
+        // Database-backed, with the root and the server chain written to disk for the
+        // components that take file paths. The durable copy lives in the database, which is
+        // what lets a container run without a persistent volume.
+        let ca_rotation = crate::services::CaRotationService::new_shared(
+            db_conn.clone(),
+            self.config.server.tls.certs_path.clone(),
+            self.certificate_names(),
+            time::OffsetDateTime::now_utc(),
+        )
+        .await?;
+        let anchor_certificate = CaStore::identity_certificate(db_conn.as_ref()).await?;
+
+        // A certificate path that names the root now presents the server chain instead: the
+        // root certificate is a trust anchor and cannot answer a handshake.
+        let (presented_certificate, presented_key, remapped) =
+            ca_store::CaDiskMaterial::presented_paths(
+                &self.config.server.tls.certificate,
+                &self.config.server.tls.key,
+                &self.config.server.tls.certs_path,
+            );
+        if remapped {
+            curia::warn!(
+                "server.tls.certificate names ca.crt, which is now the root certificate. The server presents server.crt instead.",
+                { "certificate": presented_certificate.clone() }
+            );
+            self.config.server.tls.certificate = presented_certificate;
+            self.config.server.tls.key = presented_key;
+        }
 
         // Resolved before any component clones the config. A configured value wins and is
         // mirrored into the database; otherwise the stored value is used or a pre-database
@@ -402,15 +415,13 @@ impl ServerRuntime {
             let service = match acme_config.provider_kind()? {
                 // `Acme` cannot carry the enrollment client, so it is built here.
                 crate::config::AcmeProviderKind::BvcRelay => {
-                    let name = assigned_name.clone().ok_or_else(|| {
-                        anyhow!("the bvc-relay acme provider requires an assigned name")
-                    })?;
+                    let name = assigned_name
+                        .clone()
+                        .ok_or(RuntimeError::AcmeNeedsAssignedName)?;
                     let client = self
                         .relay_session(db_conn.as_ref(), &node_secret)
                         .await?
-                        .ok_or_else(|| {
-                            anyhow!("the bvc-relay acme provider requires a registry")
-                        })?;
+                        .ok_or(RuntimeError::AcmeNeedsRegistry)?;
                     let address = self.config.server.enrollment.address().map(str::to_string);
                     match self.config.server.enrollment.port(self.config.server.port) {
                         Some(port) => {
@@ -490,7 +501,7 @@ impl ServerRuntime {
             let mut pr = self
                 .player_registrar
                 .write()
-                .map_err(|_| anyhow!("player_registrar lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("player_registrar"))?;
             *pr = Some(player_registrar.clone());
         }
 
@@ -498,7 +509,7 @@ impl ServerRuntime {
             let mut aps = self
                 .admin_permission_service
                 .write()
-                .map_err(|_| anyhow!("admin_permission_service lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("admin_permission_service"))?;
             *aps = Some(AdminPermissionService::new(
                 db_conn.clone(),
                 player_registrar.clone(),
@@ -510,7 +521,7 @@ impl ServerRuntime {
             let mut is = self
                 .identity_service
                 .write()
-                .map_err(|_| anyhow!("identity_service lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("identity_service"))?;
             *is = Some(identity_service.clone());
         }
 
@@ -519,6 +530,7 @@ impl ServerRuntime {
             self.config.clone(),
             session_authorization.clone(),
             db_conn.clone(),
+            ca_rotation.quic_tls(),
         );
         let readiness_state = readiness::ReadinessState::new_shared();
         quic_manager.set_readiness(readiness_state.clone());
@@ -548,7 +560,7 @@ impl ServerRuntime {
         // on shutdown for a final flush.
         let (metrics, posthog_handle) = crate::services::MetricsService::new_shared(
             self.config.server.features.telemetry,
-            &self.config.server.tls.certs_path,
+            &anchor_certificate,
             &self.config.server.tls.certificate,
             features_enabled,
             ca_minted,
@@ -660,7 +672,7 @@ impl ServerRuntime {
             let mut wr = self
                 .webhook_receiver
                 .write()
-                .map_err(|_| anyhow!("webhook_receiver lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("webhook_receiver"))?;
             *wr = Some(webhook_receiver.clone());
         }
 
@@ -669,7 +681,7 @@ impl ServerRuntime {
             let mut cm = self
                 .cache_manager
                 .write()
-                .map_err(|_| anyhow!("cache_manager lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("cache_manager"))?;
             *cm = Some(cache_manager.clone());
         }
 
@@ -696,14 +708,14 @@ impl ServerRuntime {
             let mut aps = self
                 .audio_playback_service
                 .write()
-                .map_err(|_| anyhow!("audio_playback_service lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("audio_playback_service"))?;
             *aps = Some(audio_playback_service.clone());
         }
         {
             let mut dc = self
                 .db_conn
                 .write()
-                .map_err(|_| anyhow!("db_conn lock poisoned"))?;
+                .map_err(|_| RuntimeError::LockPoisoned("db_conn"))?;
             *dc = Some(db_conn.clone());
         }
 
@@ -773,6 +785,10 @@ impl ServerRuntime {
             cache_manager.group_link_leases(),
         );
 
+        // The TLS 1.2 listener for the BDS mod, reserved the same way and reached only
+        // through the demultiplexer.
+        let bds_bind = crate::demux::ApiBind::reserve()?;
+
         // Built first, from clones, because the TLS manager below takes ownership of the
         // originals. Every `.manage(...)` is the same `Arc`, so a mod and a player see the
         // same state.
@@ -799,8 +815,29 @@ impl ServerRuntime {
             )
         });
 
+        let bds_manager = RocketManager::new(
+            self.config.clone(),
+            RocketListener::Bds,
+            bds_bind.clone(),
+            webhook_receiver.clone(),
+            cache_manager.clone(),
+            player_registrar.clone(),
+            identity_service.clone(),
+            audio_playback_service.clone(),
+            bedrock_event_service.clone(),
+            chat_service.clone(),
+            cert_service.clone(),
+            certificate_revocations.clone(),
+            Some(audio_stream_token_cache.clone()),
+            metrics.clone(),
+            readiness_state.clone(),
+            enrollment_nonce.clone(),
+            peer_plane.clone(),
+            access_token_service.clone(),
+        );
+
         // Create Rocket manager
-        let rocket_manager = RocketManager::new(
+        let mut rocket_manager = RocketManager::new(
             self.config.clone(),
             RocketListener::Public,
             api_bind.clone(),
@@ -820,6 +857,8 @@ impl ServerRuntime {
             peer_plane,
             access_token_service.clone(),
         );
+        rocket_manager.set_client_verifier(ca_rotation.optional_verifier());
+        rocket_manager.set_ca_rotation(ca_rotation.clone());
 
         self.state = RuntimeState::Running;
 
@@ -906,7 +945,7 @@ impl ServerRuntime {
         let (mut websocket_listener, websocket_bind) = crate::stream::session::WebSocketListener::bind(
             &self.config.server.tls.certificate,
             &self.config.server.tls.key,
-            &format!("{}/ca.crt", self.config.server.tls.certs_path),
+            ca_rotation.mandatory_verifier(),
             quic_manager.session_spawner(),
             session_authorization.clone(),
             db_conn.clone(),
@@ -923,6 +962,7 @@ impl ServerRuntime {
             api_bind,
             Some(websocket_bind),
             mod_loopback_bind,
+            bds_bind,
         );
 
         // Once the public port accepts connections, tell the operator the address players
@@ -998,8 +1038,13 @@ impl ServerRuntime {
                 None => std::future::pending().await,
             }
         });
+        let mut bds = Box::pin(bds_manager.start());
         let mut relaunch_rocket = false;
+        let mut relaunch_bds = false;
         let mut reap_interval = tokio::time::interval(std::time::Duration::from_secs(60));
+        let mut ca_interval = tokio::time::interval(std::time::Duration::from_secs(3600));
+        let mut chain_changes = ca_rotation.presented_chain_changes();
+        let (server_certificate_path, _) = ca_rotation.server_certificate_paths();
         loop {
             tokio::select! {
                 result = &mut quic => {
@@ -1036,6 +1081,19 @@ impl ServerRuntime {
                         break;
                     }
                 }
+                result = bds.as_mut() => {
+                    if relaunch_bds {
+                        relaunch_bds = false;
+                        curia::info!("Relaunching the BDS listener with renewed certificate");
+                        bds = Box::pin(bds_manager.start());
+                    } else {
+                        match result {
+                            Ok(_) => curia::info!("BDS listener stopped normally"),
+                            Err(e) => curia::error!("BDS listener error", { "error": e.to_string() }),
+                        }
+                        break;
+                    }
+                }
                 result = loopback.as_mut() => {
                     match result {
                         Ok(_) => curia::info!("Mod loopback listener stopped normally"),
@@ -1048,8 +1106,12 @@ impl ServerRuntime {
                     // Logged inside; a failed reload leaves the previous certificate serving.
                     let _ = websocket_certificates.reload();
                     relaunch_rocket = true;
+                    relaunch_bds = true;
                     if let Err(e) = rocket_manager.stop().await {
                         curia::error!("Failed to stop Rocket for certificate reload: {}", e);
+                    }
+                    if let Err(e) = bds_manager.stop().await {
+                        curia::error!("Failed to stop the BDS listener for certificate reload", { "error": e.to_string() });
                     }
                 }
                 _ = shutdown_notify.notified() => {
@@ -1059,6 +1121,28 @@ impl ServerRuntime {
                 _ = reap_interval.tick() => {
                     connection_registry.reap_stale_channels();
                     channel_reaper.sweep().await;
+                }
+                _ = ca_interval.tick() => {
+                    match ca_rotation.tick(time::OffsetDateTime::now_utc()).await {
+                        Err(e) => curia::error!("certificate authority tick failed", { "error": format!("{e:#}") }),
+                        Ok(crate::services::CaTickOutcome::Unchanged) => {}
+                        Ok(outcome) => curia::info!("certificate authority tick changed the certificates", { "outcome": format!("{outcome:?}") }),
+                    }
+                }
+                Ok(()) = chain_changes.changed() => {
+                    if self.config.server.tls.certificate == server_certificate_path {
+                        curia::info!("The server certificate changed; bouncing the HTTP listener");
+                        // Logged inside; a failed reload leaves the previous certificate serving.
+                        let _ = websocket_certificates.reload();
+                        relaunch_rocket = true;
+                        relaunch_bds = true;
+                        if let Err(e) = rocket_manager.stop().await {
+                            curia::error!("Failed to stop Rocket for certificate reload: {}", e);
+                        }
+                        if let Err(e) = bds_manager.stop().await {
+                            curia::error!("Failed to stop the BDS listener for certificate reload", { "error": e.to_string() });
+                        }
+                    }
                 }
             }
         }
@@ -1109,6 +1193,10 @@ impl ServerRuntime {
 
         if let Err(e) = rocket_manager.stop().await {
             curia::error!("Error stopping Rocket server: {}", e);
+        }
+
+        if let Err(e) = bds_manager.stop().await {
+            curia::error!("Error stopping the BDS listener", { "error": e.to_string() });
         }
 
         if let Some(manager) = &loopback_manager {
@@ -1184,15 +1272,15 @@ impl ServerRuntime {
     pub async fn update_positions(
         &self,
         players: Vec<common::PlayerEnum>,
-    ) -> Result<(), anyhow::Error> {
+    ) -> Result<(), RuntimeError> {
         let wr_guard = self
             .webhook_receiver
             .read()
-            .map_err(|_| anyhow!("Failed to acquire webhook_receiver lock"))?;
+            .map_err(|_| RuntimeError::WebhookReceiverLock)?;
 
         let webhook_receiver = wr_guard
             .as_ref()
-            .ok_or_else(|| anyhow!("Server not started - webhook_receiver not available"))?;
+            .ok_or(RuntimeError::WebhookReceiverUnavailable)?;
 
         position_updater::PositionUpdater::broadcast_positions(players, webhook_receiver).await;
         Ok(())
@@ -1367,13 +1455,13 @@ impl ServerRuntime {
         anyhow::Error,
     > {
         if crate::config::Registry::peerlink().is_none() {
-            return Err(anyhow!("server.tls.play needs a build with a registry"));
+            return Err(RuntimeError::PlayNeedsRegistry.into());
         }
 
         let client = self
             .dial_registry(node_secret)
             .await?
-            .ok_or_else(|| anyhow!("server.tls.play needs a build with a registry"))?;
+            .ok_or(RuntimeError::PlayNeedsRegistry)?;
         let service = crate::services::play::PlayService::new_shared(
             crate::services::play::PlayAuthority::Relay(client),
             db_conn,
@@ -1412,7 +1500,7 @@ impl ServerRuntime {
         if let Some(client) = self
             .relay_enrollment
             .read()
-            .map_err(|_| anyhow!("relay enrollment lock poisoned"))?
+            .map_err(|_| RuntimeError::LockPoisoned("relay enrollment"))?
             .clone()
         {
             return Ok(Some(client));
@@ -1435,7 +1523,7 @@ impl ServerRuntime {
         };
 
         let addr = bvc_relay::node::PeerTicket::parse(&peerlink)
-            .map_err(|e| anyhow!("the baked-in BVC_REGISTRY_PEERLINK is not a peer link: {e}"))?;
+            .map_err(RuntimeError::BakedPeerLink)?;
 
         let identity = bvc_relay::node::NodeIdentity::from_secret_bytes(node_secret);
         let client =
@@ -1443,18 +1531,16 @@ impl ServerRuntime {
 
         self.relay_enrollment
             .write()
-            .map_err(|_| anyhow!("relay enrollment lock poisoned"))?
+            .map_err(|_| RuntimeError::LockPoisoned("relay enrollment"))?
             .replace(client.clone());
 
         Ok(Some(client))
     }
 
-    async fn generate_ca<C: sea_orm::ConnectionTrait>(
-        &self,
-        conn: &C,
-    ) -> Result<(String, String), anyhow::Error> {
-        let mut san_names = self.config.server.tls.names.clone();
-        san_names.append(&mut self.config.server.tls.ips.clone());
-        ca_store::CaStore::ensure(conn, &self.config.server.tls.certs_path, &san_names).await
+    // The names and addresses the server certificate must cover.
+    fn certificate_names(&self) -> Vec<String> {
+        let mut names = self.config.server.tls.names.clone();
+        names.extend(self.config.server.tls.ips.clone());
+        names
     }
 }

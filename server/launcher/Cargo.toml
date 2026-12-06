@@ -23,7 +23,8 @@ anyhow = { version = "^1.0" }
 serde = { version = "^1", features = ["derive"] }
 serde_json = { version = "^1", features = ["preserve_order"] }
 hcl-rs = { version = "^0.19" }
-reqwest = { version = "^0.12", default-features = false, features = ["blocking", "rustls-tls", "json"] }
+common = { path = "../../common", default-features = false }
+reqwest = { version = "^0.12", default-features = false, features = ["blocking", "rustls-tls-no-provider", "json"] }
 zip = { version = "^4", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 zuri_nbt = { version = "^0.5" }
 
@@ -34,3 +35,5 @@ signal-hook = { version = "^0.3" }
 
 [dev-dependencies]
 tempfile = { version = "^3" }
+rcgen = { version = "^0.14" }
+rustls = { version = "^0.23" }

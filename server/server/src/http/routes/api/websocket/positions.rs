@@ -99,7 +99,7 @@ pub fn positions(
                     break;
                 };
 
-                if stream.send(Message::Text(body)).await.is_err() {
+                if stream.send(Message::Text(body.into())).await.is_err() {
                     break;
                 }
             }

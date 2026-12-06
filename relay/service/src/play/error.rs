@@ -16,6 +16,16 @@ pub enum PlayError {
     AddressCgnat(std::net::IpAddr),
     #[error("signing the certificate failed: {0}")]
     Signer(String),
+    #[error("the play intermediate is unreadable: {0}")]
+    IntermediateUnreadable(String),
+    #[error("the play intermediate key does not match its certificate")]
+    IntermediateKeyMismatch,
+    #[error("the play intermediate certificate is not a CA")]
+    IntermediateNotCa,
+    #[error("the play intermediate does not chain to a built-in play root")]
+    IntermediateUntrusted,
+    #[error("the play intermediate expired at {0}")]
+    IntermediateExpired(String),
     #[error("binding the play DNS server on {address}: {source}")]
     Bind {
         address: SocketAddr,

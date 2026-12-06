@@ -93,6 +93,7 @@ impl ClientProc {
     /// from stdout into shared state.
     pub fn spawn(gamertag: &str, login_code: &str, server_url: &str, channel: &str) -> ClientProc {
         Self::spawn_inner(
+            Self::bin_path(),
             gamertag,
             login_code,
             server_url,
@@ -100,6 +101,44 @@ impl ClientProc {
             None,
             Transport::Quic,
         )
+    }
+
+    /// Where the e2e bin of another source tree lands, given that tree's root. The harness
+    /// crate belongs to that tree's root workspace, so the path has the same shape as
+    /// `bin_path`.
+    pub fn bin_path_in(tree_root: &std::path::Path) -> PathBuf {
+        tree_root
+            .join("target")
+            .join("debug")
+            .join(Self::bin_file_name())
+    }
+
+    /// `spawn` with an e2e bin other than the one built from this tree, such as the bin of
+    /// an earlier release.
+    pub fn spawn_with_bin(
+        bin: PathBuf,
+        gamertag: &str,
+        login_code: &str,
+        server_url: &str,
+        channel: &str,
+    ) -> ClientProc {
+        Self::spawn_inner(
+            bin,
+            gamertag,
+            login_code,
+            server_url,
+            channel,
+            None,
+            Transport::Quic,
+        )
+    }
+
+    /// The process exit code when the bin has already exited, `None` while it runs.
+    pub fn exit_code(&mut self) -> Option<i32> {
+        match self.child.try_wait() {
+            Ok(Some(status)) => Some(status.code().unwrap_or(-1)),
+            _ => None,
+        }
     }
 
     /// Spawns a client that runs its voice session over the WebSocket transport.
@@ -116,6 +155,7 @@ impl ClientProc {
         channel: &str,
     ) -> ClientProc {
         Self::spawn_inner(
+            Self::bin_path(),
             gamertag,
             login_code,
             server_url,
@@ -134,6 +174,7 @@ impl ClientProc {
         channel_id: Option<&str>,
     ) -> ClientProc {
         Self::spawn_inner(
+            Self::bin_path(),
             gamertag,
             login_code,
             server_url,
@@ -154,6 +195,7 @@ impl ClientProc {
         channel_id: Option<&str>,
     ) -> ClientProc {
         Self::spawn_inner(
+            Self::bin_path(),
             gamertag,
             login_code,
             server_url,
@@ -164,6 +206,7 @@ impl ClientProc {
     }
 
     fn spawn_inner(
+        bin: PathBuf,
         gamertag: &str,
         login_code: &str,
         server_url: &str,
@@ -171,7 +214,6 @@ impl ClientProc {
         channel_id: Option<&str>,
         transport: Transport,
     ) -> ClientProc {
-        let bin = Self::bin_path();
         assert!(
             bin.exists(),
             "e2e harness not found at {}; build it first with \
@@ -301,6 +343,25 @@ impl ClientProc {
                         }
                         Ok(OutMsg::WireCapture(capture)) => {
                             reader_state.lock().unwrap().wire_capture = Some(capture);
+                        }
+                        Ok(OutMsg::ServerStateRefreshed {
+                            certificate_ca,
+                            certificate,
+                        }) => {
+                            reader_state.lock().unwrap().refreshed =
+                                Some((certificate_ca, certificate));
+                        }
+                        Ok(OutMsg::CredentialsRead {
+                            certificate_ca,
+                            certificate,
+                            vault_file,
+                            legacy_entries,
+                        }) => {
+                            reader_state.lock().unwrap().credentials =
+                                Some((certificate_ca, certificate, vault_file, legacy_entries));
+                        }
+                        Ok(OutMsg::Reconnected { ok, error }) => {
+                            reader_state.lock().unwrap().reconnected = Some((ok, error));
                         }
                         Err(_) => break,
                     }
@@ -580,6 +641,133 @@ impl ClientProc {
                 ));
             }
             std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    /// Replace the stored credentials with the given ones and rebuild the API client from them.
+    pub fn seed_credentials(
+        &self,
+        certificate_ca: &str,
+        certificate: &str,
+        certificate_key: &str,
+        timeout: Duration,
+    ) -> Result<(), String> {
+        self.channel_op(
+            InMsg::SeedCredentials {
+                certificate_ca: certificate_ca.to_string(),
+                certificate: certificate.to_string(),
+                certificate_key: certificate_key.to_string(),
+            },
+            "seed_credentials",
+            timeout,
+        )
+    }
+
+    /// Ask the server for its state and return the (root, certificate) the keyring holds after
+    /// the client applied it.
+    pub fn refresh_server_state(&self, timeout: Duration) -> Result<(String, String), String> {
+        {
+            let mut state = self.state.lock().unwrap();
+            state.refreshed = None;
+            state.last_channel_failure = None;
+        }
+        self.send(&InMsg::RefreshServerState);
+
+        let deadline = Instant::now() + timeout;
+        loop {
+            {
+                let state = self.state.lock().unwrap();
+                if let Some(refreshed) = &state.refreshed {
+                    return Ok(refreshed.clone());
+                }
+                if let Some((failed, error)) = &state.last_channel_failure
+                    && failed == "refresh_server_state"
+                {
+                    return Err(error.clone());
+                }
+            }
+            if Instant::now() >= deadline {
+                return Err(format!(
+                    "timed out waiting for the state refresh after {timeout:?}"
+                ));
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Replace the stored login with the plain per-field keyring entries a beta.27 client wrote.
+    pub fn seed_legacy_keyring(
+        &self,
+        certificate_ca: &str,
+        certificate: &str,
+        certificate_key: &str,
+        timeout: Duration,
+    ) -> Result<(), String> {
+        self.channel_op(
+            InMsg::SeedLegacyKeyring {
+                certificate_ca: certificate_ca.to_string(),
+                certificate: certificate.to_string(),
+                certificate_key: certificate_key.to_string(),
+            },
+            "seed_legacy_keyring",
+            timeout,
+        )
+    }
+
+    /// Read the stored login from the keyring or the vault, not from memory. Returns the root,
+    /// the certificate, whether a vault file exists and whether any plain entry is left.
+    pub fn read_credentials(
+        &self,
+        timeout: Duration,
+    ) -> Result<(String, String, bool, bool), String> {
+        {
+            let mut state = self.state.lock().unwrap();
+            state.credentials = None;
+            state.last_channel_failure = None;
+        }
+        self.send(&InMsg::ReadCredentials);
+
+        let deadline = Instant::now() + timeout;
+        loop {
+            {
+                let state = self.state.lock().unwrap();
+                if let Some(credentials) = &state.credentials {
+                    return Ok(credentials.clone());
+                }
+                if let Some((failed, error)) = &state.last_channel_failure
+                    && failed == "read_credentials"
+                {
+                    return Err(error.clone());
+                }
+            }
+            if Instant::now() >= deadline {
+                return Err(format!(
+                    "timed out waiting for the credentials after {timeout:?}"
+                ));
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Connect the voice stream again from the stored credentials. `Ok(())` means the connect
+    /// succeeded; `Err` carries the production connect error.
+    pub fn reconnect(&self, timeout: Duration) -> Result<(), String> {
+        self.state.lock().unwrap().reconnected = None;
+        self.send(&InMsg::Reconnect);
+
+        let deadline = Instant::now() + timeout;
+        loop {
+            if let Some((ok, error)) = self.state.lock().unwrap().reconnected.clone() {
+                return if ok {
+                    Ok(())
+                } else {
+                    Err(error.unwrap_or_default())
+                };
+            }
+            if Instant::now() >= deadline {
+                return Err(format!("timed out waiting for Reconnected after {timeout:?}"));
+            }
+            std::thread::sleep(Duration::from_millis(10));
         }
     }
 

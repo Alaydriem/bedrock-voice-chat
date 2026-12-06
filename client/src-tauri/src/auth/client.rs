@@ -1,15 +1,13 @@
-use anyhow::anyhow;
-use base64::{Engine as _, engine::general_purpose};
 use common::request::{CodeLoginRequest, LoginRequest};
+use common::consts::version::PROTOCOL_VERSION;
 use common::response::ApiConfigResponse;
+use common::response::api::config::ProtocolCompatibility;
 use common::response::{JsonMessage, LoginResponse};
-use tauri_plugin_http::reqwest::{
-    StatusCode,
-    header::{HeaderMap, HeaderValue},
-};
+use tauri_plugin_http::reqwest::StatusCode;
 
+use crate::auth::LoginError;
 use crate::auth::LoginFailure;
-use crate::auth::NcryptfClient;
+use crate::auth::LoginHttpClient;
 use crate::auth::ServerCheckClassifier;
 use common::structs::reachability::{
     AddressFamilyPreference, ServerCheckFailure, ServerCheckReport,
@@ -32,9 +30,8 @@ impl AuthClient {
         server: String,
         preference: AddressFamilyPreference,
     ) -> ServerCheckReport {
-        let endpoint =
-            super::ServerUrlPath::join(&server, super::ncryptf_client::CONFIG_ENDPOINT);
-        let client = NcryptfClient::get_reqwest_client(preference);
+        let endpoint = super::ServerUrlPath::join(&server, LoginHttpClient::CONFIG_ENDPOINT);
+        let client = LoginHttpClient::build(preference);
 
         let response = match client.get(&endpoint).send().await {
             Ok(response) => response,
@@ -69,104 +66,99 @@ impl AuthClient {
         }
     }
 
+    /// Reads the server's protocol before a login is posted. A mismatch is refused here,
+    /// so a code is never sent to a server that would refuse it.
+    async fn check_compatibility(
+        server: &str,
+        preference: AddressFamilyPreference,
+    ) -> Result<ProtocolCompatibility, LoginError> {
+        match Self::fetch_public_config(server.to_string(), preference).await {
+            ServerCheckReport::Failed { detail, .. } => {
+                Err(LoginError::ServerCheckFailed { detail })
+            }
+            ServerCheckReport::Reachable { config } => {
+                let comparison =
+                    ProtocolCompatibility::between(&config.protocol_version, PROTOCOL_VERSION);
+                match comparison.fault_code() {
+                    Some(code) => Err(LoginError::ProtocolMismatch {
+                        code,
+                        server_protocol: config.protocol_version.to_string(),
+                        app_protocol: PROTOCOL_VERSION.to_string(),
+                    }),
+                    None => Ok(comparison),
+                }
+            }
+        }
+    }
+
+    /// Turns the server's 426 body into the error text the screens route on.
+    async fn upgrade_required(
+        response: tauri_plugin_http::reqwest::Response,
+        comparison: &ProtocolCompatibility,
+    ) -> LoginError {
+        let code = if comparison.client_too_old {
+            "VER01"
+        } else {
+            "VER02"
+        };
+        let body = response.text().await.unwrap_or_default();
+        let message = serde_json::from_str::<JsonMessage<serde_json::Value>>(&body)
+            .ok()
+            .and_then(|m| m.message)
+            .unwrap_or(body);
+        LoginError::UpgradeRequired { code, message }
+    }
+
     pub(crate) async fn server_login(
         server: String,
         code: String,
         redirect: String,
         preference: AddressFamilyPreference,
-    ) -> Result<LoginResponse, anyhow::Error> {
-        let payload = LoginRequest {
-            code: code.clone(),
-            redirect_uri: redirect,
-        };
+    ) -> Result<LoginResponse, LoginError> {
+        let comparison = Self::check_compatibility(&server, preference).await?;
 
-        // We're going to setup an ncryptf client
-        let ek = match NcryptfClient::get_ek(server.clone(), preference).await {
-            Ok(ek) => ek,
-            Err(e) => {
-                curia::error!("key exchange failed", { error: LoginFailure::describe(&server, &*e) });
-                return Err(anyhow!("Unable to reach the server for key exchange"));
-            }
-        };
+        let payload = LoginRequest::new(code.clone(), redirect);
 
-        let kp = common::ncryptflib::Keypair::new();
-
-        let mut headers = HeaderMap::new();
-        headers.insert(
-            "Content-Type",
-            HeaderValue::from_str("application/json").unwrap(),
-        );
-        headers.insert(
-            "Accept",
-            HeaderValue::from_str("application/vnd.ncryptf+json").unwrap(),
-        );
-        headers.insert("X-HashId", HeaderValue::from_str(&ek.hash_id).unwrap());
-        headers.insert(
-            "X-PubKey",
-            HeaderValue::from_str(&general_purpose::STANDARD.encode(kp.get_public_key())).unwrap(),
-        );
-
-        let endpoint = super::ServerUrlPath::join(&server, super::ncryptf_client::AUTH_ENDPOINT);
-        let client = NcryptfClient::get_reqwest_client(preference);
+        let endpoint = super::ServerUrlPath::join(&server, LoginHttpClient::AUTH_ENDPOINT);
+        let client = LoginHttpClient::build(preference);
 
         match client
             .post(endpoint.clone())
-            .headers(headers)
+            .header("Content-Type", "application/json")
+            .header("Accept", "application/json")
             .json(&payload)
             .send()
             .await
         {
             Ok(response) => match response.status() {
-                StatusCode::OK => match response.bytes().await {
-                    Ok(bytes) => {
-                        let bbody = general_purpose::STANDARD.decode(bytes.clone()).unwrap();
-                        let r = common::ncryptflib::Response::from(kp.get_secret_key()).unwrap();
-
-                        match r.decrypt(bbody, None, None) {
-                            Ok(json) => {
-                                match serde_json::from_str::<JsonMessage<LoginResponse>>(&json) {
-                                    Ok(response) => match response.data {
-                                        Some(data) => Ok(data),
-                                        None => Err(anyhow!("Login response contained no data")),
-                                    },
-                                    Err(e) => {
-                                        curia::error!("login response could not be parsed", { error: e.to_string() });
-                                        Err(anyhow!("Login response could not be parsed"))
-                                    }
-                                }
-                            }
-                            Err(e) => {
-                                curia::error!("login response could not be decrypted", { error: e.to_string() });
-                                return Err(anyhow!("Login response could not be decrypted"));
-                            }
-                        }
-                    }
+                StatusCode::OK => match response.json::<JsonMessage<LoginResponse>>().await {
+                    Ok(message) => match message.data {
+                        Some(data) => Ok(data),
+                        None => Err(LoginError::NoData),
+                    },
                     Err(e) => {
-                        curia::error!("login response could not be read", { error: e.to_string() });
-                        return Err(anyhow!("Login response could not be read"));
+                        curia::error!("login response could not be parsed", { error: e.to_string() });
+                        Err(LoginError::Unparseable { source: e })
                     }
                 },
+                StatusCode::UPGRADE_REQUIRED => {
+                    Err(Self::upgrade_required(response, &comparison).await)
+                }
                 // The server answers 403 when the account authenticated with Xbox Live
                 // but is not authorized on this server (not registered, or banished).
-                StatusCode::FORBIDDEN => Err(anyhow!(
-                    "403 Forbidden: the server denied access for this account"
-                )),
+                StatusCode::FORBIDDEN => Err(LoginError::Forbidden),
                 // The sign-in itself did not complete: the authorization code was spent,
                 // expired, or refused. Retryable, and nothing to do with the account — so the
                 // wording avoids the words the caller reads as a denial.
-                StatusCode::UNAUTHORIZED => Err(anyhow!(
-                    "401 Unauthorized: the sign-in did not complete; please sign in again"
-                )),
+                StatusCode::UNAUTHORIZED => Err(LoginError::Unauthorized),
                 // Upstream identity providers, not us and not the account.
-                StatusCode::BAD_GATEWAY => Err(anyhow!(
-                    "502 Bad Gateway: Xbox Live could not be reached; please try again"
-                )),
-                status => Err(anyhow!("Login failed: server returned HTTP {}", status)),
+                StatusCode::BAD_GATEWAY => Err(LoginError::BadGateway),
+                status => Err(LoginError::UnexpectedStatus { status }),
             },
             Err(e) => {
                 let message = LoginFailure::describe(&endpoint, &e);
                 curia::error!("login request failed", { error: message.clone() });
-                Err(anyhow!(message))
+                Err(LoginError::Transport { message })
             }
         }
     }
@@ -175,86 +167,49 @@ impl AuthClient {
         server: String,
         code: String,
         preference: AddressFamilyPreference,
-    ) -> Result<LoginResponse, bool> {
-        let payload = CodeLoginRequest { code };
+    ) -> Result<LoginResponse, LoginError> {
+        let comparison = Self::check_compatibility(&server, preference).await?;
 
-        let ek = match NcryptfClient::get_ek(server.clone(), preference).await {
-            Ok(ek) => ek,
-            Err(e) => {
-                curia::error!("key exchange failed", { error: LoginFailure::describe(&server, &*e) });
-                return Err(false);
-            }
-        };
-
-        let kp = common::ncryptflib::Keypair::new();
-
-        let mut headers = HeaderMap::new();
-        headers.insert(
-            "Content-Type",
-            HeaderValue::from_str("application/json").unwrap(),
-        );
-        headers.insert(
-            "Accept",
-            HeaderValue::from_str("application/vnd.ncryptf+json").unwrap(),
-        );
-        headers.insert("X-HashId", HeaderValue::from_str(&ek.hash_id).unwrap());
-        headers.insert(
-            "X-PubKey",
-            HeaderValue::from_str(&general_purpose::STANDARD.encode(kp.get_public_key())).unwrap(),
-        );
+        let payload = CodeLoginRequest::new(code);
 
         let endpoint = super::ServerUrlPath::join(&server, Self::CODE_AUTH_ENDPOINT);
-        let client = NcryptfClient::get_reqwest_client(preference);
+        let client = LoginHttpClient::build(preference);
 
         match client
             .post(endpoint.clone())
-            .headers(headers)
+            .header("Content-Type", "application/json")
+            .header("Accept", "application/json")
             .json(&payload)
             .send()
             .await
         {
             Ok(response) => match response.status() {
-                StatusCode::OK => match response.bytes().await {
-                    Ok(bytes) => {
-                        let bbody = general_purpose::STANDARD.decode(bytes.clone()).unwrap();
-                        let r = common::ncryptflib::Response::from(kp.get_secret_key()).unwrap();
-
-                        match r.decrypt(bbody, None, None) {
-                            Ok(json) => {
-                                match serde_json::from_str::<JsonMessage<LoginResponse>>(&json) {
-                                    Ok(response) => match response.data {
-                                        Some(data) => Ok(data),
-                                        None => Err(false),
-                                    },
-                                    Err(e) => {
-                                        curia::error!("login response could not be parsed", { error: e.to_string() });
-                                        Err(false)
-                                    }
-                                }
-                            }
-                            Err(e) => {
-                                curia::error!("login response could not be decrypted", { error: e.to_string() });
-                                Err(false)
-                            }
-                        }
-                    }
+                StatusCode::OK => match response.json::<JsonMessage<LoginResponse>>().await {
+                    Ok(message) => match message.data {
+                        Some(data) => Ok(data),
+                        None => Err(LoginError::NoData),
+                    },
                     Err(e) => {
-                        curia::error!("login response could not be read", { error: e.to_string() });
-                        Err(false)
+                        curia::error!("login response could not be parsed", { error: e.to_string() });
+                        Err(LoginError::Unparseable { source: e })
                     }
                 },
+                StatusCode::UPGRADE_REQUIRED => {
+                    Err(Self::upgrade_required(response, &comparison).await)
+                }
                 _ => {
                     curia::error!("code login returned a non-200 status", {
                         status: response.status().as_u16(),
                     });
-                    Err(false)
+                    Err(LoginError::UnexpectedStatus {
+                        status: response.status(),
+                    })
                 }
             },
             Err(e) => {
-                curia::error!("code login request failed", {
-                    error: LoginFailure::describe(&endpoint, &e),
-                });
-                Err(false)
+                let message = LoginFailure::describe(&endpoint, &e);
+                curia::error!("code login request failed", { error: message.clone() });
+                Err(LoginError::Transport { message })
             }
         }
     }

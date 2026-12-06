@@ -91,6 +91,15 @@ export default class LoginCode extends BVCApp {
             window.location.replace("/setup");
         } catch (e) {
             logError(`Code login failed: ${String(e)}`);
+            const errorStr = String(e).toLowerCase();
+            if (errorStr.includes("ver01")) {
+                window.location.replace("/error?code=VER01");
+                return;
+            }
+            if (errorStr.includes("ver02")) {
+                window.location.replace("/error?code=VER02");
+                return;
+            }
             this.errorStore.set(I18n.t("That code was not accepted. Check it and try again."));
             this.isSubmittingStore.set(false);
         }

@@ -14,6 +14,7 @@ mod cache_manager;
 mod certificate_common_name;
 pub mod connection;
 mod connection_identity;
+mod error;
 mod packet_identity_stamp;
 pub mod path;
 pub mod peer;
@@ -25,6 +26,7 @@ use common::curia;
 use crate::config::ApplicationConfig;
 use crate::stream::session::SessionLink;
 use anyhow;
+use common::rustls::QuicServerTlsProvider;
 use common::s2n_quic::{Connection, Server};
 use common::structs::network::QuicCloseCode;
 use common::structs::packet::{PacketType, QuicNetworkPacket};
@@ -40,6 +42,7 @@ pub use cache_manager::{
 pub use certificate_common_name::CertificateCommonName;
 pub use connection::PrefixedConnectionIdFormat;
 pub use connection_identity::{ConnectionClassifier, ConnectionKind};
+pub use error::QuicServerError;
 pub use packet_identity_stamp::PacketIdentityStamp;
 pub use path::{PathObserver, PathObserverContext};
 pub use peer::identity::{PeerIdentityCapture, PeerIdentityContext};
@@ -68,6 +71,7 @@ pub struct QuicServerManager {
     /// the handshake cannot be left admitting revoked or banished certificates.
     authorization: Arc<crate::services::SessionAuthorizationService>,
     database: Arc<sea_orm::DatabaseConnection>,
+    tls: QuicServerTlsProvider,
 }
 
 impl QuicServerManager {
@@ -75,6 +79,7 @@ impl QuicServerManager {
         config: ApplicationConfig,
         authorization: Arc<crate::services::SessionAuthorizationService>,
         database: Arc<sea_orm::DatabaseConnection>,
+        tls: QuicServerTlsProvider,
     ) -> Self {
         let connection_registry = Arc::new(ConnectionRegistry::new());
         let (webhook_tx, webhook_rx) = mpsc::unbounded_channel();
@@ -97,6 +102,7 @@ impl QuicServerManager {
             readiness: None,
             authorization,
             database,
+            tls,
         }
     }
 
@@ -105,7 +111,7 @@ impl QuicServerManager {
     /// Handed to the WebSocket listener so both transports drive one implementation. It
     /// lives here because the registry and caches it closes over are built with this
     /// manager.
-    pub(crate) fn session_spawner(&self) -> Arc<crate::stream::session::SessionSpawner> {
+    pub fn session_spawner(&self) -> Arc<crate::stream::session::SessionSpawner> {
         self.session_spawner
             .get_or_init(|| {
                 crate::stream::session::SessionSpawner::new_shared(
@@ -130,18 +136,8 @@ impl QuicServerManager {
     // Builds the endpoint for one bind address. The TLS provider and the datagram
     // endpoint are each consumed by the builder and neither is Clone, so every
     // attempt constructs its own rather than sharing.
-    async fn build_endpoint(
-        &self,
-        bind_addr: &str,
-        ca_cert: &str,
-        ca_key: &str,
-    ) -> Result<Server, anyhow::Error> {
-        let provider = common::rustls::MtlsProvider::new_from_vec(
-            ca_cert.as_bytes().to_vec(),
-            ca_cert.as_bytes().to_vec(),
-            ca_key.as_bytes().to_vec(),
-        )
-        .await?;
+    async fn build_endpoint(&self, bind_addr: &str) -> Result<Server, anyhow::Error> {
+        let provider = self.tls.clone();
 
         let dg_endpoint = {
             let send_cap = if self.config.voice.datagram_send_capacity == 0 {
@@ -221,15 +217,13 @@ impl StreamTrait for QuicServerManager {
     async fn start(&mut self) -> Result<(), anyhow::Error> {
         curia::info!("Starting QUIC server manager");
 
-        let (ca_cert, ca_key) = self.get_certificates().await?;
-
         let preferred = self.config.server.quic_bind_addr(self.config.server.quic_port);
 
         // A failed v6 bind means the host has no IPv6 stack. Falling back keeps
         // those installs serving IPv4 across an upgrade instead of failing to
         // start, at the cost of being unreachable for IPv6-only clients — which is
         // what the warning says out loud.
-        let (server, bind_addr) = match self.build_endpoint(&preferred, &ca_cert, &ca_key).await {
+        let (server, bind_addr) = match self.build_endpoint(&preferred).await {
             Ok(server) => (server, preferred),
             Err(e) => {
                 let fallback = format!(
@@ -242,7 +236,7 @@ impl StreamTrait for QuicServerManager {
                     e,
                     fallback
                 );
-                let server = self.build_endpoint(&fallback, &ca_cert, &ca_key).await?;
+                let server = self.build_endpoint(&fallback).await?;
                 (server, fallback)
             }
         };
@@ -250,7 +244,7 @@ impl StreamTrait for QuicServerManager {
         let mut webhook_rx = self
             .webhook_rx
             .take()
-            .ok_or_else(|| anyhow::anyhow!("QUIC server already started"))?;
+            .ok_or(QuicServerError::AlreadyStarted)?;
         let cache_manager = self.cache_manager.clone();
         let connection_registry = self.connection_registry.clone();
         let player_cache = cache_manager.players().inner_arc();
@@ -259,7 +253,7 @@ impl StreamTrait for QuicServerManager {
         let mut shutdown_rx = self
             .shutdown_rx
             .take()
-            .ok_or_else(|| anyhow::anyhow!("QUIC server already started"))?;
+            .ok_or(QuicServerError::AlreadyStarted)?;
 
         curia::info!("QUIC server started on {}", bind_addr);
 
@@ -393,22 +387,6 @@ impl QuicServerManager {
 
     pub fn get_webhook_receiver(&self) -> &WebhookReceiver {
         &self.webhook_receiver
-    }
-
-    async fn get_certificates(&self) -> Result<(String, String), anyhow::Error> {
-        let cert_path = format!("{}/ca.crt", self.config.server.tls.certs_path);
-        let key_path = format!("{}/ca.key", self.config.server.tls.certs_path);
-
-        if let (Ok(cert), Ok(key)) = (
-            std::fs::read_to_string(&cert_path),
-            std::fs::read_to_string(&key_path),
-        ) {
-            return Ok((cert, key));
-        }
-
-        Err(anyhow::anyhow!(
-            "Certificates not found. Please generate certificates first."
-        ))
     }
 
     // The mTLS-verified Common Name for an accepted connection, captured during the

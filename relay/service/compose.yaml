@@ -22,8 +22,12 @@ services:
       BVC_REGISTRY_CLOUDFLARE_TOKEN: ${BVC_REGISTRY_CLOUDFLARE_TOKEN:?set a token reaching BOTH zones}
       # Optional under host networking, required on a bridged network. See config.example.hcl.
       BVC_RELAY_ADVERTISE_ADDRESS: ${BVC_RELAY_ADVERTISE_ADDRESS:-}
-    # No volume. The node key, the certificate and every assigned name live in the
-    # database, so this container keeps nothing of its own — replacing it loses nothing,
-    # and losing the database loses everything.
+    # The container keeps nothing of its own. The node key, the certificate and every
+    # assigned name live in the database, so replacing it loses nothing, and losing the
+    # database loses everything. The one mount is the play intermediate the operator
+    # installs.
     volumes:
       - ./config.example.hcl:/etc/bvc-relay/config.hcl:ro
+      # The play intermediate. The host directory and both files belong to 10001:10001, the
+      # user this image runs as; see docs/runbooks/play-ca-production-pqc.md step 7.
+      - /mnt/features_bedrock_voice_chat_ra1/data.bedrockvoicechat.com/play-ca:/var/lib/bvc-relay/play-ca:ro

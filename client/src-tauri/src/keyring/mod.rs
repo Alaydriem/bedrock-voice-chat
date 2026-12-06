@@ -1,9 +1,24 @@
 mod certificate_validator;
+mod credential_store;
+mod credential_vault;
 mod fault;
+mod key_slot;
+mod keyring_entries;
+mod keyring_error;
+mod os_keyring_entries;
 mod service;
-mod write_set;
+mod stored_login;
+mod vault_key;
+mod vault_store;
 
 pub(crate) use certificate_validator::CertificateValidator;
+pub use credential_store::CredentialStore;
+pub use credential_vault::CredentialVault;
 pub use fault::{KeyringFault, KeyringFaultKind};
-pub(crate) use service::KeyringService;
-pub use write_set::CredentialWriteSet;
+pub use keyring_entries::KeyringEntries;
+pub use keyring_error::KeyringError;
+pub use os_keyring_entries::OsKeyringEntries;
+pub use service::KeyringService;
+pub use stored_login::StoredLogin;
+pub use vault_key::VaultKey;
+pub use vault_store::VaultStore;

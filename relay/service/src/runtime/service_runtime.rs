@@ -15,14 +15,14 @@ use crate::discord::{DiscordBotClient, DiscordOAuthClient, IdentitySource, Membe
 use crate::dns::{CloudflareApi, CloudflareClient, ZoneWriter};
 use crate::http::{HttpServer, HttpState, Router as HttpRouter};
 use crate::play::{
-    OwnAddresses, PlayAddressProbe, PlayDnsServer, PlayIssuanceService, PlayNameService, PlayPlane,
-    PlayPreflightLimiter, PlayPreflightService, PlaySigner, PlayZone, PlayZoneNotifier,
-    StepCaSigner,
+    IntermediateSigner, OwnAddresses, PlayAddressProbe, PlayDnsServer, PlayIssuanceService,
+    PlayNameService, PlayPlane, PlayPreflightLimiter, PlayPreflightService, PlaySigner, PlayZone,
+    PlayZoneNotifier,
 };
 use crate::registry::ClaimService;
 use crate::registry::RegistryEndpoint;
 use crate::registry::RegistryService;
-use crate::runtime::TlsProvider;
+use crate::runtime::{ServiceRuntimeError, TlsProvider};
 use crate::scheduler::DailyScheduler;
 use crate::storage::{CertificateMaterial, CertificateStore, NodeKeyStore};
 use crate::validation::{AddressProbe, AddressVerifier, LiveAddressProbe, ValidationChecker};
@@ -127,12 +127,7 @@ impl ServiceRuntime {
             self.config
                 .http
                 .cloudflare()
-                .ok_or_else(|| {
-                    anyhow::anyhow!(
-                        "http.acme \"cloudflare\" is required: the registry needs a certificate \
-                         for its own hostname, and TLS is not optional"
-                    )
-                })?
+                .ok_or(ServiceRuntimeError::CloudflareRequired)?
                 .clone(),
             self.config.http.hostname.clone(),
             CertificateStore::new_shared(conn.clone()),
@@ -204,9 +199,10 @@ impl ServiceRuntime {
         // After the load, so the first NOTIFY is for a change and not for start-up.
         PlayZoneNotifier::new(zone.clone(), config.dns.clone()).spawn(cancel.clone());
 
-        let signer = PlaySigner::StepCa(StepCaSigner::new(&config.ca)?);
-        let issuance = PlayIssuanceService::new_shared(names.clone(), signer);
-        let probe = PlayAddressProbe::live(&config.ca)?;
+        let intermediate = IntermediateSigner::from_config(&config.ca)?;
+        let probe = PlayAddressProbe::live(intermediate.root_pem())?;
+        let issuance =
+            PlayIssuanceService::new_shared(names.clone(), PlaySigner::Intermediate(intermediate));
 
         curia::info!("Play names enabled", { "zone": config.zone.clone(), "dns": bound.join(",") });
 

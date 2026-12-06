@@ -47,8 +47,8 @@ impl Config {
         let player_record = match existing {
             Some(p) => p,
             // Created through the registrar rather than by inserting a row directly: a
-            // player needs a signed certificate, an ncryptf keypair and a signature keypair
-            // to authenticate at all, and only the registrar mints them.
+            // player needs a signed certificate to authenticate at all, and only the
+            // registrar mints one.
             None => self.create_player(cfg, &db).await,
         };
 

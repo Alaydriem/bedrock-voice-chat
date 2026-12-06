@@ -101,7 +101,7 @@ impl PermissionService {
                 active.update(conn).await?;
             }
             None => {
-                let now = common::ncryptflib::rocket::Utc::now().timestamp();
+                let now = chrono::Utc::now().timestamp();
                 let active = player_permission::ActiveModel {
                     id: ActiveValue::NotSet,
                     player_id: ActiveValue::Set(player_id),

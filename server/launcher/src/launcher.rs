@@ -96,6 +96,23 @@ impl Launcher {
         self.supervise(world_exists, packs.as_ref())
     }
 
+    /// Exit code of `prepare` when BDS has not created the world yet.
+    pub const WORLD_NOT_CREATED: i32 = 2;
+
+    /// The setup half of `run` on its own: installs the add-on on disk, allows the script modules
+    /// and enables Beta APIs and the packs on the world. Downloads nothing and starts nothing, so
+    /// it runs on any platform. Returns 0, or `WORLD_NOT_CREATED` when there is no world to
+    /// prepare until BDS has started once.
+    pub fn prepare(&self) -> i32 {
+        let packs = self.install_packs();
+        self.ensure_permissions();
+        if self.prepare_world(packs.as_ref()) {
+            0
+        } else {
+            Self::WORLD_NOT_CREATED
+        }
+    }
+
     fn warn_without_certificate_source(&self, config: &Path) {
         if let Ok(parsed) = BvcConfig::load(config)
             && let Some(warning) = parsed.certificate_source_warning(self.enrollment_token.as_deref())

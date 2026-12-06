@@ -7,4 +7,7 @@ pub enum RocketListener {
     /// mounts only `LoopbackRoutes`, and is reachable only through the demultiplexer's
     /// loopback branch.
     ModLoopback,
+    /// The TLS 1.2 and 1.3 listener for the BDS mod's access-token routes, reached only
+    /// through the demultiplexer for a hello without TLS 1.3.
+    Bds,
 }

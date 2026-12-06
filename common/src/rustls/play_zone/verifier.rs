@@ -10,7 +10,9 @@ use rustls::{
 use x509_parser::extensions::GeneralName;
 
 use super::PlayRoots;
-use crate::errors::PlayZoneError;
+use crate::crypto::X509SignatureVerifier;
+use crate::errors::{CryptoError, PlayZoneError};
+use crate::rustls::Tls13Provider;
 
 /// Verifies a server certificate under the play-zone rules.
 ///
@@ -45,7 +47,7 @@ impl PlayZoneVerifier {
                 .map_err(|source| PlayZoneError::PlayRoot(source.to_string()))?;
         }
 
-        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        let provider = Tls13Provider::provider();
         let play_verifier = if play_roots.is_empty() {
             None
         } else {
@@ -123,8 +125,11 @@ impl PlayZoneVerifier {
 
                 let (_, root) = x509_parser::parse_x509_certificate(root.as_ref())
                     .map_err(|_| Self::refuse("a play root could not be parsed"))?;
-                if cert.verify_signature(Some(root.public_key())).is_ok() {
-                    return Ok(true);
+                // Only a clear signature mismatch proves a certificate is not signed by the
+                // play root; a certificate that cannot be checked counts as touching it.
+                match X509SignatureVerifier::verify_certificate(&cert, root.public_key()) {
+                    Err(CryptoError::BadSignature) => {}
+                    _ => return Ok(true),
                 }
             }
         }

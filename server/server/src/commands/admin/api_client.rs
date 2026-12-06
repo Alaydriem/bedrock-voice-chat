@@ -1,7 +1,5 @@
-use anyhow::{Context, anyhow};
-use base64::{Engine, engine::general_purpose};
+use anyhow::Context;
 use common::Game;
-use common::ncryptflib::{ExportableEncryptionKeyData, Keypair, Response as NcryptfResponse};
 use common::request::CodeLoginRequest;
 use common::request::admin::{
     BanishUserRequest, ClearPermissionRequest, CreateUserRequest, GenerateCodeRequest,
@@ -15,11 +13,12 @@ use common::response::admin::{
 };
 use common::response::JsonMessage;
 use common::response::auth::IntrospectResponse;
-use reqwest::header::{HeaderMap, HeaderValue};
-use reqwest::{Certificate, Client, Identity as ReqwestIdentity, Method, StatusCode};
+use common::rustls::BvcClientTls;
+use reqwest::{Client, Method, StatusCode};
 use serde::{Serialize, de::DeserializeOwned};
 
 use super::api_error::AdminApiError;
+use super::api_transport_error::AdminTransportError;
 use crate::identity::{Identity, IdentityResolver, IdentityStore};
 
 pub struct AdminApiClient {
@@ -54,14 +53,12 @@ impl AdminApiClient {
         combined.push(b'\n');
         combined.extend_from_slice(key_pem.as_bytes());
 
-        let client_identity = ReqwestIdentity::from_pem(&combined)
-            .context("parse client cert/key as reqwest Identity")?;
-        let ca_cert = Certificate::from_pem(ca_pem.as_bytes()).context("parse CA cert")?;
+        let combined = String::from_utf8(combined).context("client cert/key is not UTF-8")?;
+        let client_identity = BvcClientTls::identity_from_pem(&combined)
+            .context("parse client cert/key as a TLS identity")?;
 
-        let http = Client::builder()
-            .use_rustls_tls()
-            .identity(client_identity)
-            .add_root_certificate(ca_cert)
+        let http = BvcClientTls::http_client_builder(Some(ca_pem), Some(client_identity))
+            .context("build TLS 1.3 client configuration")?
             .https_only(true)
             .build()
             .context("build reqwest client")?;
@@ -94,7 +91,7 @@ impl AdminApiClient {
         let resp = req
             .send()
             .await
-            .map_err(|e| AdminApiError::Transport(anyhow!(e)))?;
+            .map_err(|e| AdminApiError::Transport(AdminTransportError::Request(e)))?;
         Self::parse_json(resp).await
     }
 
@@ -115,7 +112,7 @@ impl AdminApiClient {
         let resp = req
             .send()
             .await
-            .map_err(|e| AdminApiError::Transport(anyhow!(e)))?;
+            .map_err(|e| AdminApiError::Transport(AdminTransportError::Request(e)))?;
         let status = resp.status();
         if status.is_success() {
             return Ok(());
@@ -247,110 +244,48 @@ impl AdminApiClient {
             .await
     }
 
-    /// Unauthenticated ncryptf GET to /ncryptf/ek.
-    pub async fn get_encryption_key(
-        base_url: &str,
-        ca_pem: Option<&str>,
-    ) -> Result<ExportableEncryptionKeyData, AdminApiError> {
-        let client = Self::build_unauth_client(ca_pem).await?;
-        let url = format!("{}/ncryptf/ek", base_url.trim_end_matches('/'));
-        let resp = client
-            .get(url)
-            .send()
-            .await
-            .map_err(|e| AdminApiError::Transport(anyhow!(e)))?;
-        Self::parse_json(resp).await
-    }
-
-    /// Unauthenticated ncryptf POST to /api/auth/code.
+    /// Unauthenticated POST to /api/auth/code.
     pub async fn login_with_code(
         base_url: &str,
         ca_pem: Option<&str>,
         request: &CodeLoginRequest,
     ) -> Result<LoginResponse, AdminApiError> {
         let client = Self::build_unauth_client(ca_pem).await?;
-        let ek = Self::get_encryption_key(base_url, ca_pem).await?;
-        let kp = Keypair::new();
 
         let url = format!("{}/api/auth/code", base_url.trim_end_matches('/'));
-        let resp = Self::ncryptf_post(&client, &url, &ek, &kp, request).await?;
-        Self::parse_ncryptf_json(resp, &kp).await
+        let resp = client
+            .post(url)
+            .header("Accept", "application/json")
+            .json(request)
+            .send()
+            .await
+            .map_err(|e| AdminApiError::Transport(AdminTransportError::Request(e)))?;
+        Self::parse_json_message(resp).await
     }
 
     async fn build_unauth_client(ca_pem: Option<&str>) -> Result<Client, AdminApiError> {
-        let mut builder = Client::builder().use_rustls_tls().https_only(true);
-        if let Some(ca) = ca_pem {
-            let ca_cert = Certificate::from_pem(ca.as_bytes())
-                .context("parse CA cert")
-                .map_err(AdminApiError::Transport)?;
-            builder = builder.add_root_certificate(ca_cert);
-        }
-        builder
+        BvcClientTls::http_client_builder(ca_pem, None)
+            .map_err(|e| AdminApiError::Transport(AdminTransportError::TlsConfig(e)))?
+            .https_only(true)
             .build()
-            .context("build login reqwest client")
-            .map_err(AdminApiError::Transport)
+            .map_err(|e| AdminApiError::Transport(AdminTransportError::ClientBuild(e)))
     }
 
-    async fn ncryptf_post(
-        client: &Client,
-        url: &str,
-        ek: &ExportableEncryptionKeyData,
-        kp: &Keypair,
-        body: &impl Serialize,
-    ) -> Result<reqwest::Response, AdminApiError> {
-        let mut headers = HeaderMap::new();
-        headers.insert("Content-Type", HeaderValue::from_static("application/json"));
-        headers.insert(
-            "Accept",
-            HeaderValue::from_static("application/vnd.ncryptf+json"),
-        );
-        headers.insert(
-            "X-HashId",
-            HeaderValue::from_str(&ek.hash_id).map_err(|e| AdminApiError::Transport(anyhow!(e)))?,
-        );
-        headers.insert(
-            "X-PubKey",
-            HeaderValue::from_str(&general_purpose::STANDARD.encode(kp.get_public_key()))
-                .map_err(|e| AdminApiError::Transport(anyhow!(e)))?,
-        );
-
-        client
-            .post(url)
-            .headers(headers)
-            .json(body)
-            .send()
-            .await
-            .map_err(|e| AdminApiError::Transport(anyhow!(e)))
-    }
-
-    async fn parse_ncryptf_json<T: DeserializeOwned>(
+    async fn parse_json_message<T: DeserializeOwned>(
         resp: reqwest::Response,
-        kp: &Keypair,
     ) -> Result<T, AdminApiError> {
         let status = resp.status();
         if !status.is_success() {
             return Err(Self::map_error(status, resp).await);
         }
 
-        let bytes = resp
-            .bytes()
+        let wrapper: JsonMessage<T> = resp
+            .json()
             .await
-            .map_err(|e| AdminApiError::Transport(anyhow!("read response bytes: {}", e)))?;
-        let decoded = general_purpose::STANDARD
-            .decode(&bytes)
-            .map_err(|e| AdminApiError::Transport(anyhow!("base64 decode: {}", e)))?;
-
-        let response = NcryptfResponse::from(kp.get_secret_key())
-            .map_err(|e| AdminApiError::Transport(anyhow!("ncryptf response: {}", e)))?;
-        let decrypted = response
-            .decrypt(decoded, None, None)
-            .map_err(|e| AdminApiError::Transport(anyhow!("ncryptf decrypt: {}", e)))?;
-
-        let wrapper: JsonMessage<T> = serde_json::from_str(&decrypted)
-            .map_err(|e| AdminApiError::Transport(anyhow!("json parse: {}", e)))?;
+            .map_err(|e| AdminApiError::Transport(AdminTransportError::JsonParse(e)))?;
         wrapper
             .data
-            .ok_or_else(|| AdminApiError::Transport(anyhow!("empty data field in response")))
+            .ok_or_else(|| AdminApiError::Transport(AdminTransportError::EmptyData))
     }
 
     async fn parse_json<T: DeserializeOwned>(resp: reqwest::Response) -> Result<T, AdminApiError> {
@@ -359,7 +294,7 @@ impl AdminApiClient {
             return resp
                 .json::<T>()
                 .await
-                .map_err(|e| AdminApiError::Transport(anyhow!("decode response body: {}", e)));
+                .map_err(|e| AdminApiError::Transport(AdminTransportError::Decode(e)));
         }
         Err(Self::map_error(status, resp).await)
     }
@@ -371,6 +306,13 @@ impl AdminApiClient {
             StatusCode::CONFLICT => AdminApiError::Conflict,
             StatusCode::FORBIDDEN | StatusCode::UNAUTHORIZED => AdminApiError::Forbidden,
             StatusCode::BAD_REQUEST => AdminApiError::BadRequest(body),
+            StatusCode::UPGRADE_REQUIRED => {
+                let message = serde_json::from_str::<JsonMessage<serde_json::Value>>(&body)
+                    .ok()
+                    .and_then(|m| m.message)
+                    .unwrap_or(body);
+                AdminApiError::UpgradeRequired(message)
+            }
             other => AdminApiError::Unexpected(other, body),
         }
     }

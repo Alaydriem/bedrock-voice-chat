@@ -16,7 +16,9 @@ serde = { version = "^1", features = ["derive"] }
 serde_json = { version = "^1", features = ["raw_value"] }
 tracing = { version = "^0.1" }
 anyhow = { version = "^1.0" }
+thiserror = { version = "^2" }
 async-once-cell = { version = "^0.5" }
 tokio = { version = "^1" }
 x509-parser = { workspace = true }
 time = { version = "0.3", features = ["std"] }
+chrono = { version = "^0.4" }

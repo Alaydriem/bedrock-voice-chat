@@ -5,6 +5,8 @@ use axum_server::tls_rustls::RustlsConfig;
 use common::curia;
 use tokio_util::sync::CancellationToken;
 
+use super::registry_tls::RegistryTls;
+use super::server_error::HttpServerError;
 use crate::config::HttpConfig;
 use crate::runtime::TlsProvider;
 use crate::storage::CertificateMaterial;
@@ -83,16 +85,11 @@ impl HttpServer {
         // From memory, never from a file. The certificate lives in the database and is
         // handed here as bytes, so the container needs no volume and there is no second
         // copy on disk that can disagree with the stored one.
-        let rustls = RustlsConfig::from_pem(
-            material.chain_pem.into_bytes(),
-            material.key_pem.into_bytes(),
-        )
-        .await
-        .context("loading the registry certificate")?;
+        let rustls = RustlsConfig::from_config(RegistryTls::server_config(&material)?);
 
         Self::spawn_reload(rustls.clone(), renewed, cancel.clone());
 
-        let bind = config.bind_address().map_err(|e| anyhow::anyhow!(e))?;
+        let bind = config.bind_address().map_err(HttpServerError::BindAddress)?;
         let listener = Self::listener(bind, config.port)?;
         let addr = listener.local_addr().context("reading the bound address")?;
         curia::info!("registry HTTP listening", { "bind": addr.to_string(), "hostname": config.hostname.clone() });
@@ -129,17 +126,15 @@ impl HttpServer {
                         let Some(material) = message else {
                             break;
                         };
-                        match rustls
-                            .reload_from_pem(
-                                material.chain_pem.into_bytes(),
-                                material.key_pem.into_bytes(),
-                            )
-                            .await
-                        {
-                            Ok(()) => curia::info!("reloaded the renewed registry certificate"),
-                            Err(e) => curia::error!(format!(
-                                "could not reload the renewed certificate: {e}"
-                            )),
+                        match RegistryTls::server_config(&material) {
+                            Ok(config) => {
+                                rustls.reload_from_config(config);
+                                curia::info!("reloaded the renewed registry certificate");
+                            }
+                            Err(e) => curia::error!(
+                                "could not reload the renewed certificate",
+                                { "error": e.to_string() }
+                            ),
                         }
                     }
                 }

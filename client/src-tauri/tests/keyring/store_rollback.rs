@@ -1,20 +1,13 @@
-use bvc_client_lib::CredentialWriteSet;
+use bvc_client_lib::{CredentialVault, KeyringService, VaultKey};
 use common::response::LoginResponse;
-use common::structs::config::Keypair;
+use tempfile::TempDir;
 
-fn keypair() -> Keypair {
-    Keypair {
-        pk: vec![1, 2, 3],
-        sk: vec![4, 5, 6],
-    }
-}
+const SERVER: &str = "https://rollback.example.invalid";
 
-fn response() -> LoginResponse {
+fn response(gamertag: &str) -> LoginResponse {
     LoginResponse {
         gamerpic: "https://example.invalid/pic.png".to_string(),
-        gamertag: "Alaydriem".to_string(),
-        keypair: keypair(),
-        signature: keypair(),
+        gamertag: gamertag.to_string(),
         certificate: "cert-pem".to_string(),
         certificate_key: "cert-key-pem".to_string(),
         certificate_ca: "ca-pem".to_string(),
@@ -25,60 +18,55 @@ fn response() -> LoginResponse {
     }
 }
 
-// The whole point of the set: every value is produced before the first write, so a serialization
-// failure cannot leave a partial identity in the keystore. If the eight mandatory fields are not
-// all present here, some of them are still being serialized inside the write loop.
+// A store that fails leaves the previous identity readable and the directory with no half-written
+// file: the write goes to a temporary name and replaces the vault only once it is complete.
 #[test]
-fn the_write_set_carries_every_mandatory_field() {
-    let set = CredentialWriteSet::build(&response()).expect("build should succeed");
-    let keys: Vec<&str> = set.iter().map(|(key, _)| *key).collect();
+fn a_failed_store_leaves_the_previous_identity_readable() {
+    let dir = TempDir::new().expect("temp dir");
+    let vault = CredentialVault::new(dir.path().to_path_buf());
+    let key = VaultKey::generate().expect("key");
+    vault
+        .seal(SERVER, &key, &response("Previous"))
+        .expect("the first login is stored");
 
-    for key in [
-        "gamerpic",
-        "gamertag",
-        "keypair",
-        "signature",
-        "certificate",
-        "certificate_key",
-        "certificate_ca",
-        "quic_connect_string",
-    ] {
-        assert!(keys.contains(&key), "{key} should be in the write set");
+    let mut blocked = vault.path_for(SERVER).into_os_string();
+    blocked.push(".tmp");
+    std::fs::create_dir(&blocked).expect("block the temporary name");
+
+    assert!(vault.seal(SERVER, &key, &response("Replacement")).is_err());
+
+    let kept = vault
+        .open(SERVER, &key)
+        .expect("the previous identity opens")
+        .expect("the previous identity exists");
+    assert_eq!(kept.gamertag, "Previous");
+}
+
+// A failed first login has no previous identity: nothing is left that reads back as one.
+#[test]
+fn a_failed_first_store_leaves_no_vault() {
+    let dir = TempDir::new().expect("temp dir");
+    let vault = CredentialVault::new(dir.path().to_path_buf());
+    let key = VaultKey::generate().expect("key");
+
+    let mut blocked = vault.path_for(SERVER).into_os_string();
+    blocked.push(".tmp");
+    std::fs::create_dir(&blocked).expect("block the temporary name");
+
+    assert!(vault.seal(SERVER, &key, &response("First")).is_err());
+
+    assert!(!vault.exists(SERVER));
+    assert!(vault.open(SERVER, &key).expect("open").is_none());
+}
+
+// A beta.27 keyring still holds both retired keys. Logout must remove them, and a login of this
+// build never writes them.
+#[test]
+fn logout_deletes_the_retired_keys() {
+    for retired in KeyringService::RETIRED_KEYS {
+        assert!(
+            KeyringService::DELETED_KEYS.contains(&retired),
+            "{retired} must be deleted at logout"
+        );
     }
-}
-
-// A response with no permissions, no Minecraft username and no game must not produce empty entries
-// for them. An empty string read back later is indistinguishable from a real value, where an
-// absent key is a clean miss.
-#[test]
-fn absent_optional_fields_produce_no_entries() {
-    let set = CredentialWriteSet::build(&response()).expect("build should succeed");
-    let keys: Vec<&str> = set.iter().map(|(key, _)| *key).collect();
-
-    assert_eq!(keys.len(), 8);
-    assert!(!keys.contains(&"server_permissions"));
-    assert!(!keys.contains(&"minecraft_username"));
-    assert!(!keys.contains(&"game"));
-}
-
-// `game` is the one part of an identity a code login cannot reconstruct, so a present game must
-// reach the write set rather than being left to the caller.
-#[test]
-fn a_present_game_is_included() {
-    let mut with_game = response();
-    with_game.game = Some(common::Game::Minecraft);
-
-    let set = CredentialWriteSet::build(&with_game).expect("build should succeed");
-    let keys: Vec<&str> = set.iter().map(|(key, _)| *key).collect();
-
-    assert!(keys.contains(&"game"));
-}
-
-// gamerpic is written first today and the first write is the one that failed on Ubuntu, so the
-// order is load-bearing for reproducing the report. Pinned so a reorder is deliberate.
-#[test]
-fn gamerpic_is_written_first() {
-    let set = CredentialWriteSet::build(&response()).expect("build should succeed");
-
-    assert_eq!(set[0].0, "gamerpic");
 }

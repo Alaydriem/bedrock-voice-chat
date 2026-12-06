@@ -8,4 +8,8 @@ pub enum AuthError {
     DatabaseError(String),
     #[error("certificate error: {0}")]
     CertificateError(String),
+    #[error(
+        "this server runs protocol {server} and the app runs protocol {client}; update Bedrock Voice Chat so both match"
+    )]
+    ProtocolMismatch { server: String, client: String },
 }

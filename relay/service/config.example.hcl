@@ -100,8 +100,8 @@ http {
 }
 
 // Play names: <label>.play.bedrockvc.stream, answered by this registry's own DNS
-// server and certified by a step-ca reachable only on loopback. Absent turns all of it
-// off.
+// server and certified by this registry with the play intermediate. Absent turns all of
+// it off.
 play {
   zone = "play.bedrockvc.stream"
 
@@ -137,16 +137,11 @@ play {
     }
   }
 
-  // The URL's host is fixed and never looked up in public DNS: it connects to `connect`
-  // instead. `connect` is `127.0.0.1:9000` when step-ca shares the host's network, or the
-  // compose service name (`play-ca:9000`) on a Docker bridge. A name is looked up again
-  // for every new connection. The URL's port has to equal the port in `connect`.
+  // The play intermediate, made and installed with docs/runbooks/play-ca-production-pqc.md.
+  // The key is a plaintext PKCS#8 PEM, mode 0600, readable only by the user the registry
+  // runs as.
   ca {
-    url             = "https://ca.play.bedrockvc.stream:9000"
-    connect         = "127.0.0.1:9000"
-    provisioner     = "registry"
-    provisioner_kid = "${env.BVC_RELAY_PLAY_PROVISIONER_KID}"
-    provisioner_key = "${env.BVC_RELAY_PLAY_PROVISIONER_KEY}"
-    root            = "/var/lib/bvc-relay/play-root.pem"
+    intermediate_cert = "/var/lib/bvc-relay/play-ca/intermediate.crt"
+    intermediate_key  = "/var/lib/bvc-relay/play-ca/intermediate.key"
   }
 }

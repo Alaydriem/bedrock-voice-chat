@@ -1043,7 +1043,9 @@ pub unsafe extern "C" fn bvc_provision_login_code(
             .create(gamertag_str, &game_type, None)
             .await?;
         // FFI-minted codes are single-use (ephemeral), matching prior behavior.
-        AuthCodeService::generate_code(db_conn.as_ref(), player.id, ttl_secs as u64, true).await
+        AuthCodeService::generate_code(db_conn.as_ref(), player.id, ttl_secs as u64, true)
+            .await
+            .map_err(anyhow::Error::from)
     });
 
     match result {
@@ -1149,10 +1151,10 @@ pub unsafe extern "C" fn bvc_admin(
 
 /// Mint a WebSocket ticket for a gamertag, without an mTLS round trip.
 ///
-/// The HTTP route that issues these exchanges an mTLS identity for a ticket, and the
-/// response it hands back is ncryptf-encrypted. An in-process harness would have to
-/// reimplement both to watch the position feed, which is a lot of machinery to test a
-/// socket — so the same provisioning seam `bvc_provision_login_code` uses is offered here.
+/// The HTTP route that issues these exchanges an mTLS identity for a ticket. An in-process
+/// harness would have to reimplement that to watch the position feed, which is a lot of
+/// machinery to test a socket — so the same provisioning seam `bvc_provision_login_code`
+/// uses is offered here.
 ///
 /// The ticket is single-use and short-lived exactly as an HTTP-issued one is; nothing about
 /// its lifetime or its redemption differs.

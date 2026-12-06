@@ -1,5 +1,6 @@
 use crate::analytics::AnalyticsService;
 use crate::auth::AuthClient;
+use crate::auth::ServerStateRefresh;
 use crate::keyring::KeyringService;
 use crate::network::ServerEndpointService;
 use crate::structs::app_state::AppState;
@@ -111,7 +112,14 @@ pub(crate) async fn code_login(
 
     let login_result = AuthClient::code_login(endpoint.base_url(), code, preference)
         .await
-        .map_err(|_| "Code login failed".to_string())?;
+        .map_err(|e| {
+            let text = e.to_string();
+            if text.starts_with("VER0") {
+                text
+            } else {
+                "Code login failed".to_string()
+            }
+        })?;
 
     let mut state = app_state.lock().await;
     state
@@ -166,21 +174,10 @@ pub(crate) async fn refresh_server_state(
     let target_server = server.or(current_server);
     if let Some(ref server_url) = target_server {
         let mut kr = keyring.lock().await;
-        if let Ok(perms_json) = serde_json::to_string(&response.server_permissions) {
-            let _ = kr.set_credential(server_url, "server_permissions", &perms_json);
-        }
+        let rebuild = ServerStateRefresh::apply(&mut *kr,server_url, &response);
+        drop(kr);
 
-        if let (Some(cert), Some(cert_key)) = (&response.certificate, &response.certificate_key) {
-            let _ = kr.set_credential(server_url, "certificate", cert);
-            let _ = kr.set_credential(server_url, "certificate_key", cert_key);
-
-            // Rebuild the API client with the rotated certificate
-            let ca_cert = kr
-                .get_credential(server_url, "certificate_ca")
-                .map_err(|e| format!("Failed to get CA cert: {}", e))?;
-            let pem = format!("{}{}", cert, cert_key);
-            drop(kr);
-
+        if let Some((ca_cert, pem)) = rebuild {
             // Resolved before the state lock is taken: a lookup can run for seconds.
             let endpoint = endpoints.resolve(server_url).await?;
             let mut state = app_state.lock().await;

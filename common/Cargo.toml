@@ -15,6 +15,11 @@ build = "build.rs"
 name = "integration"
 path = "tests/integration.rs"
 
+# Asserts on the process-wide default crypto provider, so it needs a process of its own.
+[[test]]
+name = "process_provider"
+path = "tests/process_provider.rs"
+
 [lib]
 # The `_lib` suffix may seem redundant but it is necessary
 # to make the lib name unique and wouldn't conflict with the bin name.
@@ -30,15 +35,20 @@ path = "./src/lib.rs"
 #
 # The relay crates opt out with `default-features = false`. Anything else that
 # only speaks the peer wire should do the same.
-default = ["net"]
+#
+# `pki` is the rcgen-backed certificate code, which the relay crates leave out.
+default = ["net", "pki"]
 
-# HTTP and the ncryptf envelope: the `auth`, `net` and `ncryptflib` modules and
+# ML-DSA-87 signing keys, certificate request reading and the rcgen traits they implement.
+pki = ["dep:rcgen"]
+
+# HTTP: the `auth` and `net` modules and
 # everything they pull in — reqwest, hyper, hickory.
 #
 # Separable so a consumer that only speaks the peer wire links none of it.
 # `relay/sdk` is exactly that consumer: it ships as a cdylib inside a plugin jar,
 # where a second HTTP stack it never calls is dead weight per platform.
-net = ["dep:reqwest", "dep:ncryptf-rs"]
+net = ["dep:reqwest"]
 
 # SRV lookup for `_bvc._tcp.<host>`: the record types and the resolver that reads them.
 srv = ["net", "dep:hickory-proto", "dep:hickory-resolver"]
@@ -61,8 +71,6 @@ bedrock-server = ["dep:bedrock-server", "bedrock-protocol"]
 server = [
     "dep:rocket",
     "dep:sea-orm",
-    "dep:sea-orm-rocket",
-    "ncryptf-rs/rocket",
     "dep:clap",
     "openapi",
     "net",
@@ -75,7 +83,6 @@ dotenvy = { version = "^0.15" }
 curia = { version = "^0.2.2" }
 nanoid = { workspace = true }
 chrono = { version = "^0.4", features = ["serde"] }
-ncryptf-rs = { version = "^0.5", features = ["client"], optional = true }
 tokio = { version = "^1.38", features = ["full"] }
 anyhow = { version = "^1.0" }
 url = { version = "^2" }
@@ -105,28 +112,31 @@ leb128 = { version = "^0.2" }
 serde_bytes = { version = "^0.11" }
 bytes = { version = "^1.11.1", features = ["serde"] }
 thiserror = { version = "^2" }
-rustls = { version = "^0.23", features = ["aws_lc_rs"] }
+rustls = { version = "^0.23.48", features = ["aws_lc_rs"] }
 sha2 = { version = "^0.10" }
 hmac = { version = "^0.12" }
 subtle = { version = "^2.6" }
 # `verify-aws` checks a certificate's signature against a play root's key with aws-lc-rs,
 # the backend rustls already links, so no second crypto library enters the build.
 x509-parser = { version = "^0.18", features = ["verify-aws"] }
+aws-lc-rs = { version = "^1.19" }
+arc-swap = { version = "^1.9" }
+rcgen = { version = "^0.14.10", default-features = false, features = ["aws_lc_rs", "pem", "x509-parser"], optional = true }
 webpki-roots = { version = "^0.26" }
 rustls-pemfile = { version = "^2.0", optional = true }
-s2n-quic = { version = "=1.86.0", default-features = false, features = [
+s2n-quic = { version = "=1.92.0", default-features = false, features = [
     "provider-address-token-default",
     "provider-tls-rustls",
     "provider-event-tracing",
     "unstable-provider-datagram",
 ], optional = true }
-s2n-quic-core = { version = "=0.86.0", default-features = false, optional = true }
+s2n-quic-core = { version = "=0.92.0", default-features = false, optional = true }
 rodio = { version = "^0.22.2", optional = true}
-rocket = { version = "^0.5", optional = true, default-features = false, features = [
+rocket = { version = "=0.6.0-rc.1", optional = true, default-features = false, features = [
     "http2",
     "tls",
-    "json",
     "mtls",
+    "json",
 ] }
 sea-orm = { version = "^2.0.2", optional = true, features = [
     "sqlx-mysql",
@@ -135,14 +145,13 @@ sea-orm = { version = "^2.0.2", optional = true, features = [
     "runtime-tokio-rustls",
     "macros",
 ] }
-sea-orm-rocket = { version = "^0.6", optional = true }
 clap = { version = "^4", features = ["derive"], optional = true }
 schemars = { workspace = true, optional = true }
 bedrock-protocol = { git = "https://github.com/alaydriem/bedrock-protocol-rs", tag = "26.67.0", optional = true }
 bedrock-server = { git = "https://github.com/alaydriem/bedrock-protocol-rs", tag = "26.67.0", optional = true }
 
 [dev-dependencies]
-rcgen = { version = "^0.14", features = ["x509-parser"] }
+rcgen = { version = "^0.14.10", features = ["x509-parser", "aws_lc_rs"] }
 # `test-util` is not part of tokio's `full`, and without it `start_paused` does nothing:
 # a test of a 25 second budget then waits 25 real seconds.
 tokio = { version = "^1.38", features = ["test-util"] }

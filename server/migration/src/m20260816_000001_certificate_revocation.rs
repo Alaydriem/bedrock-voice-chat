@@ -106,7 +106,7 @@ impl Migration {
             .to_owned();
 
         let rows = connection.query_all(&banished).await?;
-        let now = common::ncryptflib::rocket::Utc::now().timestamp();
+        let now = chrono::Utc::now().timestamp();
 
         for row in rows {
             let player_id: i32 = row.try_get("", "id")?;

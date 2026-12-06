@@ -134,16 +134,14 @@ impl RouteBench {
 
     async fn setup(&self) {
         if self.args.metrics {
-            // The service derives its server id from the CA, and refuses to start without one.
-            let certs = std::env::temp_dir().join("route_bench_certs");
-            std::fs::create_dir_all(&certs).expect("certs dir");
-            let certs = certs.to_string_lossy().to_string();
-            bvc_server_lib::runtime::ca_cert::CaCertManager::new(&certs)
-                .ensure(&[String::from("localhost")])
-                .expect("bench CA");
+            // The service derives its server id from a CA certificate, and refuses to start
+            // without one.
+            let (anchor, _key) =
+                bvc_server_lib::runtime::ca_cert::RootCertificate::generate(time::OffsetDateTime::now_utc())
+                    .expect("bench CA");
             let (metrics, _posthog) = bvc_server_lib::services::MetricsService::new_shared(
                 false,
-                &certs,
+                &anchor,
                 "/nonexistent-cert.pem",
                 Vec::new(),
                 false,

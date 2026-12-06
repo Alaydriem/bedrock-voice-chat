@@ -241,3 +241,50 @@ async fn a_java_player_who_links_keeps_one_identity() {
     assert_eq!(report.sign_in("XboxTag").await, Ok("XboxTag".to_string()));
     assert_eq!(report.resolve("JavaName").await, "XboxTag");
 }
+
+struct ProtocolVersions;
+
+impl ProtocolVersions {
+    fn major_minor() -> (u32, u32) {
+        let mut parts = common::consts::version::PROTOCOL_VERSION
+            .split('.')
+            .map(|p| p.parse::<u32>().unwrap());
+        (parts.next().unwrap(), parts.next().unwrap())
+    }
+}
+
+#[test]
+fn check_protocol_accepts_another_patch_of_the_same_minor() {
+    let (major, minor) = ProtocolVersions::major_minor();
+
+    assert!(
+        bvc_server_lib::services::AuthService::check_protocol(Some(&format!(
+            "{major}.{minor}.99"
+        )))
+        .is_ok()
+    );
+}
+
+#[test]
+fn check_protocol_refuses_an_absent_version() {
+    let result = bvc_server_lib::services::AuthService::check_protocol(None);
+
+    assert!(matches!(
+        result,
+        Err(bvc_server_lib::services::AuthError::ProtocolMismatch { ref client, .. })
+            if client == "unknown"
+    ));
+}
+
+#[test]
+fn check_protocol_refuses_an_older_minor() {
+    let (major, minor) = ProtocolVersions::major_minor();
+
+    assert!(
+        bvc_server_lib::services::AuthService::check_protocol(Some(&format!(
+            "{major}.{}.0",
+            minor - 1
+        )))
+        .is_err()
+    );
+}

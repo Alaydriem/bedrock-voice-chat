@@ -1,10 +1,11 @@
-use anyhow::anyhow;
 use bvc_server_lib::ApplicationConfig;
 use clap::Parser;
 use std::fs;
 use std::{process::exit, sync::Arc};
 
 pub(crate) mod admin;
+mod config_file_error;
+use config_file_error::ConfigFileError;
 pub(crate) mod login;
 pub(crate) mod logout;
 mod permission;
@@ -69,6 +70,7 @@ pub struct Cli {
 
 impl Cli {
     pub async fn run() {
+        common::rustls::Tls13Provider::install_default();
         let cfg = Self::get_config();
 
         match &cfg.cmd {
@@ -130,12 +132,12 @@ impl Cli {
 
     /// Reads in the HCL configuration file
     pub fn get_config_file<'a>(&'a self) -> std::result::Result<ApplicationConfig, anyhow::Error> {
-        let content = fs::read_to_string(&self.config_file).map_err(|e| {
-            anyhow!(
-                "Unable to read configuration file {}: {e}",
-                &self.config_file
-            )
+        let content = fs::read_to_string(&self.config_file).map_err(|error| {
+            ConfigFileError::Read {
+                path: self.config_file.clone(),
+                error,
+            }
         })?;
-        ApplicationConfig::from_hcl_str(&content)
+        Ok(ApplicationConfig::from_hcl_str(&content)?)
     }
 }

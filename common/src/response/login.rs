@@ -2,7 +2,6 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::Game;
-use crate::structs::config::Keypair;
 use crate::structs::permission::ServerPermissions;
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -11,8 +10,6 @@ use crate::structs::permission::ServerPermissions;
 pub struct LoginResponse {
     pub gamerpic: String,
     pub gamertag: String,
-    pub keypair: Keypair,
-    pub signature: Keypair,
     pub certificate: String,
     pub certificate_key: String,
     pub certificate_ca: String,
@@ -34,8 +31,6 @@ impl LoginResponse {
     pub fn new(
         gamertag: String,
         gamerpic: String,
-        keypair: Keypair,
-        signature: Keypair,
         certificate: String,
         certificate_key: String,
         certificate_ca: String,
@@ -46,8 +41,6 @@ impl LoginResponse {
         Self {
             gamertag,
             gamerpic,
-            keypair,
-            signature,
             certificate,
             certificate_key,
             certificate_ca,

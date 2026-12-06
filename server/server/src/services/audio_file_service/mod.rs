@@ -52,7 +52,7 @@ impl AudioFileService {
             AudioFileError::Internal
         })?;
 
-        let now = common::ncryptflib::rocket::Utc::now().timestamp();
+        let now = chrono::Utc::now().timestamp();
 
         let active_model = audio_file::ActiveModel {
             id: ActiveValue::Set(file_id.clone()),

@@ -6,10 +6,9 @@ use rocket::{State, http::Status, serde::json::Json};
 use rocket_okapi::openapi;
 
 use crate::config::{Permissions, Server};
-use crate::http::dtos::ncryptf::JsonMessage;
-use crate::http::openapi::NcryptfJsonResponse;
+use crate::http::openapi::JsonMessageResponse;
 use crate::http::pool::Db;
-use crate::services::{AuthService, CertificateService};
+use crate::services::{AuthError, AuthService, CertificateService, CodeLoginError};
 
 /// Redeem a one-time login code for an mTLS certificate bundle.
 ///
@@ -23,7 +22,7 @@ pub async fn code_authenticate(
     cert_service: &State<Arc<CertificateService>>,
     perm_config: &State<Permissions>,
     revocations: &State<Arc<crate::services::CertificateRevocationService>>,
-) -> NcryptfJsonResponse<LoginResponse> {
+) -> JsonMessageResponse<LoginResponse> {
     let conn = db.into_inner();
 
     match AuthService::login_with_code(
@@ -36,15 +35,14 @@ pub async fn code_authenticate(
     )
     .await
     {
-        Ok(response) => NcryptfJsonResponse::from_inner(JsonMessage::create(
-            Status::Ok,
-            Some(response),
-            None,
-            None,
-        )),
+        Ok(response) => JsonMessageResponse::new(Status::Ok, Some(response), None),
         Err(e) => {
             curia::error!("Code login failed: {}", e);
-            NcryptfJsonResponse::from_inner(JsonMessage::create(e.to_status(), None, None, None))
+            let message = match &e {
+                CodeLoginError::Auth(AuthError::ProtocolMismatch { .. }) => Some(e.to_string()),
+                _ => None,
+            };
+            JsonMessageResponse::new(e.to_status(), None, message)
         }
     }
 }

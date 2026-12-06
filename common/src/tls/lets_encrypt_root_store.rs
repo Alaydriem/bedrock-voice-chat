@@ -1,8 +1,7 @@
-use std::sync::Arc;
-
 use rustls::RootCertStore;
-use rustls::crypto::aws_lc_rs;
 use rustls::pki_types::CertificateDer;
+
+use crate::rustls::Tls13Provider;
 
 // Trust anchored to Let's Encrypt's ISRG roots (X1 and X2), embedded as DER.
 // The handshake runs standard webpki path validation against these two roots
@@ -26,8 +25,7 @@ impl LetsEncryptRootStore {
     }
 
     pub fn client_config() -> rustls::ClientConfig {
-        let provider = Arc::new(aws_lc_rs::default_provider());
-        rustls::ClientConfig::builder_with_provider(provider)
+        rustls::ClientConfig::builder_with_provider(Tls13Provider::with_tls12())
             .with_safe_default_protocol_versions()
             .expect("rustls supports the default protocol versions")
             .with_root_certificates(Self::root_cert_store())

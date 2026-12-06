@@ -1,19 +1,17 @@
-use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use common::Game;
 use common::response::LoginResponse;
-use common::structs::config::Keypair;
 use common::structs::permission::ServerPermissions;
 use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::OnceLock;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_curia::curia;
-use tauri_plugin_keyring::{CredentialType, CredentialValue, KeyringExt};
+use tauri_plugin_keyring::KeyringExt;
 
-use super::KeyringFault;
+use super::{CredentialVault, KeyringError, KeyringFault, OsKeyringEntries, StoredLogin, VaultStore};
 
 pub(super) const KEY_GAMERPIC: &str = "gamerpic";
 pub(super) const KEY_GAMERTAG: &str = "gamertag";
-pub(super) const KEY_KEYPAIR: &str = "keypair";
-pub(super) const KEY_SIGNATURE: &str = "signature";
 pub(super) const KEY_CERTIFICATE: &str = "certificate";
 pub(super) const KEY_CERTIFICATE_KEY: &str = "certificate_key";
 pub(super) const KEY_CERTIFICATE_CA: &str = "certificate_ca";
@@ -21,20 +19,7 @@ pub(super) const KEY_QUIC_CONNECT_STRING: &str = "quic_connect_string";
 pub(super) const KEY_SERVER_PERMISSIONS: &str = "server_permissions";
 pub(super) const KEY_MINECRAFT_USERNAME: &str = "minecraft_username";
 pub(super) const KEY_GAME: &str = "game";
-
-const ALL_CREDENTIAL_KEYS: &[&str] = &[
-    KEY_GAMERPIC,
-    KEY_GAMERTAG,
-    KEY_KEYPAIR,
-    KEY_SIGNATURE,
-    KEY_CERTIFICATE,
-    KEY_CERTIFICATE_KEY,
-    KEY_CERTIFICATE_CA,
-    KEY_QUIC_CONNECT_STRING,
-    KEY_SERVER_PERMISSIONS,
-    KEY_MINECRAFT_USERNAME,
-    KEY_GAME,
-];
+pub(super) const KEY_VAULT_KEY: &str = "vault_key";
 
 pub struct KeyringService {
     app_handle: AppHandle,
@@ -43,31 +28,52 @@ pub struct KeyringService {
     // expensive half and its answer never changes; whether the certificate has expired changes
     // with the clock, so only that is recomputed.
     cert_expiry: HashMap<String, i64>,
+    data_dir: OnceLock<PathBuf>,
 }
 
 impl KeyringService {
+    /// Keys a beta.27 login wrote and nothing reads. Logout and the next login remove them.
+    pub const RETIRED_KEYS: [&'static str; 2] = ["keypair", "signature"];
+
+    /// Every plain keyring entry a beta.27 client wrote, which logout deletes: the per-field
+    /// keys, then the retired ones.
+    pub const DELETED_KEYS: &'static [&'static str] = &[
+        KEY_GAMERPIC,
+        KEY_GAMERTAG,
+        KEY_CERTIFICATE,
+        KEY_CERTIFICATE_KEY,
+        KEY_CERTIFICATE_CA,
+        KEY_QUIC_CONNECT_STRING,
+        KEY_SERVER_PERMISSIONS,
+        KEY_MINECRAFT_USERNAME,
+        KEY_GAME,
+        Self::RETIRED_KEYS[0],
+        Self::RETIRED_KEYS[1],
+    ];
+
     pub fn new(app_handle: AppHandle) -> Self {
         Self {
             app_handle,
             cache: HashMap::new(),
             cert_expiry: HashMap::new(),
+            data_dir: OnceLock::new(),
         }
     }
 
-    pub fn initialize(&self) -> Result<(), anyhow::Error> {
+    pub fn initialize(&self) -> Result<(), KeyringError> {
         let identifier = self.app_handle.config().identifier.clone();
         let service_name = format!("{}-servers", identifier);
         self.app_handle
             .keyring()
             .initialize_service(service_name)
-            .map_err(|e| anyhow::anyhow!("Failed to initialize keyring service: {}", e))
+            .map_err(|e| KeyringError::Initialize { error: e })
     }
 
-    /// Write one server's credentials, or leave the keystore as it was.
+    /// Write one server's credentials, or leave the previous ones as they were.
     ///
-    /// A failure rolls back the keys already written and leaves the in-memory cache untouched.
-    /// Both matter: a half-written identity reads back partly present, and a cache populated
-    /// after a failed write would make the running session look saved when nothing was.
+    /// The whole login is one encrypted file, replaced atomically, so a failure leaves the
+    /// previous identity readable and the in-memory cache untouched. A vault key written for
+    /// this call alone is removed again, so a failed first login leaves nothing behind.
     ///
     /// The error is prefixed with the fault code the error route renders, so the webview
     /// classifies on a code this crate owns rather than on a platform message.
@@ -75,24 +81,10 @@ impl KeyringService {
         &mut self,
         server: &str,
         response: &LoginResponse,
-    ) -> Result<(), anyhow::Error> {
-        let entries = super::CredentialWriteSet::build(response)?;
-
-        for (index, (key, value)) in entries.iter().enumerate() {
-            if let Err(e) = self.set_keyring_password(server, key, value) {
-                let message = e.to_string();
-
-                for (written, _) in entries.iter().take(index) {
-                    let _ = self.delete_keyring_password(server, written);
-                }
-
-                return Err(anyhow::anyhow!(
-                    "{}: {}",
-                    KeyringFault::label(&message),
-                    message
-                ));
-            }
-        }
+    ) -> Result<(), KeyringError> {
+        let store = self.store().map_err(Self::labelled)?;
+        store.seal(server, response).map_err(Self::labelled)?;
+        store.clear_legacy(server);
 
         self.cache.insert(server.to_string(), response.clone());
         self.cert_expiry.remove(server);
@@ -134,7 +126,7 @@ impl KeyringService {
     /// otherwise ignored.
     ///
     /// Goes through the managed service rather than a private instance, so the launch route gets
-    /// a cache hit instead of eleven warm keystore lookups.
+    /// a cache hit instead of a second keystore lookup.
     pub async fn warm(app: AppHandle) {
         let Some(server) = Self::launch_server(&app) else {
             return;
@@ -149,44 +141,87 @@ impl KeyringService {
         }
     }
 
-    pub fn get_credentials(&mut self, server: &str) -> Result<LoginResponse, anyhow::Error> {
+    /// One server's credentials, from the cache, else the vault.
+    ///
+    /// A client that last stored credentials on beta.27 has per-field keyring entries and no
+    /// vault. The first read moves them into the vault and removes the plain entries.
+    pub fn get_credentials(&mut self, server: &str) -> Result<LoginResponse, KeyringError> {
         if let Some(cached) = self.cache.get(server) {
             return Ok(cached.clone());
         }
 
-        let response = self.load_credentials_from_keyring(server)?;
-        self.cache.insert(server.to_string(), response.clone());
-        Ok(response)
-    }
-
-    pub fn get_credential(&mut self, server: &str, key: &str) -> Result<String, anyhow::Error> {
-        // For standard LoginResponse fields, try cache first
-        if let Some(cached) = self.cache.get(server) {
-            if let Some(value) = Self::extract_field(cached, key) {
-                return Ok(value);
-            }
+        let stored = self.store()?.load(server)?;
+        if stored.complete {
+            self.cache.insert(server.to_string(), stored.response.clone());
         }
-
-        self.get_keyring_password(server, key)
+        Ok(stored.response)
     }
 
+    pub fn get_credential(&mut self, server: &str, key: &str) -> Result<String, KeyringError> {
+        let response = self.get_credentials(server)?;
+        Self::extract_field(&response, key).ok_or_else(|| KeyringError::NoStoredValue {
+            key: key.to_string(),
+        })
+    }
+
+    /// Change one field of the stored login: read the vault, change the field, seal the result.
     pub fn set_credential(
         &mut self,
         server: &str,
         key: &str,
         value: &str,
-    ) -> Result<(), anyhow::Error> {
-        self.set_keyring_password(server, key, value)?;
-        self.patch_cache(server, key, value);
+    ) -> Result<(), KeyringError> {
+        self.set_fields(server, &[(key, value)])
+    }
+
+    /// Replace the certificate and its key in one vault seal, so a crash never leaves one
+    /// without the other.
+    pub fn set_certificate_pair(
+        &mut self,
+        server: &str,
+        certificate: &str,
+        certificate_key: &str,
+    ) -> Result<(), KeyringError> {
+        self.set_fields(
+            server,
+            &[
+                (KEY_CERTIFICATE, certificate),
+                (KEY_CERTIFICATE_KEY, certificate_key),
+            ],
+        )
+    }
+
+    fn set_fields(&mut self, server: &str, fields: &[(&str, &str)]) -> Result<(), KeyringError> {
+        let StoredLogin {
+            mut response,
+            complete,
+        } = match self.cache.get(server) {
+            Some(cached) => StoredLogin {
+                response: cached.clone(),
+                complete: true,
+            },
+            None => self.store()?.load(server)?,
+        };
+        if !complete {
+            return Err(KeyringError::PartialRead);
+        }
+        for (key, value) in fields {
+            Self::apply_field(&mut response, key, value)?;
+        }
+        self.store()?.seal(server, &response)?;
+
+        self.cache.insert(server.to_string(), response);
+        self.cert_expiry.remove(server);
         Ok(())
     }
 
-    pub fn is_certificate_expired(&mut self, server: &str) -> Result<bool, anyhow::Error> {
+    pub fn is_certificate_expired(&mut self, server: &str) -> Result<bool, KeyringError> {
         let not_after = match self.cert_expiry.get(server) {
             Some(not_after) => *not_after,
             None => {
                 let cert_pem = self.get_credential(server, KEY_CERTIFICATE)?;
-                let not_after = super::CertificateValidator::not_after(&cert_pem)?;
+                let not_after = super::CertificateValidator::not_after(&cert_pem)
+                    .map_err(KeyringError::Certificate)?;
                 self.cert_expiry.insert(server.to_string(), not_after);
                 not_after
             }
@@ -195,9 +230,9 @@ impl KeyringService {
         Ok(not_after <= chrono::Utc::now().timestamp())
     }
 
-    pub fn delete_credentials(&mut self, server: &str) -> Result<(), anyhow::Error> {
-        for key in ALL_CREDENTIAL_KEYS {
-            let _ = self.delete_keyring_password(server, key);
+    pub fn delete_credentials(&mut self, server: &str) -> Result<(), KeyringError> {
+        if let Ok(store) = self.store() {
+            store.delete(server);
         }
 
         self.cache.remove(server);
@@ -205,102 +240,55 @@ impl KeyringService {
         Ok(())
     }
 
-    fn make_key(server: &str, key: &str) -> String {
-        BASE64.encode(format!("{}/{}", server, key))
+    /// Forget the in-memory copy, so the next read comes from the vault.
+    pub fn drop_cached(&mut self, server: &str) {
+        self.cache.remove(server);
+        self.cert_expiry.remove(server);
     }
 
-    fn set_keyring_password(
-        &self,
-        server: &str,
-        key: &str,
-        value: &str,
-    ) -> Result<(), anyhow::Error> {
-        let encoded_key = Self::make_key(server, key);
-        self.app_handle
-            .keyring()
-            .set(
-                &encoded_key,
-                CredentialType::Password,
-                CredentialValue::Password(value.to_string()),
-            )
-            .map_err(|e| anyhow::anyhow!("Failed to set keyring password for {}: {}", key, e))
+    /// Whether `server` has a vault file on this device.
+    pub fn has_vault(&self, server: &str) -> bool {
+        self.store().map(|s| s.has_vault(server)).unwrap_or(false)
     }
 
-    fn get_keyring_password(&self, server: &str, key: &str) -> Result<String, anyhow::Error> {
-        let encoded_key = Self::make_key(server, key);
-        match self
-            .app_handle
-            .keyring()
-            .get(&encoded_key, CredentialType::Password)
-        {
-            Ok(CredentialValue::Password(password)) => Ok(password),
-            Ok(_) => Err(anyhow::anyhow!("Unexpected credential type for {}", key)),
-            Err(e) => Err(anyhow::anyhow!(
-                "Failed to get keyring password for {}: {}",
-                key,
-                e
-            )),
+    /// Whether any beta.27 plain entry for `server` is still in the OS keyring.
+    pub fn has_legacy_entries(&self, server: &str) -> bool {
+        self.store().map(|s| s.has_legacy(server)).unwrap_or(false)
+    }
+
+    // The vault directory is read lazily: on Android the data directory needs the activity,
+    // which a plugin's setup does not have yet. The first successful answer is kept, because
+    // each lookup is a JNI call; a failed lookup is not kept, so the next call asks again.
+    fn store(&self) -> Result<VaultStore<OsKeyringEntries>, KeyringError> {
+        let dir = match self.data_dir.get() {
+            Some(dir) => dir.clone(),
+            None => {
+                let resolved = self
+                    .app_handle
+                    .path()
+                    .app_data_dir()
+                    .map_err(|e| KeyringError::AppDataDir { error: e })?;
+                self.data_dir.get_or_init(|| resolved).clone()
+            }
+        };
+        Ok(VaultStore::new(
+            OsKeyringEntries::new(self.app_handle.clone()),
+            CredentialVault::new(dir.join("credentials")),
+        ))
+    }
+
+    fn labelled(e: KeyringError) -> KeyringError {
+        let message = e.to_string();
+        KeyringError::Labelled {
+            label: KeyringFault::label(&message),
+            message,
         }
-    }
-
-    fn delete_keyring_password(&self, server: &str, key: &str) -> Result<(), anyhow::Error> {
-        let encoded_key = Self::make_key(server, key);
-        self.app_handle
-            .keyring()
-            .delete(&encoded_key, CredentialType::Password)
-            .map_err(|e| anyhow::anyhow!("Failed to delete keyring password for {}: {}", key, e))
-    }
-
-    fn load_credentials_from_keyring(&self, server: &str) -> Result<LoginResponse, anyhow::Error> {
-        let gamerpic = self.get_keyring_password(server, KEY_GAMERPIC)?;
-        let gamertag = self.get_keyring_password(server, KEY_GAMERTAG)?;
-        let keypair: Keypair =
-            serde_json::from_str(&self.get_keyring_password(server, KEY_KEYPAIR)?)?;
-        let signature: Keypair =
-            serde_json::from_str(&self.get_keyring_password(server, KEY_SIGNATURE)?)?;
-        let certificate = self.get_keyring_password(server, KEY_CERTIFICATE)?;
-        let certificate_key = self.get_keyring_password(server, KEY_CERTIFICATE_KEY)?;
-        let certificate_ca = self.get_keyring_password(server, KEY_CERTIFICATE_CA)?;
-        let quic_connect_string = self.get_keyring_password(server, KEY_QUIC_CONNECT_STRING)?;
-
-        let server_permissions: Option<ServerPermissions> = self
-            .get_keyring_password(server, KEY_SERVER_PERMISSIONS)
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok());
-
-        let minecraft_username = self
-            .get_keyring_password(server, KEY_MINECRAFT_USERNAME)
-            .ok();
-
-        // Absent for any identity stored before the game was part of a login response.
-        // None is honest there — the keyring genuinely does not know — and the next
-        // successful login writes it.
-        let game = self
-            .get_keyring_password(server, KEY_GAME)
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok());
-
-        Ok(LoginResponse {
-            gamerpic,
-            gamertag,
-            keypair,
-            signature,
-            certificate,
-            certificate_key,
-            certificate_ca,
-            quic_connect_string,
-            server_permissions,
-            minecraft_username,
-            game,
-        })
     }
 
     fn extract_field(response: &LoginResponse, key: &str) -> Option<String> {
         match key {
             KEY_GAMERPIC => Some(response.gamerpic.clone()),
             KEY_GAMERTAG => Some(response.gamertag.clone()),
-            KEY_KEYPAIR => serde_json::to_string(&response.keypair).ok(),
-            KEY_SIGNATURE => serde_json::to_string(&response.signature).ok(),
             KEY_CERTIFICATE => Some(response.certificate.clone()),
             KEY_CERTIFICATE_KEY => Some(response.certificate_key.clone()),
             KEY_CERTIFICATE_CA => Some(response.certificate_ca.clone()),
@@ -318,37 +306,54 @@ impl KeyringService {
         }
     }
 
-    fn patch_cache(&mut self, server: &str, key: &str, value: &str) {
-        if let Some(cached) = self.cache.get_mut(server) {
-            match key {
-                KEY_GAMERPIC => cached.gamerpic = value.to_string(),
-                KEY_GAMERTAG => cached.gamertag = value.to_string(),
-                KEY_KEYPAIR => {
-                    if let Ok(kp) = serde_json::from_str::<Keypair>(value) {
-                        cached.keypair = kp;
-                    }
-                }
-                KEY_SIGNATURE => {
-                    if let Ok(kp) = serde_json::from_str::<Keypair>(value) {
-                        cached.signature = kp;
-                    }
-                }
-                KEY_CERTIFICATE => cached.certificate = value.to_string(),
-                KEY_CERTIFICATE_KEY => cached.certificate_key = value.to_string(),
-                KEY_CERTIFICATE_CA => cached.certificate_ca = value.to_string(),
-                KEY_QUIC_CONNECT_STRING => cached.quic_connect_string = value.to_string(),
-                KEY_SERVER_PERMISSIONS => {
-                    cached.server_permissions =
-                        serde_json::from_str::<ServerPermissions>(value).ok();
-                }
-                KEY_MINECRAFT_USERNAME => {
-                    cached.minecraft_username = Some(value.to_string());
-                }
-                KEY_GAME => {
-                    cached.game = serde_json::from_str::<Game>(value).ok();
-                }
-                _ => {}
+    fn apply_field(
+        response: &mut LoginResponse,
+        key: &str,
+        value: &str,
+    ) -> Result<(), KeyringError> {
+        match key {
+            KEY_GAMERPIC => response.gamerpic = value.to_string(),
+            KEY_GAMERTAG => response.gamertag = value.to_string(),
+            KEY_CERTIFICATE => response.certificate = value.to_string(),
+            KEY_CERTIFICATE_KEY => response.certificate_key = value.to_string(),
+            KEY_CERTIFICATE_CA => response.certificate_ca = value.to_string(),
+            KEY_QUIC_CONNECT_STRING => response.quic_connect_string = value.to_string(),
+            KEY_SERVER_PERMISSIONS => {
+                response.server_permissions = Some(serde_json::from_str::<ServerPermissions>(value)?);
+            }
+            KEY_MINECRAFT_USERNAME => response.minecraft_username = Some(value.to_string()),
+            KEY_GAME => response.game = Some(serde_json::from_str::<Game>(value)?),
+            _ => {
+                return Err(KeyringError::NotStoredCredential {
+                    key: key.to_string(),
+                });
             }
         }
+        Ok(())
+    }
+}
+
+impl super::CredentialStore for KeyringService {
+    fn get_credential(&mut self, server: &str, key: &str) -> Result<String, anyhow::Error> {
+        KeyringService::get_credential(self, server, key).map_err(anyhow::Error::from)
+    }
+
+    fn set_credential(
+        &mut self,
+        server: &str,
+        key: &str,
+        value: &str,
+    ) -> Result<(), anyhow::Error> {
+        KeyringService::set_credential(self, server, key, value).map_err(anyhow::Error::from)
+    }
+
+    fn set_certificate_pair(
+        &mut self,
+        server: &str,
+        certificate: &str,
+        certificate_key: &str,
+    ) -> Result<(), anyhow::Error> {
+        KeyringService::set_certificate_pair(self, server, certificate, certificate_key)
+            .map_err(anyhow::Error::from)
     }
 }

@@ -1,6 +1,10 @@
+mod bds_routes;
+mod error;
 mod listener;
 mod loopback_routes;
 
+pub use bds_routes::BdsRoutes;
+pub use error::RocketManagerError;
 pub use listener::RocketListener;
 pub use loopback_routes::LoopbackRoutes;
 
@@ -16,12 +20,8 @@ use crate::{
     stream::quic::{CacheManager, WebhookReceiver},
 };
 use anyhow::Error;
-use common::ncryptflib as ncryptf;
 use migration::{Migrator, MigratorTrait};
-use rocket::http::Method;
 use rocket::{self, catchers, routes};
-use rocket_cors::{AllowedOrigins, CorsOptions};
-use sea_orm_rocket::Database;
 use std::sync::{Arc, Mutex};
 
 /// Manager for the Rocket HTTP server
@@ -62,9 +62,35 @@ pub struct RocketManager {
     /// Stops the shared position pass when the HTTP server does, so a restart does not
     /// leave a second ticker rebuilding the index alongside the first.
     feed_cancel: tokio_util::sync::CancellationToken,
+    /// Set by the first launch of the public listener and kept across relaunches, so a
+    /// renewal replaces the configuration inside the same resolver.
+    tls_resolver: std::sync::OnceLock<Arc<crate::http::tls::ApiTlsResolver>>,
+    /// Checks the client certificate on the public listener. Shared with QUIC and the WebSocket
+    /// listener so one retirement reaches all three.
+    client_verifier: Option<Arc<dyn rustls::server::danger::ClientCertVerifier>>,
+    /// Managed on the public listener, whose state route reads it.
+    ca_rotation: Option<Arc<crate::services::CaRotationService>>,
 }
 
 impl RocketManager {
+    /// Installs the client certificate verifier the public listener builds its TLS
+    /// configuration from.
+    pub fn set_client_verifier(
+        &mut self,
+        client_verifier: Arc<dyn rustls::server::danger::ClientCertVerifier>,
+    ) {
+        self.client_verifier = Some(client_verifier);
+    }
+
+    /// Gives the routes the authority that decides whether a response carries the root.
+    pub fn set_ca_rotation(&mut self, ca_rotation: Arc<crate::services::CaRotationService>) {
+        self.ca_rotation = Some(ca_rotation);
+    }
+
+    pub fn tls_resolver(&self) -> Option<Arc<crate::http::tls::ApiTlsResolver>> {
+        self.tls_resolver.get().cloned()
+    }
+
     pub fn new(
         config: ApplicationConfig,
         listener: RocketListener,
@@ -107,6 +133,9 @@ impl RocketManager {
             access_token_service,
             shutdown_handle: Arc::new(Mutex::new(None)),
             feed_cancel: tokio_util::sync::CancellationToken::new(),
+            tls_resolver: std::sync::OnceLock::new(),
+            client_verifier: None,
+            ca_rotation: None,
         }
     }
 
@@ -135,32 +164,12 @@ impl RocketManager {
         let figment = match self.listener {
             RocketListener::Public => self.config.get_rocket_config(bind),
             RocketListener::ModLoopback => self.config.get_plain_rocket_config(bind),
+            RocketListener::Bds => self.config.get_bds_rocket_config(bind),
         };
 
         match figment {
             Ok(figment) => {
-                let cache = cached::TimedCache::with_lifespan_and_refresh(
-                    std::time::Duration::from_secs(3600),
-                    true,
-                );
-                let cache = Arc::new(Mutex::new(cache));
-                let cache_wrapper = ncryptf::rocket::CacheWrapper::TimedCache(cache);
-
-                let cors_config = &self.config.server.cors;
-                let allowed_origins = if cors_config.allowed_origins.is_empty() {
-                    AllowedOrigins::all()
-                } else {
-                    AllowedOrigins::some_exact(&cors_config.allowed_origins)
-                };
-                let cors = CorsOptions::default()
-                    .allowed_origins(allowed_origins)
-                    .allowed_methods(
-                        vec![Method::Get, Method::Post, Method::Patch]
-                            .into_iter()
-                            .map(From::from)
-                            .collect(),
-                    )
-                    .allow_credentials(cors_config.allow_credentials);
+                let cors = crate::http::cors::CorsFairing::new(&self.config.server.cors);
 
                 // One pass per tick, feeding every open position socket. Spawned here rather
                 // than per connection: the scan it replaced ran per socket over the whole
@@ -182,13 +191,15 @@ impl RocketManager {
                         .spawn(self.cache_manager.clone(), self.feed_cancel.clone());
                 }
 
+                // Rocket uses the process provider when one is installed and falls back to ring when none is.
+                common::rustls::Tls13Provider::install_default();
+
                 let rocket = rocket::custom(figment)
                     .manage(position_feed)
                     .manage(crate::services::HealthService::new_shared(
                         self.readiness.clone(),
                         self.config.server.tls.certificate.clone(),
                     ))
-                    .manage(cache_wrapper)
                     .manage(self.config.server.clone())
                     .manage(self.config.voice.clone())
                     .manage(self.config.server.features.clone())
@@ -214,22 +225,41 @@ impl RocketManager {
                 // peer-link endpoints two servers sharing a realm use directly.
                 // Discovery is decentralized (in-realm `!bvca` announce); there is no
                 // central relay role to mount. Present whenever the relay plane built.
+                let rocket = match &self.ca_rotation {
+                    Some(ca_rotation) => rocket.manage(ca_rotation.clone()),
+                    None => rocket,
+                };
                 let rocket = rocket.attach(AppDb::init());
 
                 let mut rocket = match self.listener {
                     RocketListener::Public => {
+                        let client_verifier = self
+                            .client_verifier
+                            .clone()
+                            .ok_or(RocketManagerError::NoClientVerifier)?;
+                        let config = Arc::new(
+                            crate::http::tls::ApiTlsResolver::load_api_config(
+                                &self.config.server.tls,
+                                client_verifier,
+                            )?,
+                        );
+                        let resolver = self.tls_resolver.get_or_init(|| {
+                            crate::http::tls::ApiTlsResolver::new_shared(config.clone())
+                        });
+                        resolver.replace(config);
+                        let rocket = resolver.attach(rocket);
+
                         let mut rocket = rocket
-                            .attach(cors.to_cors().unwrap())
+                            .attach(cors)
                             .attach(rocket::fairing::AdHoc::try_on_ignite("Migrations", RocketManager::migrate))
                             .mount(
                                 "/assets",
-                                rocket::fs::FileServer::from(&self.config.server.assets_path),
+                                rocket::fs::FileServer::new(&self.config.server.assets_path),
                             )
                             .mount(
                                 "/assets",
                                 routes![routes::assets::get_avatar, routes::assets::get_canvas,],
                             )
-                            .mount("/ncryptf", routes![routes::ncryptf::ncryptf_ek_route])
                             .mount("/metrics", routes![routes::metrics::metrics])
                             // Mounted directly rather than through the OpenAPI spec: an
                             // upgrade is not a JSON route and has no response schema.
@@ -251,6 +281,24 @@ impl RocketManager {
                     RocketListener::ModLoopback => {
                         let mut rocket = rocket;
                         for (prefix, route_list) in LoopbackRoutes::routes() {
+                            rocket = rocket.mount(prefix, route_list);
+                        }
+
+                        rocket
+                    }
+                    RocketListener::Bds => {
+                        let config = Arc::new(
+                            crate::http::tls::ApiTlsResolver::load_bds_config(
+                                &self.config.server.tls,
+                            )?,
+                        );
+                        let resolver = self.tls_resolver.get_or_init(|| {
+                            crate::http::tls::ApiTlsResolver::new_shared(config.clone())
+                        });
+                        resolver.replace(config);
+                        let mut rocket = resolver.attach(rocket);
+
+                        for (prefix, route_list) in BdsRoutes::routes() {
                             rocket = rocket.mount(prefix, route_list);
                         }
 
@@ -278,14 +326,14 @@ impl RocketManager {
                         curia::info!("Rocket server is now running and awaiting requests!");
                         let result = ignite.launch().await;
                         if let Err(e) = result {
-                            return Err(anyhow::anyhow!("Rocket launch error: {}", e));
+                            return Err(RocketManagerError::Launch(e.to_string()).into());
                         }
                         Ok(())
                     }
-                    Err(e) => Err(anyhow::anyhow!("Rocket ignite error: {}", e)),
+                    Err(e) => Err(RocketManagerError::Ignite(e.to_string()).into()),
                 }
             }
-            Err(error) => Err(anyhow::anyhow!("Rocket config error: {}", error)),
+            Err(error) => Err(RocketManagerError::Config(error).into()),
         }
     }
 
@@ -330,7 +378,7 @@ impl RocketManager {
     /// Migrate the database
     async fn migrate(rocket: rocket::Rocket<rocket::Build>) -> rocket::fairing::Result {
         let conn = match AppDb::fetch(&rocket) {
-            Some(db) => &db.conn,
+            Some(db) => db.conn(),
             None => {
                 curia::error!("Migration: Failed to fetch database connection from Rocket");
                 return Err(rocket);

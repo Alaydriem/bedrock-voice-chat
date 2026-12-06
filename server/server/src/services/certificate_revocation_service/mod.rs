@@ -1,8 +1,11 @@
+mod error;
+
+pub use error::CertificateRevocationError;
+
 use common::curia;
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::anyhow;
 use common::structs::certificate::{CertificateFingerprint, CertificateValidity};
 use entity::certificate_revocation;
 use moka::future::Cache;
@@ -73,12 +76,12 @@ impl CertificateRevocationService {
         player_id: Option<i32>,
         reason: &str,
         expires_at: i64,
-    ) -> Result<(), anyhow::Error> {
+    ) -> Result<(), CertificateRevocationError> {
         if fingerprint.is_empty() {
-            return Err(anyhow!("refusing to revoke an empty fingerprint"));
+            return Err(CertificateRevocationError::EmptyFingerprint);
         }
 
-        let now = common::ncryptflib::rocket::Utc::now().timestamp();
+        let now = chrono::Utc::now().timestamp();
         let record = certificate_revocation::ActiveModel {
             id: ActiveValue::NotSet,
             fingerprint: ActiveValue::Set(fingerprint.to_string()),
@@ -119,14 +122,14 @@ impl CertificateRevocationService {
         pem: &str,
         player_id: Option<i32>,
         reason: &str,
-    ) -> Result<(), anyhow::Error> {
+    ) -> Result<(), CertificateRevocationError> {
         let fingerprint = CertificateFingerprint::from_pem(pem)
-            .ok_or_else(|| anyhow!("stored certificate did not parse; nothing to revoke"))?;
+            .ok_or(CertificateRevocationError::UnparsableCertificate)?;
 
         // A certificate whose validity cannot be read is treated as already expired. The row
         // still blocks the certificate; only the pruner reads this value.
         let expires_at = CertificateValidity::not_after(pem)
-            .unwrap_or_else(|| common::ncryptflib::rocket::Utc::now().timestamp());
+            .unwrap_or_else(|| chrono::Utc::now().timestamp());
 
         self.revoke(conn, &fingerprint, player_id, reason, expires_at)
             .await

@@ -2,6 +2,10 @@ use std::net::{SocketAddr, TcpListener};
 
 use bvc_server_lib::services::CurrentNonce;
 use bvc_server_lib::services::play::PlayPreflightResponder;
+use common::crypto::X509SignatureVerifier;
+use x509_parser::prelude::{FromDer, X509Certificate};
+
+use crate::harness::{Negotiated, TlsProbe};
 
 struct Http;
 
@@ -12,7 +16,7 @@ impl Http {
 
     fn client() -> reqwest::Client {
         reqwest::Client::builder()
-            .danger_accept_invalid_certs(true)
+            .use_preconfigured_tls((*TlsProbe::tls13()).clone())
             .build()
             .unwrap()
     }
@@ -126,4 +130,72 @@ async fn stop_closes_an_idle_connection_and_frees_the_port() {
         .expect("stop does not wait for the idle connection");
 
     TcpListener::bind(addr).expect("the port is free once the responder stops");
+}
+
+#[tokio::test]
+async fn the_preflight_responder_refuses_tls12() {
+    let responder = PlayPreflightResponder::start(Http::loopback(), CurrentNonce::new_shared())
+        .await
+        .expect("the responder starts");
+
+    let outcome = TlsProbe::handshake(
+        responder.local_addr(),
+        "play-preflight.invalid",
+        TlsProbe::tls12_only(),
+    )
+    .await;
+
+    assert_eq!(
+        outcome,
+        Err(rustls::Error::AlertReceived(
+            rustls::AlertDescription::ProtocolVersion
+        ))
+    );
+    responder.stop().await;
+}
+
+#[tokio::test]
+async fn the_preflight_certificate_is_ml_dsa_87() {
+    let responder = PlayPreflightResponder::start(Http::loopback(), CurrentNonce::new_shared())
+        .await
+        .expect("the responder starts");
+
+    let der = TlsProbe::peer_certificate(
+        responder.local_addr(),
+        "play-preflight.invalid",
+        TlsProbe::tls13(),
+    )
+    .await
+    .expect("the handshake completes");
+    let (_, leaf) = X509Certificate::from_der(&der).expect("the leaf parses");
+
+    assert_eq!(
+        leaf.public_key().algorithm.algorithm.to_id_string(),
+        X509SignatureVerifier::ML_DSA_87_OID
+    );
+    responder.stop().await;
+}
+
+#[tokio::test]
+async fn the_preflight_responder_negotiates_x25519mlkem768_and_aes_256() {
+    let responder = PlayPreflightResponder::start(Http::loopback(), CurrentNonce::new_shared())
+        .await
+        .expect("the responder starts");
+
+    let outcome = TlsProbe::handshake(
+        responder.local_addr(),
+        "play-preflight.invalid",
+        TlsProbe::tls13(),
+    )
+    .await;
+
+    assert_eq!(
+        outcome,
+        Ok(Negotiated {
+            version: rustls::ProtocolVersion::TLSv1_3,
+            suite: rustls::CipherSuite::TLS13_AES_256_GCM_SHA384,
+            group: rustls::NamedGroup::X25519MLKEM768,
+        })
+    );
+    responder.stop().await;
 }

@@ -1,14 +1,15 @@
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
-use anyhow::{Result, anyhow};
+use anyhow::Result;
 use rcgen::{
-    BasicConstraints, CertificateParams, CertificateSigningRequestParams, CertifiedIssuer,
-    DistinguishedName, DnType, ExtendedKeyUsagePurpose, IsCa, KeyPair, KeyUsagePurpose, SanType,
+    BasicConstraints, CertificateParams, CertifiedIssuer, DistinguishedName, DnType,
+    ExtendedKeyUsagePurpose, IsCa, KeyPair, KeyUsagePurpose, SanType,
 };
+use common::crypto::CertificateRequest;
 use common::structs::relay::enroll::{EnrollRefuseReason, PlayPreflightOutcome};
-use rustls::pki_types::CertificateSigningRequestDer;
 
+use super::PlayError;
 use crate::services::EnrollmentError;
 
 /// A stand-in for the registry that signs with an in-process CA.
@@ -119,7 +120,7 @@ impl ScriptedPlayAuthority {
         self.preflights.load(Ordering::SeqCst)
     }
 
-    pub async fn preflight(&self) -> Result<PlayPreflightOutcome> {
+    pub async fn preflight(&self) -> Result<PlayPreflightOutcome, PlayError> {
         let index = self.preflights.fetch_add(1, Ordering::SeqCst) as usize;
         if self.preflight_hangs.load(Ordering::SeqCst) {
             std::future::pending::<()>().await;
@@ -127,7 +128,7 @@ impl ScriptedPlayAuthority {
         let outcomes = self
             .preflight_outcomes
             .lock()
-            .map_err(|_| anyhow!("the scripted preflight outcomes are poisoned"))?;
+            .map_err(|_| PlayError::ScriptedOutcomesPoisoned)?;
 
         Ok(outcomes
             .get(index)
@@ -167,7 +168,7 @@ impl ScriptedPlayAuthority {
             let reason = *self
                 .claim_refusal
                 .lock()
-                .map_err(|_| anyhow!("the scripted claim refusal is poisoned"))?;
+                .map_err(|_| PlayError::ScriptedRefusalPoisoned)?;
             return Err(EnrollmentError::refused(reason).into());
         }
         self.fail_while_scripted()?;
@@ -190,38 +191,38 @@ impl ScriptedPlayAuthority {
         }
         self.fail_while_scripted()?;
 
-        let mut request =
-            CertificateSigningRequestParams::from_der(&CertificateSigningRequestDer::from(csr_der))
-                .map_err(|e| anyhow!("the request does not parse: {e}"))?;
+        let request = CertificateRequest::from_der(&csr_der)
+            .map_err(|e| PlayError::RequestDoesNotParse(e.to_string()))?;
 
         let now = time::OffsetDateTime::now_utc();
-        request.params.not_before = now;
-        request.params.not_after = now + Self::LEAF_LIFETIME;
-        request.params.is_ca = IsCa::NoCa;
-        request.params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
-        request.params.subject_alt_names = vec![SanType::DnsName(
+        let mut params = CertificateParams::default();
+        params.not_before = now;
+        params.not_after = now + Self::LEAF_LIFETIME;
+        params.is_ca = IsCa::NoCa;
+        params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
+        params.subject_alt_names = vec![SanType::DnsName(
             self.signed_name
                 .as_str()
                 .try_into()
-                .map_err(|e| anyhow!("the name is not a DNS name: {e}"))?,
+                .map_err(PlayError::NotDnsName)?,
         )];
 
-        let leaf = request
-            .signed_by(&self.issuer)
-            .map_err(|e| anyhow!("signing the leaf: {e}"))?;
+        let leaf = params
+            .signed_by(request.public_key(), &self.issuer)
+            .map_err(PlayError::SigningLeaf)?;
         self.issued.fetch_add(1, Ordering::SeqCst);
 
         Ok(format!("{}{}", leaf.pem(), self.issuer.pem()))
     }
 
-    fn fail_while_scripted(&self) -> Result<()> {
+    fn fail_while_scripted(&self) -> Result<(), PlayError> {
         let failing = self
             .failures_left
             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |left| left.checked_sub(1))
             .is_ok();
 
         if failing {
-            return Err(anyhow!("the scripted authority is set to fail"));
+            return Err(PlayError::ScriptedFailure);
         }
 
         Ok(())

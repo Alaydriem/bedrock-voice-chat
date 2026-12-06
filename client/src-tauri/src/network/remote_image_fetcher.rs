@@ -5,6 +5,8 @@ use common::reqwest::{self, redirect::Policy};
 use common::rustls::BvcClientTls;
 use url::Url;
 
+use super::RemoteImageError;
+
 /// Fetches an image the webview wants to show: a server's avatar and canvas art, and
 /// player portraits.
 ///
@@ -25,8 +27,8 @@ impl RemoteImageFetcher {
     /// The largest body the fetcher returns.
     pub const MAX_BYTES: usize = 10 * 1024 * 1024;
 
-    pub fn new() -> Result<Self, anyhow::Error> {
-        let client = BvcClientTls::http_client_builder(None, None)?
+    pub fn new() -> Result<Self, RemoteImageError> {
+        let client = BvcClientTls::third_party_http_client_builder()?
             .timeout(Self::TIMEOUT)
             .redirect(Policy::custom(|attempt| {
                 if attempt.previous().len() >= Self::MAX_REDIRECTS {
@@ -53,7 +55,7 @@ impl RemoteImageFetcher {
     }
 
     /// One fetcher for the process, so the TLS configuration and the play roots are built once.
-    pub fn shared() -> Result<Arc<Self>, anyhow::Error> {
+    pub fn shared() -> Result<Arc<Self>, RemoteImageError> {
         static SHARED: OnceLock<Arc<RemoteImageFetcher>> = OnceLock::new();
 
         if let Some(fetcher) = SHARED.get() {
@@ -64,10 +66,10 @@ impl RemoteImageFetcher {
         Ok(SHARED.get_or_init(|| fetcher).clone())
     }
 
-    pub async fn fetch(&self, url: &str) -> Result<Vec<u8>, anyhow::Error> {
+    pub async fn fetch(&self, url: &str) -> Result<Vec<u8>, RemoteImageError> {
         let parsed = Url::parse(url)?;
         if !matches!(parsed.scheme(), "http" | "https") {
-            anyhow::bail!("only http and https images can be fetched");
+            return Err(RemoteImageError::UnsupportedScheme);
         }
 
         let mut response = self.client.get(parsed).send().await?.error_for_status()?;
@@ -78,20 +80,24 @@ impl RemoteImageFetcher {
             .and_then(|value| value.to_str().ok())
             .is_some_and(|value| value.trim().to_ascii_lowercase().starts_with("image/"));
         if !is_image {
-            anyhow::bail!("the response is not an image");
+            return Err(RemoteImageError::NotAnImage);
         }
 
         if response
             .content_length()
             .is_some_and(|length| length > Self::MAX_BYTES as u64)
         {
-            anyhow::bail!("the image is larger than {} bytes", Self::MAX_BYTES);
+            return Err(RemoteImageError::TooLarge {
+                limit: Self::MAX_BYTES,
+            });
         }
 
         let mut body = Vec::new();
         while let Some(chunk) = response.chunk().await? {
             if body.len() + chunk.len() > Self::MAX_BYTES {
-                anyhow::bail!("the image is larger than {} bytes", Self::MAX_BYTES);
+                return Err(RemoteImageError::TooLarge {
+                    limit: Self::MAX_BYTES,
+                });
             }
             body.extend_from_slice(&chunk);
         }

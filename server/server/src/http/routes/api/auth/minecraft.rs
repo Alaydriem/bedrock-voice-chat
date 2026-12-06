@@ -11,8 +11,7 @@ use rocket::{State, http::Status, serde::json::Json};
 use rocket_okapi::openapi;
 
 use crate::config::{Permissions, Server};
-use crate::http::dtos::ncryptf::JsonMessage;
-use crate::http::openapi::NcryptfJsonResponse;
+use crate::http::openapi::JsonMessageResponse;
 use crate::http::pool::Db;
 use crate::services::{
     AuthError, AuthService, CertificateService, PermissionService, PlayerIdentityService,
@@ -29,20 +28,20 @@ pub async fn authenticate(
     identity_service: &State<PlayerIdentityService>,
     perm_config: &State<Permissions>,
     revocations: &State<std::sync::Arc<crate::services::CertificateRevocationService>>,
-) -> NcryptfJsonResponse<LoginResponse> {
+) -> JsonMessageResponse<LoginResponse> {
     let conn = db.into_inner();
+
+    if let Err(e) = AuthService::check_protocol(payload.0.protocol_version.as_deref()) {
+        curia::warn!("Login refused", { error: e.to_string() });
+        return JsonMessageResponse::new(Status::UpgradeRequired, None, Some(e.to_string()));
+    }
 
     let code = payload.0.code;
     let redirect_uri = match payload.0.redirect_uri.parse() {
         Ok(uri) => uri,
         Err(e) => {
             curia::error!("Invalid redirect URI: {}", e);
-            return NcryptfJsonResponse::from_inner(JsonMessage::create(
-                Status::BadRequest,
-                None,
-                None,
-                None,
-            ));
+            return JsonMessageResponse::new(Status::BadRequest, None, None);
         }
     };
 
@@ -67,7 +66,7 @@ pub async fn authenticate(
                 | CommonAuthError::InvalidResponse(_) => Status::BadGateway,
                 CommonAuthError::AuthenticationFailed(_) => Status::Unauthorized,
             };
-            return NcryptfJsonResponse::from_inner(JsonMessage::create(status, None, None, None));
+            return JsonMessageResponse::new(status, None, None);
         }
     };
 
@@ -118,30 +117,15 @@ pub async fn authenticate(
             // Include MC username in response for client display
             response.minecraft_username = minecraft_username;
 
-            NcryptfJsonResponse::from_inner(JsonMessage::create(
-                Status::Ok,
-                Some(response),
-                None,
-                None,
-            ))
+            JsonMessageResponse::new(Status::Ok, Some(response), None)
         }
         Err(e) => {
             curia::error!("Login failed: {}", e);
             match e {
                 AuthError::PlayerNotFound | AuthError::PlayerBanished => {
-                    NcryptfJsonResponse::from_inner(JsonMessage::create(
-                        Status::Forbidden,
-                        None,
-                        None,
-                        None,
-                    ))
+                    JsonMessageResponse::new(Status::Forbidden, None, None)
                 }
-                _ => NcryptfJsonResponse::from_inner(JsonMessage::create(
-                    Status::InternalServerError,
-                    None,
-                    None,
-                    None,
-                )),
+                _ => JsonMessageResponse::new(Status::InternalServerError, None, None),
             }
         }
     }

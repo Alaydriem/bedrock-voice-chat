@@ -40,6 +40,8 @@ mod auth;
 pub use auth::LoginClientConfig;
 pub use auth::LoginFailure;
 pub use auth::ServerCheckClassifier;
+pub use auth::ServerStateRefresh;
+pub use auth::ServerStateWrites;
 pub use auth::ServerUrlPath;
 #[cfg(feature = "bedrock-protocol")]
 pub mod bedrock;
@@ -69,7 +71,10 @@ pub mod keybinds;
 mod keyring;
 // Re-exported for the integration test crate (a separate crate root that can only reach
 // `pub` items) to cover how a platform keystore failure is classified.
-pub use keyring::{CredentialWriteSet, KeyringFault, KeyringFaultKind};
+pub use keyring::{
+    CredentialStore, CredentialVault, KeyringEntries, KeyringError, KeyringFault, KeyringFaultKind,
+    KeyringService, OsKeyringEntries, StoredLogin, VaultKey, VaultStore,
+};
 pub mod logging;
 // Public for the one behavioural seam the integration tests need: `TransportVerdict`,
 // whose contract is that a demotion outlives the reconnect that produced it. That cannot
@@ -104,8 +109,7 @@ pub use crate::audio::stream::jitter_buffer::{Admission, FrameAdmission, WarmupG
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    _ = common::s2n_quic::provider::tls::rustls::rustls::crypto::aws_lc_rs::default_provider()
-        .install_default();
+    common::rustls::Tls13Provider::install_default();
 
     // Created empty ahead of Sentry so the enricher holds the one identity analytics and feature
     // flags share. Setup fills it in once the store is readable.

@@ -1,3 +1,4 @@
+use common::crypto::X509SignatureVerifier;
 use common::rustls::PlayRoots;
 use rustls::pki_types::{ServerName, UnixTime};
 use sha2::Digest;
@@ -62,6 +63,38 @@ fn a_non_play_name_rejects_a_chain_to_a_play_root() {
     let play_leaf = play.leaf(&["example.test"]);
 
     assert!(TestPki::verify(&verifier, &public_leaf, "example.test").is_ok());
+    assert!(TestPki::verify(&verifier, &play_leaf, "example.test").is_err());
+}
+
+#[test]
+fn a_non_play_name_rejects_an_ml_dsa_chain_to_a_play_root() {
+    let play = TestPki::ml_dsa_unconstrained_root("Test Play Root");
+    let public = TestPki::unconstrained_root("Test Public Root");
+    // The play root is in the fallback too, as if someone had added it by mistake.
+    let verifier = TestPki::verifier(
+        vec![play.root()],
+        TestPki::fallback_trusting(vec![public.root(), play.root()]),
+    );
+
+    let public_leaf = public.leaf(&["example.test"]);
+    let play_leaf = play.leaf(&["example.test"]);
+
+    assert!(TestPki::verify(&verifier, &public_leaf, "example.test").is_ok());
+    assert!(TestPki::verify(&verifier, &play_leaf, "example.test").is_err());
+
+    // With a fallback that accepts everything, the play-root check alone must refuse.
+    let permissive = TestPki::verifier(vec![play.root()], TestPki::accept_all_fallback());
+    assert!(TestPki::verify(&permissive, &public_leaf, "example.test").is_ok());
+    assert!(TestPki::verify(&permissive, &play_leaf, "example.test").is_err());
+}
+
+#[test]
+fn a_non_play_name_rejects_a_chain_whose_play_root_signature_cannot_be_checked() {
+    let play = TestPki::p521_unconstrained_root("Test Play Root");
+    let verifier = TestPki::verifier(vec![play.root()], TestPki::accept_all_fallback());
+
+    let play_leaf = play.leaf(&["example.test"]);
+
     assert!(TestPki::verify(&verifier, &play_leaf, "example.test").is_err());
 }
 
@@ -249,12 +282,30 @@ fn builtin_roots_parse_and_are_name_constrained() {
     }
 }
 
+// The play zone verifier checks ML-DSA-87 signatures only, so a built-in root with any other
+// key or signature algorithm would never validate a chain.
+#[test]
+fn builtin_roots_are_ml_dsa_87() {
+    for root in PlayRoots::builtin().unwrap() {
+        let (_, cert) = x509_parser::parse_x509_certificate(root.as_ref()).unwrap();
+
+        assert_eq!(
+            cert.tbs_certificate.subject_pki.algorithm.algorithm.to_id_string(),
+            X509SignatureVerifier::ML_DSA_87_OID
+        );
+        assert_eq!(
+            cert.signature_algorithm.algorithm.to_id_string(),
+            X509SignatureVerifier::ML_DSA_87_OID
+        );
+    }
+}
+
 // The production root is a trust anchor for every installed client. Replacing it by
 // accident would strand every play-named server, so its exact bytes are pinned here.
 #[test]
 fn the_production_root_is_pinned_in_every_build() {
     const PRODUCTION_SHA256: &str =
-        "55e2bfb347175f4832875a674d1f5725bbad44950ec97f0340461153057e7960";
+        "27c7a80a32997a6dd6e96dbf8bef9d662155ba9f8880eb14745dac15cab413b5";
 
     let found = PlayRoots::builtin().unwrap().iter().any(|root| {
         let digest = sha2::Sha256::digest(root.as_ref());

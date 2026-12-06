@@ -34,10 +34,7 @@ pub struct PlayConfig {
 }
 
 impl PlayConfig {
-    // The only name the CA's own certificate is issued for.
-    pub const CA_HOST: &'static str = "ca.play.bedrockvc.stream";
-
-    // The only zone the client roots, the CA's name constraints and `CA_HOST` accept.
+    // The only zone the client roots and the play CA's name constraints accept.
     pub const ZONE: &'static str = "play.bedrockvc.stream";
 
     fn default_zone() -> String {
@@ -103,29 +100,6 @@ impl PlayConfig {
         for (field, value) in names {
             hickory_proto::rr::Name::from_ascii(value)
                 .map_err(|e| ConfigError::Parse(format!("{field} is not a DNS name: {e}")))?;
-        }
-
-        self.validate_ca_url()
-    }
-
-    // The CA is reached by a fixed name that is resolved to `connect`, and the connection
-    // uses the URL's port rather than the endpoint's. A URL naming another host would be
-    // resolved by public DNS; another port would silently ignore `connect`.
-    fn validate_ca_url(&self) -> Result<(), ConfigError> {
-        let url = url::Url::parse(&self.ca.url)
-            .map_err(|e| ConfigError::Parse(format!("play.ca.url is not a URL: {e}")))?;
-
-        if url.host_str() != Some(Self::CA_HOST) {
-            return Err(ConfigError::Parse(format!(
-                "play.ca.url must name the host {}",
-                Self::CA_HOST
-            )));
-        }
-
-        if url.port_or_known_default() != Some(self.ca.connect.port()) {
-            return Err(ConfigError::Parse(
-                "play.ca.url must use the same port as play.ca.connect".to_string(),
-            ));
         }
 
         Ok(())

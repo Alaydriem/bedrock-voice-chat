@@ -203,8 +203,7 @@ async fn main() {
 }
 
 async fn run(args: Args) -> Result<(), Box<dyn Error>> {
-    _ = common::s2n_quic::provider::tls::rustls::rustls::crypto::aws_lc_rs::default_provider()
-        .install_default();
+    common::rustls::Tls13Provider::install_default();
 
     let (hostname, api_port) = parse_server_name(&args.server_name);
 
