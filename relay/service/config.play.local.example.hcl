@@ -9,14 +9,6 @@
 // its own HTTPS name, so the values below are placeholders and the runbook seeds a
 // self-signed certificate into the database instead of ordering one.
 //
-// Two values arrive from the environment, because the key is a PEM and the key id is
-// printed by `mise run play-ca-init`:
-//
-//   BVC_PLAY_PROVISIONER_KID  `kid` in .play-ca/secrets/provisioner_public.jwk
-//   BVC_PLAY_PROVISIONER_KEY  the contents of .play-ca/secrets/provisioner_key.pem
-//
-// A referenced but unset variable is a hard failure at startup.
-
 // A file, not `sqlite::memory:`. It holds the node key, so the peerlink the server is
 // built with stays valid across registry restarts, and the play names that make up the
 // zone.
@@ -76,14 +68,10 @@ play {
     hostmaster  = "hostmaster.bedrockvc.stream."
   }
 
-  // The local step-ca from `mise run play-ca`. The URL's host is fixed and resolved to
-  // `connect`; the URL's port has to equal the port in `connect`.
+  // A local play intermediate. Make one with the "Development chain" section of
+  // docs/runbooks/play-ca-production-pqc.md.
   ca {
-    url             = "https://ca.play.bedrockvc.stream:9000"
-    connect         = "127.0.0.1:9000"
-    provisioner     = "registry"
-    provisioner_kid = "${env.BVC_PLAY_PROVISIONER_KID}"
-    provisioner_key = "${env.BVC_PLAY_PROVISIONER_KEY}"
-    root            = ".play-ca/certs/root_ca.crt"
+    intermediate_cert = ".play-ca/intermediate.crt"
+    intermediate_key  = ".play-ca/intermediate.key"
   }
 }

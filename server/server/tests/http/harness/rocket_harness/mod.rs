@@ -6,7 +6,7 @@
 //! `ApplicationConfig::get_rocket_config()`.
 
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use anyhow::{Result, anyhow};
 use bvc_server_lib::config::ApplicationConfig;
@@ -17,9 +17,7 @@ use bvc_server_lib::services::{
     PlayerRegistrarService,
 };
 use common::curia;
-use common::ncryptflib as ncryptf;
 use rocket::routes;
-use sea_orm_rocket::Database;
 
 
 pub struct RocketHarness;
@@ -42,6 +40,9 @@ impl RocketHarness {
         // The credential source for the `GameAccessToken` guard. Every game route fails at
         // that guard if Rocket is not managing it.
         access_token_service: Arc<bvc_server_lib::services::AccessTokenService>,
+        // Shared with the test, which retires the bridge through it. Its verifier is the one
+        // the listener checks client certificates with.
+        ca_rotation: Arc<bvc_server_lib::services::CaRotationService>,
     ) -> Result<tokio::task::JoinHandle<()>> {
         // Production puts the demultiplexer on the public port and Rocket on loopback.
         // The harness dials Rocket directly, so `server.port` is where it must bind.
@@ -53,6 +54,7 @@ impl RocketHarness {
             .get_rocket_config(bind)
             .map_err(|e| anyhow!("rocket figment: {}", e))?;
         let cert_path_for_health = config.server.tls.certificate.clone();
+        let tls_config = config.server.tls.clone();
 
         let admin_routes = routes![
             routes::api::admin::user::create::create_user,
@@ -72,17 +74,20 @@ impl RocketHarness {
         ];
         let auth_routes = routes![
             routes::api::auth::introspect::introspect,
+            routes::api::auth::state::auth_state,
             routes::api::auth::code::code_authenticate,
+            routes::api::auth::minecraft::authenticate,
         ];
-        let ncryptf_routes = routes![routes::ncryptf::ncryptf_ek_route,];
 
         let server_state = config.server.clone();
         let permissions = config.permissions.clone();
         let features = config.server.features.clone();
         let voice = config.voice.clone();
+        let ca_path = format!("{}/ca.crt", config.server.tls.certs_path);
+        let anchor_certificate = std::fs::read_to_string(&ca_path)?;
         let (metrics, _posthog) = bvc_server_lib::services::MetricsService::new_shared(
             false,
-            &config.server.tls.certs_path,
+            &anchor_certificate,
             &config.server.tls.certificate,
             Vec::new(),
             false,
@@ -90,13 +95,6 @@ impl RocketHarness {
             None,
             bvc_server_lib::services::HostKind::Standalone,
         );
-
-        let cache = cached::TimedCache::with_lifespan_and_refresh(
-            std::time::Duration::from_secs(3600),
-            true,
-        );
-        let cache = Arc::new(Mutex::new(cache));
-        let cache_wrapper = ncryptf::rocket::CacheWrapper::TimedCache(cache);
 
         // Kept for the relay peering routes (offer / peer-redeem / peer-link), which
         // need an in-memory `ServerPeerStore`; `cert_service` itself is moved into
@@ -148,17 +146,16 @@ impl RocketHarness {
             .manage(permissions)
             .manage(cert_service)
             .manage(revocations)
-            .manage(cache_wrapper)
             .manage(metrics)
             // No `peer` block, so no peer endpoint — which is the state every
             // server is in by default, and the one the peer link route reports
             // as a 404.
             .manage(nonce)
             .manage(access_token_service)
+            .manage(ca_rotation.clone())
             .manage(None::<std::sync::Arc<bvc_server_lib::relay::PeerPlane>>)
             .manage(bvc_server_lib::services::GroupKeyRelayService::new_shared())
             .attach(AppDb::init())
-            .mount("/ncryptf", ncryptf_routes)
             .mount("/api/admin", admin_routes)
             .mount("/api", auth_routes)
             .mount("/api", control_routes)
@@ -177,6 +174,12 @@ impl RocketHarness {
                     routes::api::health::readiness::readiness,
                 ],
             );
+
+        let client_verifier = ca_rotation.optional_verifier();
+        let resolver = bvc_server_lib::http::tls::ApiTlsResolver::new_shared(Arc::new(
+            bvc_server_lib::http::tls::ApiTlsResolver::load_api_config(&tls_config, client_verifier)?,
+        ));
+        let rocket = resolver.attach(rocket);
 
         let handle = tokio::spawn(async move {
             let ignite = match rocket.ignite().await {

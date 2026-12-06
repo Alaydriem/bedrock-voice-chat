@@ -3,6 +3,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Context, anyhow};
+use common::rustls::BvcClientTls;
 use reqwest::Url;
 use reqwest::blocking::Client;
 
@@ -43,7 +44,9 @@ impl RosterEndpoint {
     }
 
     pub fn client(&self, timeout: Duration) -> anyhow::Result<Client> {
-        let mut builder = Client::builder().timeout(timeout);
+        let tls = BvcClientTls::config(None, None, BvcClientTls::HTTP_ALPN)
+            .context("building the TLS 1.3 client configuration")?;
+        let mut builder = Client::builder().use_preconfigured_tls(tls).timeout(timeout);
         if let (Some(host), Some(port)) = (self.base.host_str(), self.base.port_or_known_default())
             && host.parse::<IpAddr>().is_err()
         {

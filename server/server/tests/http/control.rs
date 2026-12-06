@@ -85,7 +85,7 @@ async fn control_acts_on_the_actor_and_not_on_the_owner_of_an_alias_on_their_nam
     )
     .await
     .unwrap();
-    let now = common::ncryptflib::rocket::Utc::now().timestamp();
+    let now = chrono::Utc::now().timestamp();
     player_identity::ActiveModel {
         id: ActiveValue::NotSet,
         player_id: ActiveValue::Set(linked.id),

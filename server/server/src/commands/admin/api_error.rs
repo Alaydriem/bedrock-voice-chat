@@ -6,6 +6,7 @@ pub enum AdminApiError {
     Conflict,
     Forbidden,
     BadRequest(String),
+    UpgradeRequired(String),
     Unexpected(StatusCode, String),
     Transport(anyhow::Error),
 }
@@ -17,6 +18,7 @@ impl std::fmt::Display for AdminApiError {
             AdminApiError::Conflict => write!(f, "conflict"),
             AdminApiError::Forbidden => write!(f, "forbidden"),
             AdminApiError::BadRequest(b) => write!(f, "bad request: {}", b),
+            AdminApiError::UpgradeRequired(m) => write!(f, "{}", m),
             AdminApiError::Unexpected(s, b) => write!(f, "unexpected status {}: {}", s, b),
             AdminApiError::Transport(e) => write!(f, "transport error: {}", e),
         }

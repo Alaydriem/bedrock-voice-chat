@@ -1,21 +1,21 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::rustls::{Tls13ClientConfig, Tls13Provider, Tls13ServerConfig};
 use s2n_quic::provider::tls as s2n_quic_tls_provider;
-#[allow(deprecated)]
-use s2n_quic::provider::tls::rustls::rustls::{
+use rustls::{
     self as rustls_crate, Error as RustlsError, RootCertStore,
-    crypto::CryptoProvider,
+    client::WebPkiServerVerifier,
     pki_types::{CertificateDer, PrivateKeyDer},
-    server::WebPkiClientVerifier,
+    sign::{CertifiedKey, SingleCertAndKey},
 };
 use std::{io::Cursor, path::Path, sync::Arc};
 use tokio::{fs::File, io::AsyncReadExt};
 
 pub struct MtlsProvider {
-    root_store: RootCertStore,
-    my_cert_chain: Vec<CertificateDer<'static>>,
-    my_private_key: PrivateKeyDer<'static>,
+    client_roots: Vec<CertificateDer<'static>>,
+    cert_chain: Vec<CertificateDer<'static>>,
+    private_key: PrivateKeyDer<'static>,
 }
 
 impl s2n_quic_tls_provider::Provider for MtlsProvider {
@@ -24,57 +24,44 @@ impl s2n_quic_tls_provider::Provider for MtlsProvider {
     type Error = RustlsError;
 
     fn start_server(self) -> Result<Self::Server, Self::Error> {
-        #[allow(deprecated)]
-        let cipher_suites = s2n_quic_tls_provider::rustls::DEFAULT_CIPHERSUITES;
-        let default_crypto_provider = CryptoProvider {
-            cipher_suites: cipher_suites.to_vec(),
-            ..rustls_crate::crypto::aws_lc_rs::default_provider()
-        };
-
-        let verifier = WebPkiClientVerifier::builder_with_provider(
-            Arc::new(self.root_store),
-            default_crypto_provider.into(),
-        )
-        .build()
-        .unwrap();
-
-        let mut cfg = rustls_crate::ServerConfig::builder_with_protocol_versions(&[
-            &rustls_crate::version::TLS13,
-        ])
-        .with_client_cert_verifier(verifier)
-        .with_single_cert(self.my_cert_chain, self.my_private_key)?;
-
-        cfg.ignore_client_order = true;
-        cfg.max_fragment_size = None;
-        cfg.alpn_protocols = vec![b"h3".to_vec()];
-        Ok(cfg.into())
+        let config = self
+            .server_config()
+            .map_err(|e| RustlsError::General(format!("{e:#}")))?;
+        Ok(config.into())
     }
 
     fn start_client(self) -> Result<Self::Client, Self::Error> {
-        let mut cfg = rustls_crate::ClientConfig::builder()
-            .with_root_certificates(self.root_store)
-            .with_client_auth_cert(self.my_cert_chain, self.my_private_key)?;
-
-        cfg.max_fragment_size = None;
-        cfg.alpn_protocols = vec![b"h3".to_vec()];
-        Ok(cfg.into())
+        let config = self
+            .client_config()
+            .map_err(|e| RustlsError::General(format!("{e:#}")))?;
+        Ok(config.into())
     }
 }
 
 impl MtlsProvider {
+    /// The one place QUIC takes its client roots. The same roots verify a client certificate
+    /// on the server and a server certificate on the client.
+    pub fn new_from_der(
+        client_roots: Vec<CertificateDer<'static>>,
+        cert_chain: Vec<CertificateDer<'static>>,
+        private_key: PrivateKeyDer<'static>,
+    ) -> Self {
+        Self {
+            client_roots,
+            cert_chain,
+            private_key,
+        }
+    }
+
     pub async fn new<A: AsRef<Path>, B: AsRef<Path>, C: AsRef<Path>>(
         ca_cert_pem: A,
         my_cert_pem: B,
         my_key_pem: C,
     ) -> Result<Self, RustlsError> {
-        let root_store = into_root_store(ca_cert_pem.as_ref()).await?;
+        let roots = into_certificate(ca_cert_pem.as_ref()).await?;
         let cert_chain = into_certificate(my_cert_pem.as_ref()).await?;
         let private_key = into_private_key(my_key_pem.as_ref()).await?;
-        Ok(MtlsProvider {
-            root_store,
-            my_cert_chain: cert_chain.into_iter().map(CertificateDer::from).collect(),
-            my_private_key: private_key,
-        })
+        Ok(Self::new_from_der(roots, cert_chain, private_key))
     }
 
     pub async fn new_from_vec(
@@ -82,14 +69,45 @@ impl MtlsProvider {
         my_cert_pem: Vec<u8>,
         my_key_pem: Vec<u8>,
     ) -> Result<Self, RustlsError> {
-        let root_store = into_root_store_vec(&ca_cert_pem).await?;
+        let roots = into_certificate_vec(&ca_cert_pem).await?;
         let cert_chain = into_certificate_vec(&my_cert_pem).await?;
         let private_key = into_private_key_vec(&my_key_pem).await?;
-        Ok(MtlsProvider {
-            root_store,
-            my_cert_chain: cert_chain.into_iter().map(CertificateDer::from).collect(),
-            my_private_key: private_key,
-        })
+        Ok(Self::new_from_der(roots, cert_chain, private_key))
+    }
+
+    /// TLS 1.3 only, client certificate required, ALPN `h3`.
+    pub fn server_config(&self) -> anyhow::Result<rustls_crate::ServerConfig> {
+        let certified = CertifiedKey::from_der(
+            self.cert_chain.clone(),
+            self.private_key.clone_key(),
+            &Tls13Provider::provider(),
+        )?;
+        let mut config = Tls13ServerConfig::new(
+            Arc::new(SingleCertAndKey::from(certified)),
+            Some(self.client_roots.clone()),
+            false,
+        )?;
+        config.max_fragment_size = None;
+        config.alpn_protocols = vec![b"h3".to_vec()];
+        Ok(config)
+    }
+
+    /// TLS 1.3 only, verifying the server against the same roots, ALPN `h3`.
+    pub fn client_config(&self) -> anyhow::Result<rustls_crate::ClientConfig> {
+        let mut store = RootCertStore::empty();
+        for root in &self.client_roots {
+            store.add(root.clone())?;
+        }
+        let verifier =
+            WebPkiServerVerifier::builder_with_provider(Arc::new(store), Tls13Provider::provider())
+                .build()?;
+        let mut config = Tls13ClientConfig::new(
+            verifier,
+            Some((self.cert_chain.clone(), self.private_key.clone_key())),
+        )?;
+        config.max_fragment_size = None;
+        config.alpn_protocols = vec![b"h3".to_vec()];
+        Ok(config)
     }
 }
 
@@ -116,26 +134,6 @@ async fn into_certificate_vec(buf: &Vec<u8>) -> Result<Vec<CertificateDer<'stati
 async fn into_certificate(path: &Path) -> Result<Vec<CertificateDer<'static>>, RustlsError> {
     let buf = &read_file(path).await?;
     into_certificate_vec(buf).await
-}
-
-async fn into_root_store_vec(buf: &Vec<u8>) -> Result<RootCertStore, RustlsError> {
-    let ca_certs: Vec<CertificateDer<'static>> = into_certificate_vec(buf)
-        .await
-        .map(|certs| certs.into_iter().map(CertificateDer::from))?
-        .collect();
-    let mut cert_store = RootCertStore::empty();
-    cert_store.add_parsable_certificates(ca_certs);
-    Ok(cert_store)
-}
-
-async fn into_root_store(path: &Path) -> Result<RootCertStore, RustlsError> {
-    let ca_certs: Vec<CertificateDer<'static>> = into_certificate(path)
-        .await
-        .map(|certs| certs.into_iter().map(CertificateDer::from))?
-        .collect();
-    let mut cert_store = RootCertStore::empty();
-    cert_store.add_parsable_certificates(ca_certs);
-    Ok(cert_store)
 }
 
 async fn into_private_key_vec(buf: &Vec<u8>) -> Result<PrivateKeyDer<'static>, RustlsError> {

@@ -9,5 +9,5 @@ pub(crate) use device_id::WebSocketDeviceId;
 pub(crate) use link::SessionLink;
 pub(crate) use receive_error::ReceiveError;
 pub(crate) use send_outcome::SendOutcome;
-pub(crate) use spawner::SessionSpawner;
+pub use spawner::SessionSpawner;
 pub use ws::WebSocketListener;

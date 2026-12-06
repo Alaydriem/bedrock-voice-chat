@@ -101,5 +101,30 @@ pub enum InMsg {
     // Take everything this client has sent the server since the last request. The bin
     // responds with OutMsg::WireCapture and starts a fresh record.
     RequestWireCapture,
+    // Replace the stored credentials with the given root, certificate and key, and rebuild the
+    // API client from them, the way a client that last logged in on an earlier release holds
+    // them. Replies with OutMsg::ChannelOpDone or ChannelOpFailed under "seed_credentials".
+    SeedCredentials {
+        certificate_ca: String,
+        certificate: String,
+        certificate_key: String,
+    },
+    // Ask the server for its state through the production `refresh_server_state` command.
+    // Replies with OutMsg::ServerStateRefreshed, or ChannelOpFailed under "refresh_server_state".
+    RefreshServerState,
+    // Connect the voice stream again from the stored credentials. Replies with
+    // OutMsg::Reconnected.
+    Reconnect,
+    // Replace the stored login with the plain per-field keyring entries a beta.27 client wrote,
+    // carrying the given root, certificate and key, and no vault. Replies with
+    // OutMsg::ChannelOpDone or ChannelOpFailed under "seed_legacy_keyring".
+    SeedLegacyKeyring {
+        certificate_ca: String,
+        certificate: String,
+        certificate_key: String,
+    },
+    // Read the stored login from the keyring or the vault, not from memory. Replies with
+    // OutMsg::CredentialsRead, or ChannelOpFailed under "read_credentials".
+    ReadCredentials,
     Shutdown,
 }

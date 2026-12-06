@@ -366,11 +366,34 @@ impl ServerRuntime {
             play_renewal = Some((service, name));
         }
 
-        // Database-backed, materialised to disk. The TLS stacks take file paths and read them
-        // once at ignite, so the bytes have to land somewhere readable — but the durable copy
-        // lives in the database, which is what lets a container run without a persistent
-        // volume.
-        let (_ca_pem, _ca_key_pem) = self.generate_ca(db_conn.as_ref()).await?;
+        // Database-backed, with the root and the server chain written to disk for the
+        // components that take file paths. The durable copy lives in the database, which is
+        // what lets a container run without a persistent volume.
+        let ca_rotation = crate::services::CaRotationService::new_shared(
+            db_conn.clone(),
+            self.config.server.tls.certs_path.clone(),
+            self.certificate_names(),
+            time::OffsetDateTime::now_utc(),
+        )
+        .await?;
+        let anchor_certificate = CaStore::identity_certificate(db_conn.as_ref()).await?;
+
+        // A certificate path that names the root now presents the server chain instead: the
+        // root certificate is a trust anchor and cannot answer a handshake.
+        let (presented_certificate, presented_key, remapped) =
+            ca_store::CaDiskMaterial::presented_paths(
+                &self.config.server.tls.certificate,
+                &self.config.server.tls.key,
+                &self.config.server.tls.certs_path,
+            );
+        if remapped {
+            curia::warn!(
+                "server.tls.certificate names ca.crt, which is now the root certificate. The server presents server.crt instead.",
+                { "certificate": presented_certificate.clone() }
+            );
+            self.config.server.tls.certificate = presented_certificate;
+            self.config.server.tls.key = presented_key;
+        }
 
         // Resolved before any component clones the config. A configured value wins and is
         // mirrored into the database; otherwise the stored value is used or a pre-database
@@ -519,6 +542,7 @@ impl ServerRuntime {
             self.config.clone(),
             session_authorization.clone(),
             db_conn.clone(),
+            ca_rotation.quic_tls(),
         );
         let readiness_state = readiness::ReadinessState::new_shared();
         quic_manager.set_readiness(readiness_state.clone());
@@ -548,7 +572,7 @@ impl ServerRuntime {
         // on shutdown for a final flush.
         let (metrics, posthog_handle) = crate::services::MetricsService::new_shared(
             self.config.server.features.telemetry,
-            &self.config.server.tls.certs_path,
+            &anchor_certificate,
             &self.config.server.tls.certificate,
             features_enabled,
             ca_minted,
@@ -773,6 +797,10 @@ impl ServerRuntime {
             cache_manager.group_link_leases(),
         );
 
+        // The TLS 1.2 listener for the BDS mod, reserved the same way and reached only
+        // through the demultiplexer.
+        let bds_bind = crate::demux::ApiBind::reserve()?;
+
         // Built first, from clones, because the TLS manager below takes ownership of the
         // originals. Every `.manage(...)` is the same `Arc`, so a mod and a player see the
         // same state.
@@ -799,8 +827,29 @@ impl ServerRuntime {
             )
         });
 
+        let bds_manager = RocketManager::new(
+            self.config.clone(),
+            RocketListener::Bds,
+            bds_bind.clone(),
+            webhook_receiver.clone(),
+            cache_manager.clone(),
+            player_registrar.clone(),
+            identity_service.clone(),
+            audio_playback_service.clone(),
+            bedrock_event_service.clone(),
+            chat_service.clone(),
+            cert_service.clone(),
+            certificate_revocations.clone(),
+            Some(audio_stream_token_cache.clone()),
+            metrics.clone(),
+            readiness_state.clone(),
+            enrollment_nonce.clone(),
+            peer_plane.clone(),
+            access_token_service.clone(),
+        );
+
         // Create Rocket manager
-        let rocket_manager = RocketManager::new(
+        let mut rocket_manager = RocketManager::new(
             self.config.clone(),
             RocketListener::Public,
             api_bind.clone(),
@@ -820,6 +869,8 @@ impl ServerRuntime {
             peer_plane,
             access_token_service.clone(),
         );
+        rocket_manager.set_client_verifier(ca_rotation.optional_verifier());
+        rocket_manager.set_ca_rotation(ca_rotation.clone());
 
         self.state = RuntimeState::Running;
 
@@ -906,7 +957,7 @@ impl ServerRuntime {
         let (mut websocket_listener, websocket_bind) = crate::stream::session::WebSocketListener::bind(
             &self.config.server.tls.certificate,
             &self.config.server.tls.key,
-            &format!("{}/ca.crt", self.config.server.tls.certs_path),
+            ca_rotation.mandatory_verifier(),
             quic_manager.session_spawner(),
             session_authorization.clone(),
             db_conn.clone(),
@@ -923,6 +974,7 @@ impl ServerRuntime {
             api_bind,
             Some(websocket_bind),
             mod_loopback_bind,
+            bds_bind,
         );
 
         // Once the public port accepts connections, tell the operator the address players
@@ -998,8 +1050,13 @@ impl ServerRuntime {
                 None => std::future::pending().await,
             }
         });
+        let mut bds = Box::pin(bds_manager.start());
         let mut relaunch_rocket = false;
+        let mut relaunch_bds = false;
         let mut reap_interval = tokio::time::interval(std::time::Duration::from_secs(60));
+        let mut ca_interval = tokio::time::interval(std::time::Duration::from_secs(3600));
+        let mut chain_changes = ca_rotation.presented_chain_changes();
+        let (server_certificate_path, _) = ca_rotation.server_certificate_paths();
         loop {
             tokio::select! {
                 result = &mut quic => {
@@ -1036,6 +1093,19 @@ impl ServerRuntime {
                         break;
                     }
                 }
+                result = bds.as_mut() => {
+                    if relaunch_bds {
+                        relaunch_bds = false;
+                        curia::info!("Relaunching the BDS listener with renewed certificate");
+                        bds = Box::pin(bds_manager.start());
+                    } else {
+                        match result {
+                            Ok(_) => curia::info!("BDS listener stopped normally"),
+                            Err(e) => curia::error!("BDS listener error", { "error": e.to_string() }),
+                        }
+                        break;
+                    }
+                }
                 result = loopback.as_mut() => {
                     match result {
                         Ok(_) => curia::info!("Mod loopback listener stopped normally"),
@@ -1048,8 +1118,12 @@ impl ServerRuntime {
                     // Logged inside; a failed reload leaves the previous certificate serving.
                     let _ = websocket_certificates.reload();
                     relaunch_rocket = true;
+                    relaunch_bds = true;
                     if let Err(e) = rocket_manager.stop().await {
                         curia::error!("Failed to stop Rocket for certificate reload: {}", e);
+                    }
+                    if let Err(e) = bds_manager.stop().await {
+                        curia::error!("Failed to stop the BDS listener for certificate reload", { "error": e.to_string() });
                     }
                 }
                 _ = shutdown_notify.notified() => {
@@ -1059,6 +1133,28 @@ impl ServerRuntime {
                 _ = reap_interval.tick() => {
                     connection_registry.reap_stale_channels();
                     channel_reaper.sweep().await;
+                }
+                _ = ca_interval.tick() => {
+                    match ca_rotation.tick(time::OffsetDateTime::now_utc()).await {
+                        Err(e) => curia::error!("certificate authority tick failed", { "error": format!("{e:#}") }),
+                        Ok(crate::services::CaTickOutcome::Unchanged) => {}
+                        Ok(outcome) => curia::info!("certificate authority tick changed the certificates", { "outcome": format!("{outcome:?}") }),
+                    }
+                }
+                Ok(()) = chain_changes.changed() => {
+                    if self.config.server.tls.certificate == server_certificate_path {
+                        curia::info!("The server certificate changed; bouncing the HTTP listener");
+                        // Logged inside; a failed reload leaves the previous certificate serving.
+                        let _ = websocket_certificates.reload();
+                        relaunch_rocket = true;
+                        relaunch_bds = true;
+                        if let Err(e) = rocket_manager.stop().await {
+                            curia::error!("Failed to stop Rocket for certificate reload: {}", e);
+                        }
+                        if let Err(e) = bds_manager.stop().await {
+                            curia::error!("Failed to stop the BDS listener for certificate reload", { "error": e.to_string() });
+                        }
+                    }
                 }
             }
         }
@@ -1109,6 +1205,10 @@ impl ServerRuntime {
 
         if let Err(e) = rocket_manager.stop().await {
             curia::error!("Error stopping Rocket server: {}", e);
+        }
+
+        if let Err(e) = bds_manager.stop().await {
+            curia::error!("Error stopping the BDS listener", { "error": e.to_string() });
         }
 
         if let Some(manager) = &loopback_manager {
@@ -1449,12 +1549,10 @@ impl ServerRuntime {
         Ok(Some(client))
     }
 
-    async fn generate_ca<C: sea_orm::ConnectionTrait>(
-        &self,
-        conn: &C,
-    ) -> Result<(String, String), anyhow::Error> {
-        let mut san_names = self.config.server.tls.names.clone();
-        san_names.append(&mut self.config.server.tls.ips.clone());
-        ca_store::CaStore::ensure(conn, &self.config.server.tls.certs_path, &san_names).await
+    // The names and addresses the server certificate must cover.
+    fn certificate_names(&self) -> Vec<String> {
+        let mut names = self.config.server.tls.names.clone();
+        names.extend(self.config.server.tls.ips.clone());
+        names
     }
 }

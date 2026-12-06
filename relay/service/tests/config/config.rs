@@ -271,12 +271,8 @@ fn an_unparseable_advertised_address_is_refused() {
 
 const PLAY_CA: &str = r#"
     ca {
-        url = "https://ca.play.bedrockvc.stream:9000"
-        connect = "127.0.0.1:9000"
-        provisioner = "registry"
-        provisioner_kid = "kid"
-        provisioner_key = "key"
-        root = "/etc/play/root.pem"
+        intermediate_cert = "/etc/play/intermediate.crt"
+        intermediate_key = "/etc/play/intermediate.key"
     }
 "#;
 
@@ -376,35 +372,30 @@ fn a_tsig_secret_shorter_than_32_bytes_is_refused() {
     assert!(RelayConfig::from_hcl(&source).is_err());
 }
 
+// An operator who upgrades without changing the config gets a startup error, not a
+// registry that issues nothing.
 #[test]
-fn a_ca_url_that_names_another_host_or_port_is_refused() {
+fn a_step_ca_play_block_fails_to_parse() {
     let valid = play_with_dns(r#"bind = ["127.0.0.1:53"]"#);
     assert!(RelayConfig::from_hcl(&valid).is_ok());
 
-    let other_host = valid.replace("ca.play.bedrockvc.stream:9000", "example.com:9000");
-    let other_port = valid.replace("ca.play.bedrockvc.stream:9000", "ca.play.bedrockvc.stream:9443");
+    let old_block = r#"
+    ca {
+        url = "https://ca.play.bedrockvc.stream:9000"
+        connect = "127.0.0.1:9000"
+        provisioner = "registry"
+        provisioner_kid = "kid"
+        provisioner_key = "key"
+        root = "/etc/play/root.pem"
+    }
+"#;
+    let old = valid.replace(PLAY_CA, old_block);
 
-    assert!(RelayConfig::from_hcl(&other_host).is_err());
-    assert!(RelayConfig::from_hcl(&other_port).is_err());
+    assert_ne!(old, valid);
+    assert!(RelayConfig::from_hcl(&old).is_err());
 }
 
-// On a Docker bridge the CA is a compose service, reached by its service name. The port
-// must still equal the URL's, because the connection uses the URL's port.
-#[test]
-fn a_ca_connect_may_name_a_compose_service() {
-    let valid = play_with_dns(r#"bind = ["127.0.0.1:53"]"#);
-
-    let service = valid.replace(r#"connect = "127.0.0.1:9000""#, r#"connect = "play-ca:9000""#);
-    let other_port =
-        valid.replace(r#"connect = "127.0.0.1:9000""#, r#"connect = "play-ca:9443""#);
-
-    assert_ne!(service, valid);
-    let config = RelayConfig::from_hcl(&service).expect("a service name parses");
-    assert_eq!(config.play.expect("a play block").ca.connect.host(), "play-ca");
-    assert!(RelayConfig::from_hcl(&other_port).is_err());
-}
-
-// The play roots, the CA's name constraints and the CA host are fixed to one zone, so a
+// The play roots and the play CA's name constraints are fixed to one zone, so a
 // registry that hands out names elsewhere would fail every issuance with no clear cause.
 #[test]
 fn a_play_zone_other_than_the_fixed_one_is_refused() {
@@ -416,22 +407,20 @@ fn a_play_zone_other_than_the_fixed_one_is_refused() {
     assert!(RelayConfig::from_hcl(&other_zone).is_err());
 }
 
-// A stray `{:?}` must not write the signing keys into a log.
+// A stray `{:?}` must not write the TSIG secret into a log.
 #[test]
-fn the_debug_form_of_the_play_config_redacts_both_secrets() {
+fn the_debug_form_of_the_play_config_redacts_the_tsig_secret() {
     let source = play_with_dns(
         r#"bind = ["127.0.0.1:53"]
         tsig {
             name = "transfer"
             secret = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
         }"#,
-    )
-    .replace("provisioner_key = \"key\"", "provisioner_key = \"PRIVATE-KEY-TEXT\"");
+    );
     let config = RelayConfig::from_hcl(&source).expect("parses");
 
     let debug = format!("{:?}", config.play.expect("a play block"));
 
-    assert!(!debug.contains("PRIVATE-KEY-TEXT"));
     assert!(!debug.contains("MDEyMzQ1"));
 }
 

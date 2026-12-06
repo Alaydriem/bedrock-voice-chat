@@ -85,7 +85,7 @@ pub async fn group_key_socket(
                         let Ok(bytes) = frame.to_bytes() else {
                             break;
                         };
-                        if stream.send(Message::Binary(bytes)).await.is_err() {
+                        if stream.send(Message::Binary(bytes.into())).await.is_err() {
                             break;
                         }
                     }

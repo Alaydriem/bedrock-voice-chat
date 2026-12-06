@@ -175,8 +175,9 @@ mint_identities() {
     out=$("$BIN" admin generate-code -c "$SRV/config.hcl" -p "LoadBot$i" -g minecraft -d 3600 2>&1)
     code=$(printf '%s\n' "$out" | awk '/^Code: /{print $2; exit}')
     [ -z "$code" ] && { echo "mint failed for LoadBot$i"; continue; }
+    # protocol_version must match PROTOCOL_VERSION in common/src/consts/version.rs (major.minor)
     resp=$(curl -sk -X POST "https://127.0.0.1:$PORT/api/auth/code" \
-      -H 'Content-Type: application/json' -d "{\"code\":\"$code\"}")
+      -H 'Content-Type: application/json' -d "{\"code\":\"$code\",\"protocol_version\":\"3.5.0\"}")
     d="$ROOT/bots/$i"
     mkdir -p "$d"
     printf '%s' "$resp" | D="$d" python3 -c '

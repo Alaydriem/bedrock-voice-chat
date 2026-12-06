@@ -16,4 +16,6 @@ pub struct AuthStateResponse {
     pub certificate: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub certificate_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub certificate_ca: Option<String>,
 }

@@ -81,7 +81,6 @@ export default class Login extends BVCApp {
     static readonly LOGIN_ERROR_KEY = "login_error";
 
     readonly AUTH_ENDPOINT = "/api/auth";
-    readonly NCRYPTF_EK_ENDPOINT = "/ncryptf/ek";
 
     private isMobileStore: Writable<boolean>;
     private appVersionStore: Writable<string>;

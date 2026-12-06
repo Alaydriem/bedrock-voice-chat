@@ -78,7 +78,7 @@ pub async fn worlds(
     }
 
     let mut out: Vec<ChatWorld> = Vec::with_capacity(rows.len() + 1);
-    let now = common::ncryptflib::rocket::Utc::now().timestamp().max(0) as u64;
+    let now = chrono::Utc::now().timestamp().max(0) as u64;
 
     // Every room currently relaying, whether or not this player has ever been in it.
     //

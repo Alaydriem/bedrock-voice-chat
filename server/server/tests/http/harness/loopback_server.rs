@@ -34,9 +34,7 @@ pub struct LoopbackServer {
 
 impl LoopbackServer {
     pub async fn start() -> Result<Self> {
-        let _ =
-            common::s2n_quic::provider::tls::rustls::rustls::crypto::aws_lc_rs::default_provider()
-                .install_default();
+        common::rustls::Tls13Provider::install_default();
 
         let tmp = TempDir::new()?;
         let certs_path = tmp.path().join("certs");
@@ -88,7 +86,7 @@ impl LoopbackServer {
         );
         let (metrics, _posthog) = MetricsService::new_shared(
             false,
-            &config.server.tls.certs_path,
+            &ca.cert_pem,
             "",
             Vec::new(),
             false,

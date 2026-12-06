@@ -50,12 +50,8 @@ impl PlayFixture {
                 notify_delay_secs: 5,
             },
             ca: PlayCaConfig {
-                url: "https://ca.play.bedrockvc.stream:9000".to_string(),
-                connect: "127.0.0.1:9000".parse().expect("an endpoint"),
-                provisioner: "registry".to_string(),
-                provisioner_kid: "kid".to_string(),
-                provisioner_key: String::new(),
-                root: String::new(),
+                intermediate_cert: String::new(),
+                intermediate_key: String::new(),
             },
         }
     }

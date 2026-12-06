@@ -1,8 +1,10 @@
 mod database;
 mod from_json;
 mod logger;
+mod rocket_figment;
 mod schema;
 mod server;
+mod tls_key_file;
 mod voice;
 
 use std::collections::HashMap;

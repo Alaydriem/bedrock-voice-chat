@@ -48,6 +48,27 @@ fn an_unparseable_version_is_treated_as_zero() {
 }
 
 #[test]
+fn a_patch_difference_has_no_fault() {
+    assert_eq!(ProtocolCompatibility::between("3.5.0", "3.5.7").fault_code(), None);
+}
+
+#[test]
+fn a_newer_server_asks_for_a_client_update() {
+    assert_eq!(
+        ProtocolCompatibility::between("3.5.0", "3.4.0").fault_code(),
+        Some("VER01")
+    );
+}
+
+#[test]
+fn an_older_server_asks_for_a_server_update() {
+    assert_eq!(
+        ProtocolCompatibility::between("3.4.0", "3.5.0").fault_code(),
+        Some("VER02")
+    );
+}
+
+#[test]
 fn both_versions_are_reported_back_for_the_message() {
     let check = ProtocolCompatibility::between("2.2.0", "2.1.0");
 

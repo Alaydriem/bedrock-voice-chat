@@ -10,8 +10,7 @@ inventory::submit! {
     TagDefinition {
         name: "Authentication",
         description: "OAuth2 authentication via Microsoft (Minecraft). \
-                      Returns mTLS certificates and ncryptf keys for subsequent API calls. Interacting with these \
-                      endpoints REQUIRES ncryptf. non-ncryptf request/response bodies are provided here as sample references.",
+                      Returns the mTLS certificates for later API calls.",
     }
 }
 

@@ -5,6 +5,8 @@ use rustls::crypto::{CryptoProvider, verify_tls12_signature, verify_tls13_signat
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{DigitallySignedStruct, Error as RustlsError, SignatureScheme};
 
+use crate::rustls::Tls13Provider;
+
 /// Accepts any server certificate, so the probe reaches the negotiated ALPN.
 ///
 /// The ALPN this probe reads arrives in the same server flight as the certificate. Verifying
@@ -23,7 +25,7 @@ pub struct VoiceProbeVerifier {
 impl VoiceProbeVerifier {
     pub fn new() -> Self {
         Self {
-            provider: Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
+            provider: Tls13Provider::provider(),
         }
     }
 

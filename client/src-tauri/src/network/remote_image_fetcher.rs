@@ -26,7 +26,7 @@ impl RemoteImageFetcher {
     pub const MAX_BYTES: usize = 10 * 1024 * 1024;
 
     pub fn new() -> Result<Self, anyhow::Error> {
-        let client = BvcClientTls::http_client_builder(None, None)?
+        let client = BvcClientTls::third_party_http_client_builder()?
             .timeout(Self::TIMEOUT)
             .redirect(Policy::custom(|attempt| {
                 if attempt.previous().len() >= Self::MAX_REDIRECTS {

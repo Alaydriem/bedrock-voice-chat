@@ -36,7 +36,7 @@ impl ActiveModelBehavior for ActiveModel {
     where
         C: ConnectionTrait,
     {
-        self.updated_at = ActiveValue::Set(common::ncryptflib::rocket::Utc::now().timestamp());
+        self.updated_at = ActiveValue::Set(chrono::Utc::now().timestamp());
         Ok(self)
     }
 }

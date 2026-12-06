@@ -5,8 +5,8 @@ use crate::stream::session::{SessionLink, SessionSpawner, WebSocketDeviceId};
 use bytes::Bytes;
 use futures_util::{SinkExt, StreamExt};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
-use rustls::server::WebPkiClientVerifier;
-use rustls::{RootCertStore, ServerConfig};
+use common::rustls::{SwappableClientVerifier, Tls13ServerConfig};
+use rustls::ServerConfig;
 use std::collections::VecDeque;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
@@ -65,10 +65,10 @@ impl WebSocketListener {
     ///
     /// The port is never configured and never advertised — the demultiplexer is told it
     /// directly — so nothing outside this process needs to know it exists.
-    pub(crate) async fn bind(
+    pub async fn bind(
         certificate_path: &str,
         key_path: &str,
-        ca_path: &str,
+        client_verifier: Arc<SwappableClientVerifier>,
         spawner: Arc<SessionSpawner>,
         authorization: Arc<crate::services::SessionAuthorizationService>,
         database: Arc<sea_orm::DatabaseConnection>,
@@ -79,15 +79,7 @@ impl WebSocketListener {
         let certificates = ReloadableCertResolver::load(certificate_path, key_path)
             .map_err(|source| WebSocketListenerError::Certificate { source })?;
 
-        let mut config = ServerConfig::builder_with_provider(Arc::new(
-            rustls::crypto::aws_lc_rs::default_provider(),
-        ))
-        .with_safe_default_protocol_versions()
-        .map_err(|source| WebSocketListenerError::TlsConfig { source })?
-        .with_client_cert_verifier(Self::client_verifier(ca_path)?)
-        .with_cert_resolver(certificates.clone());
-
-        config.alpn_protocols = vec![VoiceProtocol::ALPN.to_vec()];
+        let config = Self::server_config_with_verifier(certificates.clone(), client_verifier)?;
 
         let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0)))
             .await
@@ -304,22 +296,32 @@ impl WebSocketListener {
             .map(|cert| cert.as_ref().to_vec())
     }
 
-    fn client_verifier(
-        ca_path: &str,
-    ) -> Result<Arc<dyn rustls::server::danger::ClientCertVerifier>, WebSocketListenerError> {
-        let mut roots = RootCertStore::empty();
-        for certificate in Self::load_certificates(ca_path)? {
-            roots
-                .add(certificate)
-                .map_err(|source| WebSocketListenerError::TrustRoot {
-                    path: ca_path.to_string(),
-                    source,
-                })?;
-        }
+    /// The TLS configuration of the voice listener: TLS 1.3 only, a client certificate
+    /// required from `client_roots`, ALPN the voice protocol.
+    pub fn server_config(
+        certificates: Arc<ReloadableCertResolver>,
+        client_roots: Vec<CertificateDer<'static>>,
+    ) -> Result<ServerConfig, WebSocketListenerError> {
+        let mut config = Tls13ServerConfig::new(certificates, Some(client_roots), false)
+            .map_err(|e| WebSocketListenerError::TlsConfig {
+                reason: format!("{e:#}"),
+            })?;
+        config.alpn_protocols = vec![VoiceProtocol::ALPN.to_vec()];
+        Ok(config)
+    }
 
-        WebPkiClientVerifier::builder(Arc::new(roots))
-            .build()
-            .map_err(|source| WebSocketListenerError::ClientVerifier { source })
+    /// The same configuration with a client certificate verifier whose roots can change while
+    /// the listener serves.
+    pub fn server_config_with_verifier(
+        certificates: Arc<ReloadableCertResolver>,
+        client_verifier: Arc<SwappableClientVerifier>,
+    ) -> Result<ServerConfig, WebSocketListenerError> {
+        let mut config = Tls13ServerConfig::new_with_verifier(certificates, client_verifier)
+            .map_err(|e| WebSocketListenerError::TlsConfig {
+                reason: format!("{e:#}"),
+            })?;
+        config.alpn_protocols = vec![VoiceProtocol::ALPN.to_vec()];
+        Ok(config)
     }
 
     pub(super) fn load_certificates(

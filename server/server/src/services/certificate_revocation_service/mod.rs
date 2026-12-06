@@ -78,7 +78,7 @@ impl CertificateRevocationService {
             return Err(anyhow!("refusing to revoke an empty fingerprint"));
         }
 
-        let now = common::ncryptflib::rocket::Utc::now().timestamp();
+        let now = chrono::Utc::now().timestamp();
         let record = certificate_revocation::ActiveModel {
             id: ActiveValue::NotSet,
             fingerprint: ActiveValue::Set(fingerprint.to_string()),
@@ -126,7 +126,7 @@ impl CertificateRevocationService {
         // A certificate whose validity cannot be read is treated as already expired. The row
         // still blocks the certificate; only the pruner reads this value.
         let expires_at = CertificateValidity::not_after(pem)
-            .unwrap_or_else(|| common::ncryptflib::rocket::Utc::now().timestamp());
+            .unwrap_or_else(|| chrono::Utc::now().timestamp());
 
         self.revoke(conn, &fingerprint, player_id, reason, expires_at)
             .await

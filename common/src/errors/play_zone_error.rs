@@ -12,6 +12,8 @@ pub enum PlayZoneError {
     Identity(String),
     #[error("the TLS configuration could not be built: {0}")]
     Tls(#[from] rustls::Error),
+    #[error("the TLS 1.3 configuration could not be built: {0}")]
+    Tls13(String),
     #[error("the certificate verifier could not be built: {0}")]
     Verifier(#[from] rustls::client::VerifierBuilderError),
 }

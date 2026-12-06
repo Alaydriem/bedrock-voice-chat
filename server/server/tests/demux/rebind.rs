@@ -18,6 +18,7 @@ use tokio::task::JoinHandle;
 struct DemuxRestart {
     port: u16,
     api: SocketAddr,
+    bds: SocketAddr,
 }
 
 impl DemuxRestart {
@@ -25,6 +26,7 @@ impl DemuxRestart {
         Self {
             port: Self::free_port().await,
             api: Self::backend().await,
+            bds: Self::backend().await,
         }
     }
 
@@ -54,6 +56,7 @@ impl DemuxRestart {
             ApiBind::new(self.api.port()),
             None,
             None,
+            ApiBind::new(self.bds.port()),
         );
         tokio::spawn(async move { demux.start().await })
     }

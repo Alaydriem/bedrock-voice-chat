@@ -71,6 +71,11 @@ impl PlayPlane {
         Ok(self.names.fqdn(&label))
     }
 
+    // True when it logged a warning about the signing certificate.
+    pub fn check_intermediate_expiry(&self, now: i64) -> bool {
+        self.issuance.check_intermediate_expiry(now)
+    }
+
     pub async fn issue(&self, node_id: &str, csr_der: &[u8]) -> Result<String, PlayError> {
         self.issuance.issue(node_id, csr_der).await
     }

@@ -33,7 +33,8 @@ const path = require('path');
 const readline = require('readline');
 const { existsSync, readFileSync } = require('fs');
 
-const { loadEnv, requireEnv, buildAndDeployBds } = require('./lib/bds');
+const { loadEnv } = require('./lib/bds');
+const { BedrockServer } = require('./lib/bedrock-server');
 
 const DEFAULT_JUKEBOX_AT = { x: 0, y: 64, z: 0 };
 const CLIENT_WS = 'ws://127.0.0.1:9595';
@@ -314,9 +315,9 @@ function watchForJukeboxAudio(env, timeoutMs) {
 // script has to know when the server is accepting commands, and a fixed sleep would either be
 // too short on a cold world or waste time on a warm one.
 function startBds(bdsRoot) {
-  const exe = path.join(bdsRoot, 'bedrock_server.exe');
+  const exe = BedrockServer.exe(bdsRoot);
   if (!existsSync(exe)) {
-    fail(`bedrock_server.exe not found in ${bdsRoot}`);
+    fail(`${path.basename(exe)} not found in ${bdsRoot}`);
   }
 
   const proc = spawn(exe, [], {
@@ -364,8 +365,14 @@ function consoleCommand(bds, command) {
 }
 
 async function main() {
-  const env = loadEnv();
-  const bdsRoot = requireEnv(env, 'BDS_SERVER_PATH');
+  const env = {
+    ...loadEnv(true),
+    ...Object.fromEntries(
+      ['BDS_SERVER_PATH', 'BDS_VERSION', 'BVC_LAUNCHER_BIN']
+        .filter((k) => process.env[k])
+        .map((k) => [k, process.env[k]])
+    ),
+  };
 
   const noNet = flags.has('no-net');
   const gamertag = argValue('gamertag');
@@ -379,11 +386,8 @@ async function main() {
 
   const at = jukeboxLocation();
   const audioId = resolveAudioId(env);
+  const bdsRoot = await BedrockServer.setup(env, { noNet, build: !flags.has('no-build') });
   const config = noNet ? null : serverConfig(bdsRoot);
-
-  if (!flags.has('no-build')) {
-    buildAndDeployBds(bdsRoot, noNet);
-  }
 
   if (noNet) {
     step('connecting the BVC client to the proxy target');

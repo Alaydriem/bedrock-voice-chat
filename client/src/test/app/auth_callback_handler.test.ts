@@ -262,3 +262,68 @@ describe("a credential write that failed", () => {
         expect(shared.delete).toHaveBeenCalledWith("pending_deep_link");
     });
 });
+
+/**
+ * A protocol mismatch is refused by the Rust command before a code is posted. Retrying cannot
+ * help until one side updates, so each direction has its own update screen.
+ */
+describe("a protocol mismatch", () => {
+    let replaced: string[];
+
+    beforeEach(() => {
+        window.history.replaceState({}, "", "/login");
+        replaced = [];
+        vi.spyOn(window.location, "replace").mockImplementation((url: string | URL) => {
+            replaced.push(String(url));
+        });
+    });
+
+    function failingWith(message: string) {
+        mockInvoke({
+            server_login: () => {
+                throw new Error(message);
+            },
+        });
+    }
+
+    it("sends a VER01 refusal to the client update screen", async () => {
+        failingWith("VER01: server protocol 3.6.0, app protocol 3.5.0");
+
+        const shared = store();
+        await new AuthCallbackHandler(shared as never).handle(callback("CODE_V1"));
+
+        expect(replaced).toContain("/error?code=VER01");
+        expect(shared.delete).toHaveBeenCalledWith("pending_deep_link");
+    });
+
+    it("sends a VER02 refusal to the server update screen", async () => {
+        failingWith("VER02: server protocol 3.4.0, app protocol 3.5.0");
+
+        const shared = store();
+        await new AuthCallbackHandler(shared as never).handle(callback("CODE_V2"));
+
+        expect(replaced).toContain("/error?code=VER02");
+        expect(shared.delete).toHaveBeenCalledWith("pending_deep_link");
+    });
+
+    it("does not read a version code out of a host name in a network failure", async () => {
+        failingWith(
+            "error sending request for url (https://server01.example.net/api/auth): tcp connect error",
+        );
+
+        const shared = store();
+        await new AuthCallbackHandler(shared as never).handle(callback("CODE_HOST"));
+
+        expect(replaced.some((url) => url.includes("VER01") || url.includes("VER02"))).toBe(false);
+        expect(replaced.some((url) => url.includes("UPD01"))).toBe(false);
+    });
+
+    it("does not read VER02 out of a host name either", async () => {
+        failingWith("error sending request for url (https://server02.example.net/): timed out");
+
+        const shared = store();
+        await new AuthCallbackHandler(shared as never).handle(callback("CODE_HOST2"));
+
+        expect(replaced.some((url) => url.includes("VER02"))).toBe(false);
+    });
+});

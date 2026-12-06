@@ -33,9 +33,7 @@ impl BvcServer {
     }
 
     fn init_platform() {
-        let _ =
-            common::s2n_quic::provider::tls::rustls::rustls::crypto::aws_lc_rs::default_provider()
-                .install_default();
+        common::rustls::Tls13Provider::install_default();
 
         #[cfg(target_os = "windows")]
         {

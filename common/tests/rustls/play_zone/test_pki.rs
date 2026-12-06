@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use base64::Engine;
+use common::crypto::MlDsaSigningKey;
 use common::rustls::PlayZoneVerifier;
 use rcgen::{
     BasicConstraints, CertificateParams, CidrSubnet, DnType, GeneralSubtree, IsCa, Issuer, KeyPair,
@@ -12,13 +13,99 @@ use rustls::client::WebPkiServerVerifier;
 use rustls::client::danger::{ServerCertVerified, ServerCertVerifier};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 
+enum TestIssuer {
+    Classical(Issuer<'static, KeyPair>),
+    MlDsa(Issuer<'static, MlDsaSigningKey>),
+}
+
+/// A verifier that accepts every chain, so a test can show a later check decides.
+#[derive(Debug)]
+struct AcceptAll;
+
+impl ServerCertVerifier for AcceptAll {
+    fn verify_server_cert(
+        &self,
+        _end_entity: &CertificateDer<'_>,
+        _intermediates: &[CertificateDer<'_>],
+        _server_name: &ServerName<'_>,
+        _ocsp_response: &[u8],
+        _now: UnixTime,
+    ) -> Result<ServerCertVerified, rustls::Error> {
+        Ok(ServerCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        _message: &[u8],
+        _cert: &CertificateDer<'_>,
+        _dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        _message: &[u8],
+        _cert: &CertificateDer<'_>,
+        _dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        rustls::crypto::aws_lc_rs::default_provider()
+            .signature_verification_algorithms
+            .supported_schemes()
+    }
+}
+
 /// A throwaway root that signs leaves directly.
 pub struct TestPki {
     root: CertificateDer<'static>,
-    issuer: Issuer<'static, KeyPair>,
+    issuer: TestIssuer,
 }
 
 impl TestPki {
+    /// A self-signed ML-DSA-87 root with no name constraints.
+    pub fn ml_dsa_unconstrained_root(common_name: &str) -> Self {
+        let mut params = CertificateParams::default();
+        params
+            .distinguished_name
+            .push(DnType::CommonName, common_name);
+        params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+        params.key_usages = vec![KeyUsagePurpose::KeyCertSign];
+        let key = MlDsaSigningKey::generate().unwrap();
+        let root = params.self_signed(&key).unwrap().der().clone();
+
+        Self {
+            root,
+            issuer: TestIssuer::MlDsa(Issuer::new(params, key)),
+        }
+    }
+
+    /// A self-signed ECDSA P-521 root: a signature algorithm the fallback can verify and
+    /// the verifier's own signature check cannot.
+    pub fn p521_unconstrained_root(common_name: &str) -> Self {
+        let mut params = CertificateParams::default();
+        params
+            .distinguished_name
+            .push(DnType::CommonName, common_name);
+        params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+        params.key_usages = vec![KeyUsagePurpose::KeyCertSign];
+        let key = KeyPair::generate_for(&rcgen::PKCS_ECDSA_P521_SHA512).unwrap();
+        let root = params.self_signed(&key).unwrap().der().clone();
+
+        Self {
+            root,
+            issuer: TestIssuer::Classical(Issuer::new(params, key)),
+        }
+    }
+
+    /// A verifier that accepts every chain.
+    pub fn accept_all_fallback() -> Arc<dyn ServerCertVerifier> {
+        Arc::new(AcceptAll)
+    }
+
     /// A root name-constrained as the production play root is: permitted DNS subtree
     /// `play.bedrockvc.stream`, every IP range excluded.
     pub fn play_root(common_name: &str) -> Self {
@@ -36,11 +123,11 @@ impl TestPki {
     /// intermediate certificate, which a verifier receives as an intermediate.
     pub fn intermediate(&self, common_name: &str, constrained: bool) -> Self {
         let (params, key) = Self::ca_params(common_name, constrained);
-        let der = params.signed_by(&key, &self.issuer).unwrap().der().clone();
+        let der = self.sign(params.clone(), &key);
 
         Self {
             root: der,
-            issuer: Issuer::new(params, key),
+            issuer: TestIssuer::Classical(Issuer::new(params, key)),
         }
     }
 
@@ -70,8 +157,18 @@ impl TestPki {
 
         Self {
             root,
-            issuer: Issuer::new(params, key),
+            issuer: TestIssuer::Classical(Issuer::new(params, key)),
         }
+    }
+
+    fn sign(&self, params: CertificateParams, key: &KeyPair) -> CertificateDer<'static> {
+        match &self.issuer {
+            TestIssuer::Classical(issuer) => params.signed_by(key, issuer),
+            TestIssuer::MlDsa(issuer) => params.signed_by(key, issuer),
+        }
+        .unwrap()
+        .der()
+        .clone()
     }
 
     pub fn root(&self) -> CertificateDer<'static> {
@@ -99,7 +196,7 @@ impl TestPki {
                 .unwrap();
         let key = KeyPair::generate().unwrap();
 
-        params.signed_by(&key, &self.issuer).unwrap().der().clone()
+        self.sign(params, &key)
     }
 
     /// An ordinary verifier that trusts exactly `roots`.

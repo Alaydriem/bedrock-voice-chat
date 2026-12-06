@@ -1,4 +1,4 @@
-//! ncryptf JSON message wrapper for API responses
+//! JSON message envelope for API responses
 
 use serde::{Deserialize, Serialize};
 
@@ -43,26 +43,5 @@ impl<T: serde::Serialize + schemars::JsonSchema> schemars::JsonSchema for JsonMe
             ..Default::default()
         };
         Schema::Object(obj)
-    }
-}
-
-#[cfg(feature = "server")]
-impl<T: serde::Serialize> JsonMessage<T> {
-    /// Creates a new JsonResponse from a given struct or errors
-    pub fn create(
-        status: rocket::http::Status,
-        result: Option<T>,
-        errors: Option<JsonError>,
-        message: Option<&str>,
-    ) -> crate::ncryptflib::rocket::JsonResponse<JsonMessage<T>> {
-        crate::ncryptflib::rocket::JsonResponse {
-            status,
-            json: crate::ncryptflib::rocket::Json(JsonMessage {
-                status: status.code,
-                data: result,
-                message: message.map(|m| m.to_string()),
-                errors,
-            }),
-        }
     }
 }

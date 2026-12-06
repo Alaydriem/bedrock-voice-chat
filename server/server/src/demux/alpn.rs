@@ -1,5 +1,5 @@
 use common::curia;
-use super::{BufferedHello, DemuxError, PeerClass, PublicListener, TlsAlert};
+use super::{BufferedHello, ClientHelloVersions, DemuxError, PeerClass, PublicListener, TlsAlert};
 use common::structs::network::VoiceProtocol;
 use rustls::server::Acceptor;
 use std::io::Cursor;
@@ -30,6 +30,9 @@ pub struct AlpnDemux {
     // The plain-HTTP backend for the game mods. `None` unless the operator turned the
     // branch on. Only a loopback peer is ever relayed to it.
     plain: Option<super::api_bind::ApiBind>,
+    // The listener for clients that do not offer TLS 1.3, which the API listener refuses.
+    // Read per connection, like `api`.
+    bds: super::api_bind::ApiBind,
     // Reads true once the public socket accepts connections, for work that must not begin
     // before then. A watch rather than a notification, so any number of waiters see it,
     // including one that arrives late.
@@ -58,12 +61,14 @@ impl AlpnDemux {
         api: super::api_bind::ApiBind,
         websocket: Option<SocketAddr>,
         plain: Option<super::api_bind::ApiBind>,
+        bds: super::api_bind::ApiBind,
     ) -> Self {
         Self {
             listen,
             api,
             websocket,
             plain,
+            bds,
             listening: Arc::new(tokio::sync::watch::channel(false).0),
         }
     }
@@ -78,8 +83,9 @@ impl AlpnDemux {
         api: super::api_bind::ApiBind,
         websocket: Option<SocketAddr>,
         plain: Option<super::api_bind::ApiBind>,
+        bds: super::api_bind::ApiBind,
     ) -> Arc<Self> {
-        Arc::new(Self::new(listen, api, websocket, plain))
+        Arc::new(Self::new(listen, api, websocket, plain, bds))
     }
 
     pub async fn start(&self) -> Result<(), DemuxError> {
@@ -91,7 +97,7 @@ impl AlpnDemux {
 
         let listener = PublicListener::bind(self.listen)?;
 
-        curia::info!("TLS demultiplexer listening", { "listen": self.listen.to_string(), "api": self.api.addr().to_string(), "websocket": format!("{:?}", self.websocket), "plain": format!("{:?}", self.plain.as_ref().map(|plain| plain.addr())) });
+        curia::info!("TLS demultiplexer listening", { "listen": self.listen.to_string(), "api": self.api.addr().to_string(), "bds": self.bds.addr().to_string(), "websocket": format!("{:?}", self.websocket), "plain": format!("{:?}", self.plain.as_ref().map(|plain| plain.addr())) });
         self.listening.send_replace(true);
 
         loop {
@@ -104,10 +110,11 @@ impl AlpnDemux {
             };
 
             let api = self.api.addr();
+            let bds = self.bds.addr();
             let websocket = self.websocket;
             let plain = self.plain.as_ref().map(|plain| plain.addr());
             tokio::spawn(async move {
-                if let Err(e) = Self::handle_connection(stream, peer, api, websocket, plain).await {
+                if let Err(e) = Self::handle_connection(stream, peer, api, websocket, plain, bds).await {
                     if e.is_routine() {
                         curia::debug!(format!("demuxed connection ended: {e}"), { "peer": peer.to_string() });
                     } else {
@@ -126,10 +133,14 @@ impl AlpnDemux {
         // listener may still be settling on a port while this waits for it to
         // answer. The WebSocket listener is already bound by the time this runs,
         // so its address is fixed.
-        let backends: [Option<Box<dyn Fn() -> SocketAddr + Send>>; 3] = [
+        let backends: [Option<Box<dyn Fn() -> SocketAddr + Send>>; 4] = [
             Some(Box::new({
                 let api = self.api.clone();
                 move || api.addr()
+            })),
+            Some(Box::new({
+                let bds = self.bds.clone();
+                move || bds.addr()
             })),
             self.websocket
                 .map(|addr| Box::new(move || addr) as Box<dyn Fn() -> SocketAddr + Send>),
@@ -167,6 +178,7 @@ impl AlpnDemux {
         api: SocketAddr,
         websocket: Option<SocketAddr>,
         plain: Option<SocketAddr>,
+        bds: SocketAddr,
     ) -> Result<(), DemuxError> {
         // One budget for identifying the peer, however it is spent. Peeking and reading the
         // hello under separate timeouts would let a peer hold the socket for twice as long.
@@ -217,8 +229,13 @@ impl AlpnDemux {
             }
         };
 
-        let backend = match Self::backend_for(&hello, api, websocket) {
-            Some(backend) => backend,
+        let backend = match Self::backend_for(&hello, api, websocket, bds) {
+            Some(backend) => {
+                if backend == bds && !hello.offers(VoiceProtocol::ALPN) {
+                    curia::debug!("a ClientHello without TLS 1.3 was routed to the BDS listener", { "peer": peer.to_string() });
+                }
+                backend
+            }
             None => {
                 Self::reject(&mut stream, TlsAlert::NO_APPLICATION_PROTOCOL).await;
                 return Err(DemuxError::VoiceTransportUnavailable { peer });
@@ -326,13 +343,22 @@ impl AlpnDemux {
     /// `None` only when the client explicitly asked for the voice transport and this
     /// server has none. **Everything else routes to the API**, including a hello with no
     /// ALPN at all: a browser cannot offer one, and the position feed is a browser socket.
+    ///
+    /// The voice ALPN is checked first, so a TLS 1.2 voice hello reaches the WebSocket
+    /// listener and is refused there. A hello that does not offer TLS 1.3 goes to the BDS
+    /// listener, because the API listener accepts nothing older.
     fn backend_for(
         hello: &BufferedHello,
         api: SocketAddr,
         websocket: Option<SocketAddr>,
+        bds: SocketAddr,
     ) -> Option<SocketAddr> {
         if hello.offers(VoiceProtocol::ALPN) {
             return websocket;
+        }
+
+        if !hello.offers_tls13 {
+            return Some(bds);
         }
 
         Some(api)
@@ -387,7 +413,13 @@ impl AlpnDemux {
                         .map(|protocols| protocols.map(<[u8]>::to_vec).collect())
                         .unwrap_or_default();
 
-                    return Ok(BufferedHello { bytes, alpn });
+                    let offers_tls13 = ClientHelloVersions::offers_tls13(&bytes);
+
+                    return Ok(BufferedHello {
+                        bytes,
+                        alpn,
+                        offers_tls13,
+                    });
                 }
                 Ok(None) => continue,
                 Err((source, mut alert)) => {

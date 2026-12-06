@@ -3,7 +3,7 @@
 //! Contract:
 //! - the token is carried as `Authorization: Bearer <token>`
 //! - `X-MC-Access-Token` is refused: this is a forced upgrade, not a deprecation
-//! - the `Bearer ` prefix is required, so an ncryptf `Authorization` value is not a credential
+//! - the `Bearer ` prefix is required, so a non-bearer `Authorization` value is not a credential
 //! - a wrong token, or no token at all, is refused
 //!
 //! Not a timing fix: the comparison was already constant-time and still is. Only the header
@@ -70,11 +70,10 @@ async fn refuses_the_legacy_header_even_with_the_correct_token() {
     );
 }
 
-// ncryptf also uses `Authorization`, on `/api/auth/*`. No route carries both guards today,
-// but a parser that took any Authorization value would accept an HMAC parameter string as a
-// bearer credential the moment one did.
+// A parser that took any Authorization value would accept an HMAC parameter string as a
+// bearer credential.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn does_not_accept_an_ncryptf_authorization_value() {
+async fn does_not_accept_a_non_bearer_authorization_value() {
     let env = TestServer::start().await.unwrap();
 
     let response = env
@@ -89,7 +88,7 @@ async fn does_not_accept_an_ncryptf_authorization_value() {
     assert_ne!(
         response.status().as_u16(),
         200,
-        "an ncryptf Authorization value must not be read as a bearer token"
+        "an HMAC-style Authorization value must not be read as a bearer token"
     );
 }
 

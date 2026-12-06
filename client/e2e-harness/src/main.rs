@@ -53,8 +53,7 @@ use stdout_bridge::StdoutBridge;
 use store_seeder::StoreSeeder;
 
 fn main() {
-    _ = common::s2n_quic::provider::tls::rustls::rustls::crypto::aws_lc_rs::default_provider()
-        .install_default();
+    common::rustls::Tls13Provider::install_default();
 
     let _ = fern::Dispatch::new()
         .format(|out, message, record| {
@@ -103,6 +102,7 @@ fn main() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(Connector::keyring_plugin())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_http::init())
@@ -140,6 +140,9 @@ fn main() {
             // The connect commands read an AnalyticsService from State; register a
             // telemetry-disabled instance so the real command path runs unchanged.
             app.manage(Connector::analytics_service());
+
+            // The state and reconnect commands read stored credentials from the keyring.
+            app.manage(Connector::keyring_service(&handle)?);
 
             // Bedrock proxy commands read several State entries that the production
             // `run()` registers but the harness bin must register explicitly. Each
@@ -330,6 +333,9 @@ fn main() {
             // Stdin reader thread: decode InMsg frames and route them.
             let input_tx = input_tx.take().expect("input_tx taken once");
             let stdin_handle = handle.clone();
+            let connect_server = E2eEnv::connect_config()
+                .map(|config| config.server)
+                .unwrap_or_default();
             std::thread::spawn(move || {
                 let mut stdin = std::io::stdin().lock();
                 loop {
@@ -441,9 +447,96 @@ fn main() {
                                 }
                             });
                         }
+                        Ok(InMsg::SeedCredentials {
+                            certificate_ca,
+                            certificate,
+                            certificate_key,
+                        }) => {
+                            let server = connect_server.clone();
+                            OpDriver::run(&stdin_handle, "seed_credentials", move |h| async move {
+                                Connector::seed_credentials(
+                                    &h,
+                                    &server,
+                                    certificate_ca,
+                                    certificate,
+                                    certificate_key,
+                                )
+                                .await
+                            });
+                        }
+                        Ok(InMsg::RefreshServerState) => {
+                            let h = stdin_handle.clone();
+                            let server = connect_server.clone();
+                            tauri::async_runtime::spawn(async move {
+                                match Connector::refresh_server_state(&h, &server).await {
+                                    Ok((certificate_ca, certificate)) => {
+                                        StdoutBridge::emit(&OutMsg::ServerStateRefreshed {
+                                            certificate_ca,
+                                            certificate,
+                                        })
+                                    }
+                                    Err(error) => StdoutBridge::emit(&OutMsg::ChannelOpFailed {
+                                        op: "refresh_server_state".to_string(),
+                                        error,
+                                    }),
+                                }
+                            });
+                        }
+                        Ok(InMsg::SeedLegacyKeyring {
+                            certificate_ca,
+                            certificate,
+                            certificate_key,
+                        }) => {
+                            let server = connect_server.clone();
+                            OpDriver::run(&stdin_handle, "seed_legacy_keyring", move |h| async move {
+                                Connector::seed_legacy_keyring(
+                                    &h,
+                                    &server,
+                                    certificate_ca,
+                                    certificate,
+                                    certificate_key,
+                                )
+                                .await
+                            });
+                        }
+                        Ok(InMsg::ReadCredentials) => {
+                            let h = stdin_handle.clone();
+                            let server = connect_server.clone();
+                            tauri::async_runtime::spawn(async move {
+                                match Connector::read_credentials(&h, &server).await {
+                                    Ok((certificate_ca, certificate, vault_file, legacy_entries)) => {
+                                        StdoutBridge::emit(&OutMsg::CredentialsRead {
+                                            certificate_ca,
+                                            certificate,
+                                            vault_file,
+                                            legacy_entries,
+                                        })
+                                    }
+                                    Err(error) => StdoutBridge::emit(&OutMsg::ChannelOpFailed {
+                                        op: "read_credentials".to_string(),
+                                        error,
+                                    }),
+                                }
+                            });
+                        }
+                        Ok(InMsg::Reconnect) => {
+                            let h = stdin_handle.clone();
+                            let server = connect_server.clone();
+                            tauri::async_runtime::spawn(async move {
+                                let outcome = Connector::reconnect(&h, &server).await;
+                                StdoutBridge::emit(&OutMsg::Reconnected {
+                                    ok: outcome.is_ok(),
+                                    error: outcome.err(),
+                                });
+                            });
+                        }
                         Ok(InMsg::Shutdown) => {
                             #[cfg(coverage)]
                             CoverageFlush::flush();
+                            tauri::async_runtime::block_on(Connector::forget_credentials(
+                                &stdin_handle,
+                                &connect_server,
+                            ));
                             stdin_handle.exit(0);
                             break;
                         }
@@ -561,6 +654,10 @@ fn main() {
                         Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
                             #[cfg(coverage)]
                             CoverageFlush::flush();
+                            tauri::async_runtime::block_on(Connector::forget_credentials(
+                                &stdin_handle,
+                                &connect_server,
+                            ));
                             stdin_handle.exit(0);
                             break;
                         }

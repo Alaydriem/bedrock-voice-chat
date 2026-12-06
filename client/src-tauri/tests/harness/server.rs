@@ -10,6 +10,7 @@ use serde_json::json;
 #[cfg(debug_assertions)]
 use crate::harness::dev_trust::DevTrust;
 use crate::harness::ffi::{SendHandle, ServerLibrary};
+use crate::harness::insecure_tls::InsecureHttp;
 use crate::harness::reported_position::ReportedPosition;
 
 /// A real BVC server booted in-process for integration tests by loading the
@@ -23,6 +24,7 @@ pub struct EmbeddedServer {
     rocket_port: u16,
     quic_port: u16,
     certs_path: PathBuf,
+    config_json: String,
     server_thread: Option<JoinHandle<()>>,
 }
 
@@ -45,9 +47,10 @@ impl EmbeddedServer {
     /// Build the JSON config string `bvc_server_create` deserializes into
     /// `ApplicationConfig`. Only the fields an in-process test server needs are
     /// set; everything else falls back to the server's serde defaults. The
-    /// Rocket serving cert points at the CA the server generates at startup
-    /// (`ca.crt`/`ca.key`), which carries ServerAuth EKU and a
-    /// `localhost`/`127.0.0.1` SAN, so no separate leaf cert is required.
+    /// Rocket serving cert points at the server certificate chain the server
+    /// writes at startup (`server.crt`/`server.key`), which carries a ServerAuth
+    /// EKU and a `localhost`/`127.0.0.1` SAN. `ca.crt` is the root certificate,
+    /// a trust anchor that cannot answer a handshake.
     pub fn config_json(rocket_port: u16, quic_port: u16, data_dir: &Path) -> String {
         Self::config_json_with_relay(rocket_port, quic_port, data_dir, None)
     }
@@ -198,8 +201,8 @@ impl EmbeddedServer {
                 "peer_port": Self::free_port_udp(),
                 "assets_path": assets_path.to_string_lossy(),
                 "tls": {
-                    "certificate": certs_path.join("ca.crt").to_string_lossy(),
-                    "key": certs_path.join("ca.key").to_string_lossy(),
+                    "certificate": certs_path.join("server.crt").to_string_lossy(),
+                    "key": certs_path.join("server.key").to_string_lossy(),
                     "certs_path": certs_path.to_string_lossy(),
                     "names": ["localhost"],
                     "ips": ["127.0.0.1"],
@@ -250,7 +253,7 @@ impl EmbeddedServer {
     /// suite embeds several servers per process and runs many processes in
     /// parallel, so without this the aggregate thread/handle count faults the
     /// native crypto/QUIC deps. Read by `bvc_server_create` in the cdylib.
-    fn constrain_runtime() {
+    pub(crate) fn constrain_runtime() {
         static ONCE: std::sync::Once = std::sync::Once::new();
         ONCE.call_once(|| {
             // SAFETY: set exactly once, before any server runtime is created and
@@ -303,6 +306,7 @@ impl EmbeddedServer {
             rocket_port,
             quic_port,
             certs_path: certs_path.to_path_buf(),
+            config_json: config_json.to_string(),
             server_thread: Some(server_thread),
         };
 
@@ -310,6 +314,59 @@ impl EmbeddedServer {
         #[cfg(debug_assertions)]
         DevTrust::register(&server.ca_pem());
         server
+    }
+
+    /// Boot a server from `lib` and a config JSON built for it. The ports and the certificate
+    /// directory are read back out of the config, so a caller holding only the JSON, such as a
+    /// scenario that swaps one release's library for another over the same data directory, does
+    /// not carry them separately.
+    pub async fn start_with_library(lib: Arc<ServerLibrary>, config_json: String) -> Self {
+        let config: serde_json::Value =
+            serde_json::from_str(&config_json).expect("the config is valid JSON");
+        let rocket_port = config["server"]["port"]
+            .as_u64()
+            .expect("the config names an HTTPS port") as u16;
+        let quic_port = config["server"]["quic_port"]
+            .as_u64()
+            .expect("the config names a QUIC port") as u16;
+        let certs_path = PathBuf::from(
+            config["server"]["tls"]["certs_path"]
+                .as_str()
+                .expect("the config names a certificates directory"),
+        );
+        Self::start(lib, &config_json, rocket_port, quic_port, &certs_path).await
+    }
+
+    /// Stop this server and boot another from the same config: the same data directory,
+    /// database, HTTPS port and QUIC port. Everything the first one stored in the database is
+    /// still there.
+    ///
+    /// The peer endpoint and transfer listener take new UDP ports. The stopped server's
+    /// runtime threads outlive `bvc_server_destroy` and keep those two sockets, so rebinding
+    /// them fails. No client is told either port.
+    pub async fn restart(self) -> EmbeddedServer {
+        let lib = self.lib.clone();
+        let rocket_port = self.rocket_port;
+        let quic_port = self.quic_port;
+        let certs_path = self.certs_path.clone();
+        let mut config: serde_json::Value =
+            serde_json::from_str(&self.config_json).expect("the config is valid JSON");
+        config["server"]["peer_port"] = json!(Self::free_port_udp());
+        config["server"]["bedrock"]["transfer_port"] = json!(Self::free_port_udp());
+        let config_json = config.to_string();
+        drop(self);
+        Self::start(lib, &config_json, rocket_port, quic_port, &certs_path).await
+    }
+
+    /// The SQLite file this server stores its data in.
+    pub fn database_path(&self) -> PathBuf {
+        let config: serde_json::Value =
+            serde_json::from_str(&self.config_json).expect("the config is valid JSON");
+        PathBuf::from(
+            config["database"]["database"]
+                .as_str()
+                .expect("the config names a database file"),
+        )
     }
 
     pub fn rocket_port(&self) -> u16 {
@@ -372,8 +429,7 @@ impl EmbeddedServer {
     /// Mint a single-use WebSocket ticket for a gamertag.
     ///
     /// Provisioned rather than fetched: the HTTP route trades an mTLS identity for a ticket
-    /// and answers ncryptf-encrypted, so reaching it from here would mean reimplementing
-    /// both to watch a feed. Same seam `login_code` uses, and the ticket itself is no
+    /// so reaching it from here would mean reimplementing it to watch a feed. Same seam `login_code` uses, and the ticket itself is no
     /// different from an HTTP-issued one.
     pub fn websocket_ticket(&self, gamertag: &str) -> String {
         let c_gamertag = CString::new(gamertag).expect("gamertag contains no nul byte");
@@ -593,10 +649,7 @@ impl EmbeddedServer {
                 "world_uuid": "00000000-0000-0000-0000-000000000000",
             },
         });
-        let client = reqwest::Client::builder()
-            .danger_accept_invalid_certs(true)
-            .build()
-            .expect("build jukebox client");
+        let client = InsecureHttp::client();
         let resp = client
             .post(&url)
             .header("Authorization", "Bearer test-token")
@@ -621,10 +674,7 @@ impl EmbeddedServer {
             "https://127.0.0.1:{}/api/audio/event/{}",
             self.rocket_port, event_id
         );
-        let client = reqwest::Client::builder()
-            .danger_accept_invalid_certs(true)
-            .build()
-            .expect("build jukebox client");
+        let client = InsecureHttp::client();
         let resp = client
             .delete(&url)
             .header("Authorization", "Bearer test-token")
@@ -646,10 +696,7 @@ impl EmbeddedServer {
             "id": gamertag,
             "action": { "JoinGroup": { "channel": channel } },
         });
-        reqwest::Client::builder()
-            .danger_accept_invalid_certs(true)
-            .build()
-            .expect("build control client")
+        InsecureHttp::client()
             .post(&url)
             .header("Authorization", "Bearer test-token")
             .json(&body)
@@ -669,10 +716,7 @@ impl EmbeddedServer {
             "id": gamertag,
             "action": { "SetMuted": muted },
         });
-        let client = reqwest::Client::builder()
-            .danger_accept_invalid_certs(true)
-            .build()
-            .expect("build control client");
+        let client = InsecureHttp::client();
         let resp = client
             .post(&url)
             .header("Authorization", "Bearer test-token")
@@ -695,10 +739,7 @@ impl EmbeddedServer {
             "id": gamertag,
             "action": { "SetVolume": { "target": target, "volume": volume } },
         });
-        let client = reqwest::Client::builder()
-            .danger_accept_invalid_certs(true)
-            .build()
-            .expect("build control client");
+        let client = InsecureHttp::client();
         let resp = client
             .post(&url)
             .header("Authorization", "Bearer test-token")
@@ -720,10 +761,7 @@ impl EmbeddedServer {
             "https://127.0.0.1:{}/api/state?id={}",
             self.rocket_port, gamertag
         );
-        let client = reqwest::Client::builder()
-            .danger_accept_invalid_certs(true)
-            .build()
-            .expect("build state client");
+        let client = InsecureHttp::client();
         let resp = client
             .get(&url)
             .header("Authorization", "Bearer test-token")
@@ -776,10 +814,7 @@ impl EmbeddedServer {
     /// URL outright, so a raw format silently drops targets the product sends correctly.
     pub async fn get_preferences(&self, owner: &str, targets: &str) -> Vec<serde_json::Value> {
         let url = format!("https://127.0.0.1:{}/api/preferences", self.rocket_port);
-        let client = reqwest::Client::builder()
-            .danger_accept_invalid_certs(true)
-            .build()
-            .expect("build preferences client");
+        let client = InsecureHttp::client();
         let resp = client
             .get(&url)
             .query(&[("owner", owner), ("targets", targets)])
@@ -842,10 +877,7 @@ impl EmbeddedServer {
     /// Poll `GET https://127.0.0.1:{rocket_port}/api/config` until it returns a
     /// success status or the boot timeout elapses.
     async fn await_ready(&self) {
-        let client = reqwest::Client::builder()
-            .danger_accept_invalid_certs(true)
-            .build()
-            .expect("build polling reqwest client");
+        let client = InsecureHttp::client();
         let url = format!("https://127.0.0.1:{}/api/config", self.rocket_port);
         let deadline = Instant::now() + Duration::from_secs(30);
 

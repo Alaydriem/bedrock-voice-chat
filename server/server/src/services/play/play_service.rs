@@ -4,7 +4,7 @@ use std::time::{Duration, SystemTime};
 use anyhow::{Context, Result, anyhow, bail};
 use common::curia;
 use common::structs::relay::enroll::{EnrollRefuseReason, PlayPreflightOutcome};
-use rcgen::{CertificateParams, DistinguishedName, KeyPair, PKCS_ECDSA_P256_SHA256};
+use rcgen::{CertificateParams, DistinguishedName, KeyPair, PKCS_ML_DSA_87};
 use sea_orm::DatabaseConnection;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
@@ -351,7 +351,7 @@ impl PlayService {
     /// and carry the key generated here, or nothing is stored and the previous certificate
     /// stays in place.
     pub async fn issue(&self, name: &str) -> Result<()> {
-        let key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256)
+        let key = KeyPair::generate_for(&PKCS_ML_DSA_87)
             .context("generating the certificate key")?;
 
         let mut params = CertificateParams::new(vec![name.to_string()])

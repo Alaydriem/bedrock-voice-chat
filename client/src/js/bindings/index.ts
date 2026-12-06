@@ -73,7 +73,6 @@ export type { InternalEndpoint } from './InternalEndpoint';
 export type { IntrospectResponse } from './IntrospectResponse';
 export type { KeepalivePush } from './KeepalivePush';
 export type { KeybindConfig } from './KeybindConfig';
-export type { Keypair } from './Keypair';
 export type { LanguagePack } from './LanguagePack';
 export type { LevelSnapshot } from './LevelSnapshot';
 export type { LevelsPush } from './LevelsPush';

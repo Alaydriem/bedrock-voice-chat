@@ -9,9 +9,11 @@ use std::sync::Arc;
 
 use common::{
     Game,
+    consts::version::PROTOCOL_VERSION,
+    response::api::config::ProtocolCompatibility,
     request::CodeLoginRequest,
     response::LoginResponse,
-    structs::{config::Keypair, permission::ServerPermissions},
+    structs::permission::ServerPermissions,
 };
 use entity::player;
 use sea_orm::{
@@ -121,8 +123,7 @@ impl AuthService {
         }
 
         // Rotate certificate if expiring or using legacy CN format
-        let needs_rotation = actual.is_certificate_expiring().unwrap_or(false)
-            || actual.has_legacy_certificate_cn(&game);
+        let needs_rotation = cert_service.needs_refresh(&actual, None);
 
         let (certificate, certificate_key) = if needs_rotation {
             match cert_service.sign_player_cert(&gamertag, &game) {
@@ -165,16 +166,6 @@ impl AuthService {
             (actual.certificate.clone(), actual.certificate_key.clone())
         };
 
-        let kp = actual.get_keypair().map_err(|e| {
-            curia::error!("Failed to get keypair: {}", e);
-            AuthError::CertificateError(e.to_string())
-        })?;
-
-        let sp = actual.get_signature().map_err(|e| {
-            curia::error!("Failed to get signature: {}", e);
-            AuthError::CertificateError(e.to_string())
-        })?;
-
         let certificate_ca =
             std::fs::read_to_string(Path::new(&format!("{}/ca.crt", config.tls.certs_path)))
                 .map_err(|e| {
@@ -195,14 +186,6 @@ impl AuthService {
         Ok(LoginResponse::new(
             gamertag,
             decoded_gamerpic,
-            Keypair {
-                pk: kp.get_public_key(),
-                sk: kp.get_public_key(),
-            },
-            Keypair {
-                pk: sp.get_public_key(),
-                sk: sp.get_public_key(),
-            },
             certificate,
             certificate_key,
             certificate_ca,
@@ -216,8 +199,23 @@ impl AuthService {
         ))
     }
 
+    /// Refuse a login from an app whose protocol major.minor differs from this server's.
+    /// An absent version counts as a mismatch.
+    pub fn check_protocol(client_version: Option<&str>) -> Result<(), AuthError> {
+        let client = client_version.unwrap_or("unknown");
+        if client_version.is_some()
+            && ProtocolCompatibility::between(PROTOCOL_VERSION, client).compatible
+        {
+            return Ok(());
+        }
+        Err(AuthError::ProtocolMismatch {
+            server: PROTOCOL_VERSION.to_string(),
+            client: client.to_string(),
+        })
+    }
+
     /// Validate a login code, then build a LoginResponse for the resolved player.
-    /// Shared by `/api/auth/code` (ncryptf-wrapped) and `/api/auth/code/json` (plain JSON).
+    /// Shared by the code login routes.
     pub async fn login_with_code<C: ConnectionTrait>(
         conn: &C,
         payload: &CodeLoginRequest,
@@ -226,6 +224,8 @@ impl AuthService {
         revocations: &crate::services::CertificateRevocationService,
         perm_config_defaults: std::collections::HashMap<String, bool>,
     ) -> Result<LoginResponse, CodeLoginError> {
+        Self::check_protocol(payload.protocol_version.as_deref())?;
+
         let player_record = AuthCodeService::validate_and_consume_code(conn, &payload.code).await?;
 
         let perm_service = PermissionService::new(perm_config_defaults);

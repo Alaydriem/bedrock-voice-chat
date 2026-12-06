@@ -10,12 +10,13 @@
 pub struct TlsProvider;
 
 impl TlsProvider {
-    // aws-lc-rs, to match the iroh endpoint's pin and the BVC server.
+    // The BVC provider (aws-lc-rs, post-quantum key exchange first, no ChaCha20), so
+    // every reqwest client here offers what the BVC server accepts.
     //
     // Idempotent: already-installed is not an error, so the first caller wins and
     // nothing here overrides a choice made earlier. Every entry point may call it, and
     // one that needs TLS should.
     pub fn install() {
-        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+        common::rustls::Tls13Provider::install_default();
     }
 }

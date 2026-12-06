@@ -114,4 +114,23 @@ pub enum OutMsg {
     },
     // Reply to InMsg::RequestWireCapture.
     WireCapture(super::WireCapture),
+    // Reply to InMsg::RefreshServerState: the root and certificate the keyring holds once the
+    // state call has been applied.
+    ServerStateRefreshed {
+        certificate_ca: String,
+        certificate: String,
+    },
+    // Reply to InMsg::ReadCredentials: the root and certificate read back, whether a vault file
+    // exists, and whether any plain beta.27 keyring entry is left.
+    CredentialsRead {
+        certificate_ca: String,
+        certificate: String,
+        vault_file: bool,
+        legacy_entries: bool,
+    },
+    // Reply to InMsg::Reconnect. `error` carries the production connect error when `ok` is false.
+    Reconnected {
+        ok: bool,
+        error: Option<String>,
+    },
 }

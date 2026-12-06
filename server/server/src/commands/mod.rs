@@ -69,6 +69,7 @@ pub struct Cli {
 
 impl Cli {
     pub async fn run() {
+        common::rustls::Tls13Provider::install_default();
         let cfg = Self::get_config();
 
         match &cfg.cmd {

@@ -20,6 +20,7 @@ impl CodeLoginError {
             CodeLoginError::Code(AuthCodeError::CodeAlreadyUsed) => Status::Forbidden,
             CodeLoginError::Code(AuthCodeError::CodeExpired) => Status::Gone,
             CodeLoginError::Code(_) => Status::InternalServerError,
+            CodeLoginError::Auth(AuthError::ProtocolMismatch { .. }) => Status::UpgradeRequired,
             CodeLoginError::Auth(AuthError::PlayerNotFound)
             | CodeLoginError::Auth(AuthError::PlayerBanished) => Status::Forbidden,
             CodeLoginError::Auth(_) => Status::InternalServerError,

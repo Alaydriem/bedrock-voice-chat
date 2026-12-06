@@ -130,7 +130,14 @@ export class AuthCallbackHandler {
             // Ahead of the 403 chain: a platform storage message can contain "denied", and
             // classified as an access denial it would tell someone to join the Minecraft server
             // in-game to fix their keyring.
-            if (errorStr.includes("auth04")) {
+            // A version refusal carries its code first, as in the code-login path. The code
+            // elsewhere in the text is not one: a host name such as server01 contains "ver01".
+            const versionCode = /^(?:error:\s*)?ver0([12])\b/.exec(errorStr);
+            if (versionCode?.[1] === "1") {
+                await this.failVersion("VER01");
+            } else if (versionCode?.[1] === "2") {
+                await this.failVersion("VER02");
+            } else if (errorStr.includes("auth04")) {
                 await this.failStorage("AUTH04");
             } else if (errorStr.includes("auth03")) {
                 await this.failStorage("AUTH03");
@@ -290,6 +297,20 @@ export class AuthCallbackHandler {
             logError(`AuthCallbackHandler: Failed to clear pending deep link: ${e}`);
         }
         window.location.replace("/error?code=AUTH02");
+    }
+
+    /**
+     * The app and the server speak different protocols. Retrying cannot help until one side
+     * updates, so it gets the matching update screen.
+     */
+    private async failVersion(code: "VER01" | "VER02"): Promise<void> {
+        try {
+            await this.store.delete(this.PENDING_KEY);
+            await this.store.save();
+        } catch (e) {
+            logError(`AuthCallbackHandler: Failed to clear pending deep link: ${e}`);
+        }
+        window.location.replace(`/error?code=${code}`);
     }
 
     /**
