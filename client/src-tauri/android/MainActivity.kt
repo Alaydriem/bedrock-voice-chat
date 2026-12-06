@@ -1,6 +1,5 @@
 package com.alaydriem.bvc.client
 
-import android.content.Context
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.util.Log
@@ -18,13 +17,10 @@ class MainActivity : TauriActivity() {
     private const val INSET_FRACTION = 0.65f
   }
 
-  private external fun initNdkContext(context: Context)
-
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     window.setBackgroundDrawable(ColorDrawable(VOID_BACKGROUND))
-    initNdkContext(this.applicationContext)
   }
 
   override fun onWebViewCreate(webView: WebView) {
