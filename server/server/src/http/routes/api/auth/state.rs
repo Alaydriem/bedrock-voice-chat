@@ -12,7 +12,7 @@ use sea_orm::{ActiveModelTrait, ActiveValue};
 
 use crate::config::Permissions;
 use crate::http::pool::Db;
-use crate::services::{CertificateService, PermissionService};
+use crate::services::{CaRotationService, CertificateService, PermissionService};
 use crate::stream::quic::CacheManager;
 
 /// Return the state of an in-progress sign-in flow.
@@ -22,12 +22,13 @@ pub async fn auth_state(
     guard: PlayerGuard,
     db: Db<'_>,
     cert_service: &State<Arc<CertificateService>>,
+    ca_rotation: &State<Arc<CaRotationService>>,
     perm_config: &State<Permissions>,
     cache_manager: &State<CacheManager>,
 ) -> CustomJsonResponse<AuthStateResponse> {
     let conn = db.into_inner();
 
-    let player_model = guard.player;
+    let player_model = guard.player.clone();
 
     // Clean stale channel memberships
     if let Some(ref gt) = player_model.gamertag {
@@ -42,8 +43,8 @@ pub async fn auth_state(
     let perm_service = PermissionService::new(perm_config.defaults.clone());
     let allowed = perm_service.evaluate_all(conn, player_model.id).await;
 
-    let needs_rotation = player_model.is_certificate_expiring().unwrap_or(false)
-        || player_model.has_legacy_certificate_cn(&player_model.game);
+    let needs_rotation =
+        cert_service.needs_refresh(&player_model, Some(&guard.presented_certificate));
 
     let (certificate, certificate_key) = if needs_rotation {
         let gt = player_model
@@ -81,5 +82,6 @@ pub async fn auth_state(
         server_permissions: ServerPermissions { allowed },
         certificate,
         certificate_key,
+        certificate_ca: ca_rotation.material().state_certificate_ca(),
     })
 }

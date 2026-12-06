@@ -241,7 +241,7 @@ impl AcmeStorage {
     }
 
     fn now() -> i64 {
-        common::ncryptflib::rocket::Utc::now().timestamp()
+        chrono::Utc::now().timestamp()
     }
 
     fn replace(path: &Path, content: &str, restricted: bool) -> Result<()> {

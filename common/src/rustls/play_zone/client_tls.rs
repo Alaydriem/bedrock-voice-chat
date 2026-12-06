@@ -10,6 +10,7 @@ use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 #[cfg(all(debug_assertions, feature = "dev-trust"))]
 use super::DevTrustRoots;
 use super::{PlayRoots, PlayZoneVerifier};
+use crate::rustls::{Tls13ClientConfig, Tls13Provider};
 use crate::errors::PlayZoneError;
 
 /// The TLS client configuration every BVC client socket that can reach a BVC server uses.
@@ -41,21 +42,37 @@ impl BvcClientTls {
         identity: Option<(Vec<CertificateDer<'static>>, PrivateKeyDer<'static>)>,
         alpn: &[&[u8]],
     ) -> Result<ClientConfig, PlayZoneError> {
-        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
         let verifier = Self::server_verifier(play_roots, Self::extra_roots(extra_roots_pem)?)?;
 
-        let builder = ClientConfig::builder_with_provider(provider)
-            .with_safe_default_protocol_versions()?
-            .dangerous()
-            .with_custom_certificate_verifier(verifier);
-
-        let mut config = match identity {
-            Some((chain, key)) => builder.with_client_auth_cert(chain, key)?,
-            None => builder.with_no_client_auth(),
-        };
+        let mut config = Tls13ClientConfig::new(verifier, identity)
+            .map_err(|e| PlayZoneError::Tls13(e.to_string()))?;
         config.alpn_protocols = alpn.iter().map(|protocol| protocol.to_vec()).collect();
 
         Ok(config)
+    }
+
+    /// The configuration for a server BVC does not run (a DoH resolver, a feature-flag
+    /// service): TLS 1.2 stays available, there is no client identity, and the verifier is the
+    /// one [`Self::config`] uses.
+    pub fn third_party_config(alpn: &[&[u8]]) -> Result<ClientConfig, PlayZoneError> {
+        let verifier = Self::server_verifier(PlayRoots::builtin()?, Self::extra_roots(None)?)?;
+
+        let mut config = ClientConfig::builder_with_provider(Tls13Provider::with_tls12())
+            .with_safe_default_protocol_versions()?
+            .dangerous()
+            .with_custom_certificate_verifier(verifier)
+            .with_no_client_auth();
+        config.alpn_protocols = alpn.iter().map(|protocol| protocol.to_vec()).collect();
+
+        Ok(config)
+    }
+
+    /// A reqwest client builder on [`Self::third_party_config`] with [`Self::HTTP_ALPN`].
+    #[cfg(feature = "net")]
+    pub fn third_party_http_client_builder() -> Result<reqwest::ClientBuilder, PlayZoneError> {
+        let tls = Self::third_party_config(Self::HTTP_ALPN)?;
+
+        Ok(reqwest::Client::builder().use_preconfigured_tls(tls))
     }
 
     /// A reqwest client builder on [`Self::config`] with [`Self::HTTP_ALPN`]. The caller adds
@@ -87,7 +104,7 @@ impl BvcClientTls {
         play_roots: Vec<CertificateDer<'static>>,
         extra_roots: Vec<CertificateDer<'static>>,
     ) -> Result<Arc<dyn ServerCertVerifier>, PlayZoneError> {
-        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        let provider = Tls13Provider::provider();
 
         let mut roots = RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
         for certificate in extra_roots {

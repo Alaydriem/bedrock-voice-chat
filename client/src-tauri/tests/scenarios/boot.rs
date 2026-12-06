@@ -1,3 +1,4 @@
+use crate::harness::insecure_tls::InsecureHttp;
 use crate::harness::server::EmbeddedServer;
 
 /// Boot the real BVC server in-process via the FFI cdylib on free ports and
@@ -20,10 +21,7 @@ async fn server_boots_and_serves_config() {
     let server =
         EmbeddedServer::start(lib, &config_json, rocket_port, quic_port, &certs_path).await;
 
-    let client = reqwest::Client::builder()
-        .danger_accept_invalid_certs(true)
-        .build()
-        .expect("build reqwest client");
+    let client = InsecureHttp::client();
 
     let resp = client
         .get(format!(

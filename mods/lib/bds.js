@@ -59,9 +59,14 @@ function requireEnv(env, key) {
   return val;
 }
 
-function buildAndDeployBds(bdsRoot, noNet) {
+// Builds both pack variants and their .mcaddon files in mods/bds/.
+function buildBdsPack() {
   console.log('\n[dev-server] building BDS pack...\n');
   execSync('yarn run pack', { cwd: bdsDir, stdio: 'inherit' });
+}
+
+function buildAndDeployBds(bdsRoot, noNet) {
+  buildBdsPack();
 
   const bpDest = path.join(bdsRoot, 'development_behavior_packs');
   const rpDest = path.join(bdsRoot, 'development_resource_packs');
@@ -147,6 +152,7 @@ module.exports = {
   parseKeyValueFile,
   loadEnv,
   requireEnv,
+  buildBdsPack,
   buildAndDeployBds,
   updatePackFile,
   updateWorldPacks,

@@ -29,9 +29,8 @@ const BEARER_PREFIX: &str = "Bearer ";
 pub struct GameAccessToken(pub String);
 
 impl GameAccessToken {
-    // The `Bearer ` prefix is required rather than assumed. ncryptf uses this same header on
-    // `/api/auth/*` with a different scheme, and accepting any value would take its HMAC
-    // parameter string as a credential the moment a route carried both guards.
+    // The `Bearer ` prefix is required rather than assumed: accepting any value would take an
+    // HMAC parameter string as a credential.
     fn bearer_of(header: &str) -> Option<&str> {
         header.strip_prefix(BEARER_PREFIX).map(str::trim)
     }

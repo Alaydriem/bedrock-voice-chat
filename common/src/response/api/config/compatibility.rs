@@ -30,6 +30,17 @@ impl ProtocolCompatibility {
         }
     }
 
+    /// The error screen code for an incompatible pair, or `None` when they match.
+    pub fn fault_code(&self) -> Option<&'static str> {
+        if self.compatible {
+            None
+        } else if self.client_too_old {
+            Some("VER01")
+        } else {
+            Some("VER02")
+        }
+    }
+
     fn major_minor(version: &str) -> (u32, u32) {
         let parts: Vec<u32> = version
             .split('.')

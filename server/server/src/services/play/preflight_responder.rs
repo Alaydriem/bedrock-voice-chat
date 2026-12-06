@@ -5,9 +5,10 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow};
 use common::curia;
-use rcgen::{CertificateParams, KeyPair};
-use rustls::ServerConfig;
+use rcgen::{CertificateParams, KeyPair, PKCS_ML_DSA_87};
+use common::rustls::{Tls13Provider, Tls13ServerConfig};
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
+use rustls::sign::{CertifiedKey, SingleCertAndKey};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::oneshot;
@@ -62,23 +63,20 @@ impl PlayPreflightResponder {
     }
 
     fn acceptor() -> Result<TlsAcceptor> {
-        let key = KeyPair::generate().context("generating the responder key")?;
+        let key = KeyPair::generate_for(&PKCS_ML_DSA_87).context("generating the responder key")?;
         let certificate = CertificateParams::new(vec!["play-preflight.invalid".to_string()])
             .context("building the responder certificate")?
             .self_signed(&key)
             .context("signing the responder certificate")?;
 
-        let mut config = ServerConfig::builder_with_provider(Arc::new(
-            rustls::crypto::aws_lc_rs::default_provider(),
-        ))
-        .with_safe_default_protocol_versions()
-        .map_err(|e| anyhow!("selecting TLS versions: {e}"))?
-        .with_no_client_auth()
-        .with_single_cert(
+        let certified = CertifiedKey::from_der(
             vec![certificate.der().clone()],
             PrivateKeyDer::from(PrivatePkcs8KeyDer::from(key.serialize_der())),
+            &Tls13Provider::provider(),
         )
         .map_err(|e| anyhow!("installing the responder certificate: {e}"))?;
+        let mut config =
+            Tls13ServerConfig::new(Arc::new(SingleCertAndKey::from(certified)), None, false)?;
         config.alpn_protocols = vec![b"http/1.1".to_vec()];
 
         Ok(TlsAcceptor::from(Arc::new(config)))

@@ -1,13 +1,11 @@
 #[cfg(feature = "net")]
-pub mod ncryptflib;
-
-#[cfg(feature = "net")]
 pub mod auth;
 pub mod encoding;
 pub mod errors;
 pub use serde::{Deserialize, Serialize};
 
 pub mod consts;
+pub mod crypto;
 pub mod game_data;
 pub mod logging;
 #[cfg(feature = "net")]
@@ -15,7 +13,6 @@ pub mod net;
 pub mod players;
 pub mod request;
 pub mod response;
-#[cfg(any(feature = "quic", feature = "net"))]
 pub mod rustls;
 pub mod structs;
 pub mod telemetry;

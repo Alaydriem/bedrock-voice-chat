@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use base64::Engine;
+use common::crypto::X509SignatureVerifier;
 use common::curia;
 use x509_parser::certification_request::X509CertificationRequest;
 use x509_parser::extensions::{GeneralName, ParsedExtension};
@@ -28,6 +28,11 @@ impl PlayIssuanceService {
         Arc::new(Self::new(names, signer))
     }
 
+    // True when it logged a warning about the signing certificate.
+    pub fn check_intermediate_expiry(&self, now: i64) -> bool {
+        self.signer.check_expiry(now)
+    }
+
     // The chain as PEM, leaf first.
     pub async fn issue(&self, node_id: &str, csr_der: &[u8]) -> Result<String, PlayError> {
         let label = self
@@ -40,7 +45,7 @@ impl PlayIssuanceService {
         Self::check(csr_der, &fqdn)?;
         self.names.admit_issuance(node_id).await?;
 
-        let chain = self.signer.sign(&Self::csr_pem(csr_der), &fqdn).await?;
+        let chain = self.signer.sign(csr_der, &fqdn)?;
 
         curia::info!("Play certificate issued", { "name": label, "node": node_id.to_string(), "serial": Self::leaf_serial(&chain) });
 
@@ -60,7 +65,8 @@ impl PlayIssuanceService {
     }
 
     // The request's own signature must verify, its only SAN must be the node's name, and
-    // a subject CN, when there is one, must be that name too: step-ca compares them.
+    // a subject CN, when there is one, must be that name too: the leaf takes the play name
+    // as its CN.
     fn check(csr_der: &[u8], fqdn: &str) -> Result<(), PlayError> {
         let rejected = |why: &str| PlayError::CsrRejected(why.to_string());
 
@@ -69,7 +75,7 @@ impl PlayIssuanceService {
         if !rest.is_empty() {
             return Err(rejected("the request has trailing data"));
         }
-        csr.verify_signature()
+        X509SignatureVerifier::verify_csr(&csr)
             .map_err(|_| rejected("the request's signature does not verify"))?;
 
         let mut dns_names = Vec::new();
@@ -97,16 +103,5 @@ impl PlayIssuanceService {
         }
 
         Ok(())
-    }
-
-    fn csr_pem(csr_der: &[u8]) -> String {
-        let encoded = base64::engine::general_purpose::STANDARD.encode(csr_der);
-        let mut pem = String::from("-----BEGIN CERTIFICATE REQUEST-----\n");
-        for line in encoded.as_bytes().chunks(64) {
-            pem.push_str(std::str::from_utf8(line).expect("base64 is ASCII"));
-            pem.push('\n');
-        }
-        pem.push_str("-----END CERTIFICATE REQUEST-----\n");
-        pem
     }
 }

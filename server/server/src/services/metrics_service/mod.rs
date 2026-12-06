@@ -79,7 +79,7 @@ impl MetricsService {
     // the shared service plus the PostHog task handle (for an awaited drain on shutdown).
     pub fn new_shared(
         telemetry_enabled: bool,
-        certs_path: &str,
+        anchor_certificate_pem: &str,
         server_cert_path: &str,
         features_enabled: Vec<String>,
         ca_minted: bool,
@@ -89,7 +89,7 @@ impl MetricsService {
     ) -> (Arc<Self>, Option<JoinHandle<()>>) {
         let version = env!("CARGO_PKG_VERSION");
         let prometheus = Self::global_prometheus_handle();
-        let server_id = Self::derive_server_id(certs_path);
+        let server_id = Self::derive_server_id(anchor_certificate_pem);
         let hostname_sha = Self::derive_hostname_sha(server_cert_path);
 
         let (sender, drain, handle) = match (telemetry_enabled, POSTHOG_KEY) {
@@ -266,23 +266,12 @@ impl MetricsService {
     // that point. Accepted deliberately rather than bridged with a $create_alias: the
     // very re-signing this fixes means some deployments had already forked, so a merge
     // could not have been complete either.
-    pub fn derive_server_id(certs_path: &str) -> String {
-        let ca_path = std::path::Path::new(certs_path).join("ca.crt");
-        let bytes = std::fs::read(&ca_path).unwrap_or_else(|e| {
-            panic!(
-                "CA cert required at {} ({}); BVC cannot run without its CA",
-                ca_path.display(),
-                e
-            )
-        });
-        let spki = x509_parser::pem::parse_x509_pem(&bytes)
+    pub fn derive_server_id(anchor_certificate_pem: &str) -> String {
+        let spki = x509_parser::pem::parse_x509_pem(anchor_certificate_pem.as_bytes())
             .ok()
             .and_then(|(_, pem)| pem.parse_x509().ok().map(|c| c.public_key().raw.to_vec()));
         let spki = spki.unwrap_or_else(|| {
-            panic!(
-                "CA cert at {} could not be parsed; BVC cannot run without a valid CA",
-                ca_path.display()
-            )
+            panic!("the anchor certificate could not be parsed; BVC cannot run without a valid CA")
         });
         blake3::hash(&spki).to_hex().to_string()
     }

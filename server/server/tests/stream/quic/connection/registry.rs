@@ -234,17 +234,11 @@ async fn a_whispering_sender_is_limited_to_the_whisper_distance() {
     assert_eq!(RoutingFixture::delivered_spatial(&mut bob_rx).await, None);
 }
 
-fn metrics_for(dir_name: &str) -> std::sync::Arc<bvc_server_lib::services::MetricsService> {
-    let dir = std::env::temp_dir().join(dir_name);
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.to_string_lossy().to_string();
-    bvc_server_lib::runtime::ca_cert::CaCertManager::new(&path)
-        .ensure(&[String::from("localhost")])
-        .unwrap();
+fn metrics_for(_dir_name: &str) -> std::sync::Arc<bvc_server_lib::services::MetricsService> {
+    let (anchor, _key) = crate::harness::LegacyAuthority::generate(&[String::from("localhost")]);
     let (svc, _posthog) = bvc_server_lib::services::MetricsService::new_shared(
         false,
-        &path,
+        &anchor,
         "/nonexistent-cert.pem",
         Vec::new(),
         false,

@@ -13,8 +13,11 @@ use bvc_server_lib::services::play::{
     PlayAuthority, PlayNameStore, PlayPreflightRequest, PlayService, ScriptedPlayAuthority,
 };
 use common::structs::relay::enroll::{EnrollRefuseReason, PlayPreflightOutcome};
-use rcgen::{CertificateParams, CertificateSigningRequestParams, KeyPair, SanType};
-use rustls::pki_types::CertificateSigningRequestDer;
+use common::crypto::{CertificateRequest, MlDsaSigningKey, X509SignatureVerifier};
+use rcgen::{CertificateParams, KeyPair};
+use rustls::pki_types::PrivatePkcs8KeyDer;
+use rustls::pki_types::pem::PemObject;
+use x509_parser::prelude::{FromDer, X509Certificate};
 use tempfile::TempDir;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
@@ -241,20 +244,41 @@ async fn the_csr_never_carries_the_private_key() {
     let requests = authority.requests();
     assert_eq!(requests.len(), 1);
 
-    let parsed = CertificateSigningRequestParams::from_der(&CertificateSigningRequestDer::from(
-        requests[0].clone(),
-    ))
-    .expect("the request parses as a CSR");
-    assert_eq!(parsed.params.subject_alt_names.len(), 1);
-    assert!(matches!(
-        &parsed.params.subject_alt_names[0],
-        SanType::DnsName(dns) if dns.as_str() == NAME
-    ));
+    let parsed = CertificateRequest::from_der(&requests[0]).expect("the request parses as a CSR");
+    assert_eq!(parsed.dns_names(), [NAME]);
 
-    let key = KeyPair::from_pem(&std::fs::read_to_string(&paths.key).unwrap()).unwrap();
+    let key = PrivatePkcs8KeyDer::from_pem_file(&paths.key).expect("the stored key reads");
     assert!(
-        !contains(&requests[0], &key.serialized_der()),
+        !contains(&requests[0], key.secret_pkcs8_der()),
         "the stored private key's DER appears in the request"
+    );
+}
+
+#[tokio::test]
+async fn the_play_key_and_leaf_are_ml_dsa_87() {
+    let rig = Rig::new().await;
+    let authority = ScriptedPlayAuthority::new(NAME, 0);
+
+    let paths = rig
+        .service(&authority)
+        .ensure_certificate(NAME, &CancellationToken::new())
+        .await
+        .unwrap();
+
+    let key = MlDsaSigningKey::from_pkcs8_pem(&std::fs::read_to_string(&paths.key).unwrap())
+        .expect("the stored key is an ML-DSA-87 key");
+
+    let chain = std::fs::read(&paths.certificate).unwrap();
+    let (_, pem) = x509_parser::pem::parse_x509_pem(&chain).expect("the chain parses");
+    let (_, leaf) = X509Certificate::from_der(&pem.contents).expect("the leaf parses");
+
+    assert_eq!(
+        leaf.public_key().algorithm.algorithm.to_id_string(),
+        X509SignatureVerifier::ML_DSA_87_OID
+    );
+    assert_eq!(
+        leaf.public_key().subject_public_key.data.as_ref(),
+        key.public_key_raw()
     );
 }
 

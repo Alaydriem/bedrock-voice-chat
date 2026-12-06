@@ -115,7 +115,7 @@ impl StubServer {
         let figment = rocket::Config::figment()
             .merge(("port", port))
             .merge(("address", "127.0.0.1"))
-            .merge(("log_level", rocket::config::LogLevel::Off));
+            .merge(("log_level", "off"));
         let rocket: Rocket<Build> = rocket::custom(figment)
             .manage(state.clone())
             .mount("/", rocket::routes![stub_get, stub_post, stub_delete]);

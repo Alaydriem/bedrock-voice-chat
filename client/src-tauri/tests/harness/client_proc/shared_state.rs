@@ -48,4 +48,11 @@ pub(super) struct SharedState {
     pub(super) ui_events: Vec<(String, String)>,
     // The reply to the most recent `InMsg::RequestWireCapture`, cleared before each request.
     pub(super) wire_capture: Option<WireCapture>,
+    // The (root, certificate) from the most recent `OutMsg::ServerStateRefreshed`.
+    pub(super) refreshed: Option<(String, String)>,
+    // The (root, certificate, vault file, plain entries) from the most recent
+    // `OutMsg::CredentialsRead`.
+    pub(super) credentials: Option<(String, String, bool, bool)>,
+    // The (ok, error) from the most recent `OutMsg::Reconnected`.
+    pub(super) reconnected: Option<(bool, Option<String>)>,
 }

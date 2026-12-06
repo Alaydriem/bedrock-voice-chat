@@ -125,6 +125,7 @@ impl Opt {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    common::rustls::Tls13Provider::install_default();
     let opt = Opt::parse();
 
     let client = opt.get_reqwest_client().await?;

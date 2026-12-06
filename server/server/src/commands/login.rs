@@ -38,7 +38,7 @@ impl Config {
             std::process::exit(1);
         }
 
-        let request = CodeLoginRequest { code };
+        let request = CodeLoginRequest::new(code);
 
         let response = match AdminApiClient::login_with_code(&server_url, None, &request).await {
             Ok(r) => r,

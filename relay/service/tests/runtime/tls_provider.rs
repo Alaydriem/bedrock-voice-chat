@@ -17,6 +17,27 @@ fn installing_makes_a_crypto_provider_resolvable() {
     );
 }
 
+// The outbound clients take their key exchange and suites from the process default, so
+// the default has to be the BVC provider rather than the first one that was installed.
+#[test]
+fn installing_makes_the_bvc_provider_the_default() {
+    TlsProvider::install();
+
+    let provider = rustls::crypto::CryptoProvider::get_default().expect("a default provider");
+
+    assert_eq!(
+        provider.kx_groups[0].name(),
+        rustls::NamedGroup::X25519MLKEM768
+    );
+    assert!(
+        provider
+            .cipher_suites
+            .iter()
+            .all(|suite| !format!("{:?}", suite.suite()).contains("CHACHA20")),
+        "the default provider offers a ChaCha20 suite"
+    );
+}
+
 // Called from more than one entry point, and whichever runs first wins. A second call
 // that panicked would make the order they run in load-bearing.
 #[test]

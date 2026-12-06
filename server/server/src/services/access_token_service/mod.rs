@@ -11,7 +11,7 @@ use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use common::curia;
-use common::ncryptflib::rocket::Utc;
+use chrono::Utc;
 use common::response::admin::{AccessTokenRow, LegacyTokenResponse, MintedTokenResponse};
 use entity::game_access_token;
 use sea_orm::{

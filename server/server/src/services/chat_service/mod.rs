@@ -383,7 +383,7 @@ impl ChatService {
             return;
         };
 
-        let now = common::ncryptflib::rocket::Utc::now().timestamp();
+        let now = chrono::Utc::now().timestamp();
 
         let row = entity::player_world::ActiveModel {
             player_id: ActiveValue::Set(player_id),

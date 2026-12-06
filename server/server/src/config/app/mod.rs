@@ -3,6 +3,7 @@ mod database;
 mod logger;
 mod permissions;
 pub mod server;
+mod tls_key_file;
 mod voice;
 
 pub use audio::Audio;
@@ -10,6 +11,7 @@ pub use database::Database;
 pub use logger::Logger;
 pub use permissions::Permissions;
 pub use server::Acme;
+pub use server::Cors;
 pub use server::AcmeProviderKind;
 pub use server::BedrockConfig;
 pub use server::BedrockServerEntry;
@@ -22,11 +24,11 @@ pub use server::PlayTls;
 pub use server::Registry;
 pub use server::Server;
 pub use server::Tls;
+pub use tls_key_file::TlsKeyFile;
 pub use voice::Voice;
 pub use voice::VoiceLimits;
 
 use common::curia;
-use common::ncryptflib::randombytes_buf;
 use rocket::{
     data::{Limits, ToByteUnit},
     figment::Figment,
@@ -112,14 +114,12 @@ impl ApplicationConfig {
     }
 
     /// Returns the appropriate log level for Rocket.rs
-    pub fn get_rocket_log_level(&self) -> rocket::config::LogLevel {
+    pub fn get_rocket_log_level(&self) -> &'static str {
         match self.log.level.as_str() {
-            "trace" => rocket::config::LogLevel::Debug,
-            "debug" => rocket::config::LogLevel::Normal,
-            "info" => rocket::config::LogLevel::Critical,
-            "error" => rocket::config::LogLevel::Critical,
-            "warn" => rocket::config::LogLevel::Critical,
-            _ => rocket::config::LogLevel::Off,
+            "trace" => "trace",
+            "debug" => "info",
+            "info" | "warn" | "error" => "warn",
+            _ => "off",
         }
     }
 
@@ -159,17 +159,61 @@ impl ApplicationConfig {
             ));
         }
 
-        let figment = self
-            .get_plain_rocket_config(bind)?
-            .merge(("tls.certs", &self.server.tls.certificate))
-            .merge(("tls.key", &self.server.tls.key))
-            .merge((
-                "tls.mutual.ca_certs",
-                format!("{}/ca.crt", &self.server.tls.certs_path),
-            ))
-            .merge(("tls.mutual.mandatory", false));
+        let cert_pem_bytes = std::fs::read(cert_path).map_err(|e| {
+            anyhow!(
+                "reading TLS certificate at path {}: {}",
+                cert_path.display(),
+                e
+            )
+        })?;
+        let key_pem = TlsKeyFile::single_key_pem(key_path)?;
+
+        let tls = rocket::tls::TlsConfig::from_bytes(&cert_pem_bytes, key_pem.as_bytes())
+            .with_mutual(
+                rocket::mtls::MtlsConfig::from_path(format!(
+                    "{}/ca.crt",
+                    &self.server.tls.certs_path
+                ))
+                .mandatory(false),
+            );
+
+        let figment = self.get_plain_rocket_config(bind)?.merge(("tls", tls));
 
         Ok(figment)
+    }
+
+    /// The Rocket configuration for the BDS listener: the plain figment plus a certificate
+    /// and key, and no client certificate verification.
+    pub fn get_bds_rocket_config(&self, bind: SocketAddr) -> Result<Figment, anyhow::Error> {
+        let cert_path = std::path::Path::new(&self.server.tls.certificate);
+        let key_path = std::path::Path::new(&self.server.tls.key);
+
+        if !cert_path.exists() {
+            return Err(anyhow!(
+                "TLS certificate not found at path: {}",
+                cert_path.display()
+            ));
+        }
+
+        if !key_path.exists() {
+            return Err(anyhow!(
+                "TLS private key not found at path: {}",
+                key_path.display()
+            ));
+        }
+
+        let cert_pem_bytes = std::fs::read(cert_path).map_err(|e| {
+            anyhow!(
+                "reading TLS certificate at path {}: {}",
+                cert_path.display(),
+                e
+            )
+        })?;
+        let key_pem = TlsKeyFile::single_key_pem(key_path)?;
+
+        let tls = rocket::tls::TlsConfig::from_bytes(&cert_pem_bytes, key_pem.as_bytes());
+
+        Ok(self.get_plain_rocket_config(bind)?.merge(("tls", tls)))
     }
 
     /// The Rocket configuration for a listener that speaks plain HTTP.
@@ -188,7 +232,6 @@ impl ApplicationConfig {
             .merge(("port", bind.port()))
             .merge(("address", bind.ip().to_string()))
             .merge(("limits", Limits::new().limit("json", (10).megabytes())))
-            .merge(("secret_key", randombytes_buf(32)))
             .merge(("shutdown.ctrlc", false))
             .merge((
                 "minecraft.access_token",
@@ -196,7 +239,7 @@ impl ApplicationConfig {
             ))
             .merge((
                 "databases.app",
-                sea_orm_rocket::Config {
+                crate::http::pool::AppDbConfig {
                     url: self.get_dsn().to_string(),
                     min_connections: None,
                     max_connections: 1024,

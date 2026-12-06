@@ -7,6 +7,9 @@ pub(crate) struct BufferedHello {
     /// The ALPN protocols the client offered. Empty when it offered none, which is the
     /// ordinary case for a browser and must route to the API rather than be refused.
     pub alpn: Vec<Vec<u8>>,
+    /// Whether `supported_versions` lists TLS 1.3. A hello that cannot be read counts as
+    /// offering it, so the strict API listener refuses it.
+    pub offers_tls13: bool,
 }
 
 impl BufferedHello {

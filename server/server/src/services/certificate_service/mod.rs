@@ -4,6 +4,7 @@ use std::fs;
 use std::sync::Arc;
 
 use anyhow::anyhow;
+use common::crypto::MlDsaSigningKey;
 use rcgen::{
     Certificate, CertificateParams, DistinguishedName, ExtendedKeyUsagePurpose, Issuer, KeyPair,
     SanType,
@@ -13,14 +14,62 @@ use time::{Duration, OffsetDateTime};
 /// Service for certificate operations for player authentication.
 /// Caches the root CA issuer (cert + keypair) to avoid repeated file I/O.
 pub struct CertificateService {
-    issuer: Issuer<'static, KeyPair>,
+    issuer: Issuer<'static, MlDsaSigningKey>,
+    root_der: Vec<u8>,
 }
 
 impl CertificateService {
     pub fn new(certs_path: &str) -> Result<Self, anyhow::Error> {
+        let root_pem = fs::read_to_string(format!("{}/ca.crt", certs_path))?;
+        let root_der = x509_parser::pem::parse_x509_pem(root_pem.as_bytes())
+            .map_err(|e| anyhow!("reading the root certificate: {e}"))?
+            .1
+            .contents;
         Ok(Self {
             issuer: Self::load_root_ca(certs_path)?,
+            root_der,
         })
+    }
+
+    /// Whether a player must be given a new certificate: the stored one is close to its
+    /// end, carries a legacy name, or is not an ML-DSA-87 certificate from the root; or the
+    /// certificate the player presented on this request is not one.
+    pub fn needs_refresh(
+        &self,
+        player: &entity::player::Model,
+        presented_der: Option<&[u8]>,
+    ) -> bool {
+        player.is_certificate_expiring().unwrap_or(false)
+            || player.has_legacy_certificate_cn(&player.game)
+            || !self.is_current_pem(&player.certificate)
+            || presented_der.is_some_and(|der| !self.is_current_der(der))
+    }
+
+    /// Whether the PEM holds an ML-DSA-87 certificate signed by the root.
+    pub fn is_current_pem(&self, pem: &str) -> bool {
+        match x509_parser::pem::parse_x509_pem(pem.as_bytes()) {
+            Ok((_, parsed)) => self.is_current_der(&parsed.contents),
+            Err(_) => false,
+        }
+    }
+
+    /// Whether the certificate uses ML-DSA-87 and its signature verifies under the root's
+    /// public key.
+    pub fn is_current_der(&self, der: &[u8]) -> bool {
+        use common::crypto::X509SignatureVerifier;
+
+        let Ok((_, certificate)) = x509_parser::parse_x509_certificate(der) else {
+            return false;
+        };
+        if certificate.signature_algorithm.algorithm.to_id_string()
+            != X509SignatureVerifier::ML_DSA_87_OID
+        {
+            return false;
+        }
+        let Ok((_, root)) = x509_parser::parse_x509_certificate(&self.root_der) else {
+            return false;
+        };
+        X509SignatureVerifier::verify_certificate(&certificate, root.public_key()).is_ok()
     }
 
     pub fn new_shared(certs_path: &str) -> Result<Arc<Self>, anyhow::Error> {
@@ -73,18 +122,20 @@ impl CertificateService {
         ]);
         params.subject_alt_names = subject_alt_names;
 
-        let key_pair = KeyPair::generate()?;
+        let key_pair = KeyPair::generate_for(&rcgen::PKCS_ML_DSA_87)?;
         match params.signed_by(&key_pair, &self.issuer) {
             Ok(cert) => Ok((cert, key_pair)),
             Err(_) => Err(anyhow!("Unable to generate certificate")),
         }
     }
 
-    fn load_root_ca(certificate_path: &str) -> Result<Issuer<'static, KeyPair>, anyhow::Error> {
+    fn load_root_ca(
+        certificate_path: &str,
+    ) -> Result<Issuer<'static, MlDsaSigningKey>, anyhow::Error> {
         let root_ca_path_str = format!("{}/{}", certificate_path, "ca.crt");
         let root_ca_key_path_str = format!("{}/{}", certificate_path, "ca.key");
-        let root_kp = KeyPair::from_pem(&fs::read_to_string(root_ca_key_path_str)?)?;
-        let issuer = Issuer::from_ca_cert_pem(&fs::read_to_string(root_ca_path_str)?, root_kp)?;
+        let root_key = MlDsaSigningKey::from_pkcs8_pem(&fs::read_to_string(root_ca_key_path_str)?)?;
+        let issuer = Issuer::from_ca_cert_pem(&fs::read_to_string(root_ca_path_str)?, root_key)?;
         Ok(issuer)
     }
 }
@@ -94,14 +145,15 @@ mod tests {
     use tempfile::TempDir;
 
     use super::*;
-    use crate::runtime::ca_cert::CaCertManager;
+    use crate::runtime::ca_cert::RootCertificate;
 
     fn make_service() -> (CertificateService, TempDir) {
         let dir = TempDir::new().expect("tempdir");
         let path = dir.path().to_str().expect("utf-8 path");
-        CaCertManager::new(path)
-            .ensure(&[String::from("localhost")])
-            .expect("CA generation should succeed");
+        let (certificate, key) =
+            RootCertificate::generate(OffsetDateTime::now_utc()).expect("root generation");
+        fs::write(dir.path().join("ca.crt"), certificate).expect("write ca.crt");
+        fs::write(dir.path().join("ca.key"), key).expect("write ca.key");
         let service = CertificateService::new(path).expect("CertificateService::new");
         (service, dir)
     }

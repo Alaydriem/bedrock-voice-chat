@@ -5,8 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use common::Game;
-use common::ncryptflib as ncryptf;
-use common::ncryptflib::rocket::Utc;
+use chrono::Utc;
 use common::traits::player_data::PlayerData;
 use entity::{player, player_identity};
 use sea_orm::sea_query::OnConflict;
@@ -55,7 +54,7 @@ impl PlayerRegistrarService {
     }
 
     /// Get a reference to the registered players cache.
-    /// This allows sharing the cache with HTTP routes that use sea_orm_rocket.
+    /// This allows sharing the cache with HTTP routes that use the `Db` guard.
     pub fn cache(&self) -> &RegisteredPlayersCache {
         &self.cache
     }
@@ -193,16 +192,6 @@ impl PlayerRegistrarService {
             return Ok(existing);
         }
 
-        let kp = ncryptf::Keypair::new();
-        let signature = ncryptf::Signature::new();
-
-        let mut kpv = Vec::<u8>::new();
-        kpv.append(&mut kp.get_public_key());
-        kpv.append(&mut kp.get_secret_key());
-        let mut sgv = Vec::<u8>::new();
-        sgv.append(&mut signature.get_public_key());
-        sgv.append(&mut signature.get_secret_key());
-
         let (cert, key) = self
             .cert_service
             .sign_player_cert(player_name, game_type)
@@ -224,8 +213,6 @@ impl PlayerRegistrarService {
             certificate: ActiveValue::Set(cert.pem()),
             certificate_key: ActiveValue::Set(key.serialize_pem()),
             banished: ActiveValue::Set(false),
-            keypair: ActiveValue::Set(kpv),
-            signature: ActiveValue::Set(sgv),
             created_at: ActiveValue::Set(Utc::now().timestamp()),
             updated_at: ActiveValue::Set(Utc::now().timestamp()),
             game: ActiveValue::Set(game_type.clone()),

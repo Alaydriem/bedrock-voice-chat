@@ -132,8 +132,8 @@ async fn a_csr_with_a_bad_signature_is_refused() {
     assert!(matches!(result, Err(PlayError::CsrRejected(_))));
 }
 
-// step-ca compares the subject with the token, so a request whose CN differs from the
-// name would fail there with an error that names nothing useful.
+// The leaf takes the play name as its CN, so a request whose CN differs from the name
+// is refused with an error that names the mismatch.
 #[tokio::test]
 async fn a_csr_with_a_different_common_name_is_refused() {
     let setup = setup().await;

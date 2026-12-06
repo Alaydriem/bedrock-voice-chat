@@ -1,0 +1,20 @@
+[package]
+name = "bvc-compat-probe"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Built only inside an extracted copy of tag v1.0.0-beta.27, as a member of that tree's
+# root workspace. It is not a member of this tree's workspace.
+
+[[bin]]
+name = "bvc-compat-probe"
+path = "src/main.rs"
+
+[dependencies]
+common = { path = "../common", default-features = false, features = ["net", "quic"] }
+rustls = "0.23"
+rustls-pemfile = "^2.0"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+serde_json = "1"
+anyhow = "1"

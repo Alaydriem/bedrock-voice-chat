@@ -49,14 +49,21 @@ impl Beta20Fixture {
 
         // The certificate authority, exactly as beta.20 wrote it.
         let (ca_cert_pem, ca_key_pem) =
-            bvc_server_lib::runtime::ca_cert::CaCertManager::new(&certs_path)
-                .ensure(&Self::sans())?;
+            super::LegacyAuthority::write(certs_dir.path(), &Self::sans());
 
         // A player certificate issued by that authority, before the upgrade.
-        let cert_service = bvc_server_lib::services::CertificateService::new(&certs_path)?;
-        let (player_cert, _player_key) =
-            cert_service.sign_player_cert("Alaydriem", &common::Game::Minecraft)?;
-        let player_cert_pem = player_cert.pem();
+        let legacy = bvc_server_lib::runtime::ca_store::LegacyCa::new(
+            ca_cert_pem.clone(),
+            ca_key_pem.clone(),
+        )?;
+        let mut params = rcgen::CertificateParams::new(vec!["localhost".to_string()])?;
+        params.distinguished_name.push(rcgen::DnType::CommonName, "minecraft:Alaydriem");
+        params.extended_key_usages = vec![
+            rcgen::ExtendedKeyUsagePurpose::ClientAuth,
+            rcgen::ExtendedKeyUsagePurpose::ServerAuth,
+        ];
+        let player_key = rcgen::KeyPair::generate()?;
+        let player_cert_pem = params.signed_by(&player_key, &legacy.issuer()?)?.pem();
 
         std::fs::write(certs_dir.path().join("access_token"), Self::ACCESS_TOKEN)?;
 

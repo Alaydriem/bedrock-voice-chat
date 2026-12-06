@@ -25,30 +25,14 @@ pub enum WebSocketListenerError {
     #[error("no private key found in {path}")]
     MissingPrivateKey { path: String },
 
-    #[error("adding {path} to the client trust roots")]
-    TrustRoot {
-        path: String,
-        #[source]
-        source: rustls::Error,
-    },
-
-    #[error("building the client certificate verifier")]
-    ClientVerifier {
-        #[source]
-        source: rustls::server::VerifierBuilderError,
-    },
-
     #[error("loading the WebSocket server certificate")]
     Certificate {
         #[source]
         source: anyhow::Error,
     },
 
-    #[error("building the WebSocket TLS configuration")]
-    TlsConfig {
-        #[source]
-        source: rustls::Error,
-    },
+    #[error("building the WebSocket TLS configuration: {reason}")]
+    TlsConfig { reason: String },
 
     #[error("binding the WebSocket voice listener")]
     Bind {

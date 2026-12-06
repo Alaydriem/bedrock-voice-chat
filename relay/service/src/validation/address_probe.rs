@@ -1,11 +1,14 @@
 use std::error::Error;
 use std::io::ErrorKind;
 use std::net::{IpAddr, SocketAddr};
+use std::sync::Arc;
 use std::time::Duration;
 
 use common::curia;
+use common::rustls::Tls13ClientConfig;
 use reqwest::Certificate;
 
+use super::accept_any_server_cert::AcceptAnyServerCert;
 use super::probe_outcome::ProbeOutcome;
 
 pub struct LiveAddressProbe {
@@ -69,12 +72,23 @@ impl LiveAddressProbe {
             .timeout(self.request_timeout)
             .redirect(reqwest::redirect::Policy::none())
             .no_proxy()
+            .min_tls_version(reqwest::tls::Version::TLS_1_3)
             .resolve(name, SocketAddr::new(address, port));
         if let Some(connect) = self.connect_timeout {
             builder = builder.connect_timeout(connect);
         }
         if self.accept_any_certificate {
-            builder = builder.danger_accept_invalid_certs(true);
+            let config = match Tls13ClientConfig::new(Arc::new(AcceptAnyServerCert), None) {
+                Ok(mut config) => {
+                    config.alpn_protocols = vec![b"http/1.1".to_vec()];
+                    config
+                }
+                Err(e) => {
+                    curia::error!("Address probe TLS configuration could not be built", { "error": e.to_string() });
+                    return ProbeOutcome::TimedOut;
+                }
+            };
+            builder = builder.use_preconfigured_tls(config);
         }
         if let Some(roots) = &self.roots {
             builder = builder.tls_built_in_root_certs(false);

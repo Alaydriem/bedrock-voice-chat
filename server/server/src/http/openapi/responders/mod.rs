@@ -6,10 +6,10 @@ use rocket::serde::json::Json;
 use rocket_okapi::r#gen::OpenApiGenerator;
 use rocket_okapi::response::OpenApiResponderInner;
 
-mod ncryptf;
+mod json_message;
 mod required;
 
-pub use ncryptf::NcryptfJsonResponse;
+pub use json_message::JsonMessageResponse;
 pub use required::CustomJsonResponseRequired;
 
 /// Wrapper for `status::Custom<Option<Json<T>>>` that implements `OpenApiResponderInner`.

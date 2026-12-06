@@ -19,7 +19,7 @@ impl Fixture {
         let db = DatabaseFixture::create().await.expect("fixture");
         let storage = tempfile::tempdir().expect("audio storage dir");
 
-        let now = common::ncryptflib::rocket::Utc::now().timestamp();
+        let now = chrono::Utc::now().timestamp();
         let uploader = player::ActiveModel {
             id: ActiveValue::NotSet,
             gamertag: ActiveValue::Set(Some("Alaydriem".to_string())),
@@ -27,8 +27,6 @@ impl Fixture {
             certificate: ActiveValue::Set(String::new()),
             certificate_key: ActiveValue::Set(String::new()),
             banished: ActiveValue::Set(false),
-            keypair: ActiveValue::Set(Vec::new()),
-            signature: ActiveValue::Set(Vec::new()),
             created_at: ActiveValue::Set(now),
             updated_at: ActiveValue::Set(now),
             game: ActiveValue::Set(Game::Minecraft),

@@ -1,25 +1,28 @@
-//! Database-backed storage for the deployment's certificate authority.
+//! Database-backed storage for the deployment's certificate authorities.
 //!
-//! The database is the source of truth. The bytes are materialised to `certs_path` on every
-//! boot because the TLS stacks take file paths and read them once at ignite — Rocket's
-//! `tls.mutual.ca_certs`, the WebSocket listener's trust root, and `CertificateService`, which
-//! loads the root to sign player leaves. Nothing in the process reads the CA from anywhere but
-//! disk; what changed is where the durable copy lives.
-//!
-//! The point is that `certs_path` can now be a temp directory. A container needs no persistent
-//! volume.
+//! The database is the source of truth. The root is written to `certs_path` on every boot
+//! because `CertificateService` and the TLS stacks take file paths. `certs_path` can be a
+//! temp directory: a container needs no persistent volume.
 
+use anyhow::{Result, anyhow};
 use common::curia;
-use anyhow::{Context, Result, anyhow};
 use entity::certificate_authority;
 use sea_orm::{ActiveValue, ConnectionTrait, EntityTrait, PaginatorTrait};
 use std::fs;
 use std::path::Path;
 
-use super::ca_cert::CaCertManager;
+mod disk_material;
+mod generation;
+mod legacy_ca;
+mod root_ca;
 
-/// The single row's primary key. There is exactly one CA per deployment.
-const CA_ROW_ID: i32 = 1;
+pub use disk_material::CaDiskMaterial;
+pub use generation::CaGeneration;
+pub use legacy_ca::LegacyCa;
+pub use root_ca::RootCa;
+
+use super::ca_cert::{CaCertManager, RootCertificate};
+use time::OffsetDateTime;
 
 pub struct CaStore;
 
@@ -29,131 +32,187 @@ impl CaStore {
         Ok(certificate_authority::Entity::find().count(conn).await? > 0)
     }
 
-    /// Resolves the deployment's CA, leaving it both in the database and on disk.
-    ///
-    /// Order matters, and the middle case is the one that protects existing deployments:
-    ///
-    /// 1. **In the database** — written to `certs_path` so the TLS stacks can read it.
-    /// 2. **Not in the database but on disk** — imported. An upgrade must adopt the CA the
-    ///    deployment already has; minting a fresh one would invalidate every player
-    ///    certificate ever issued by it.
-    /// 3. **Neither** — generated, then stored.
-    ///
-    /// After that, `CaCertManager::ensure` runs against the materialised files and re-signs
-    /// the certificate if the configured SAN set has drifted. A re-sign keeps the same
-    /// keypair, so the trust anchor is unchanged; the new certificate bytes are written back
-    /// to the database so the next boot does not repeat the work.
-    pub async fn ensure<C: ConnectionTrait>(
+    /// Imports `ca.crt` and `ca.key` from `certs_path` as row 1, only when the table is empty
+    /// and the key is a P-256 key. A certificate that is missing or was not issued by the key
+    /// is signed again with that key. Returns whether a row was imported.
+    pub async fn import_legacy_from_disk<C: ConnectionTrait>(
         conn: &C,
         certs_path: &str,
-        san_strings: &[String],
-    ) -> Result<(String, String)> {
+        now: OffsetDateTime,
+    ) -> Result<bool> {
+        if Self::exists(conn).await? {
+            return Ok(false);
+        }
         let dir = Path::new(certs_path);
-        fs::create_dir_all(dir)
-            .with_context(|| format!("creating certs dir {}", dir.display()))?;
-
-        let stored = certificate_authority::Entity::find_by_id(CA_ROW_ID)
-            .one(conn)
-            .await?;
-
-        if let Some(row) = &stored {
-            Self::materialise(dir, &row.certificate_pem, &row.key_pem)?;
-        } else if dir.join("ca.key").exists() {
-            curia::info!(
-                "Importing the existing on-disk certificate authority into the database. \
-                 The trust anchor is unchanged, so every certificate it has issued stays valid."
-            );
+        let Ok(key_pem) = fs::read_to_string(dir.join("ca.key")) else {
+            return Ok(false);
+        };
+        let Ok(keypair) = rcgen::KeyPair::from_pem(&key_pem) else {
+            return Ok(false);
+        };
+        if keypair.algorithm() != &rcgen::PKCS_ECDSA_P256_SHA256 {
+            return Ok(false);
         }
 
-        // Re-signs on SAN drift, generates when nothing is on disk, and never replaces an
-        // existing keypair. All of that behaviour is unchanged and already covered by its
-        // own tests.
-        let (cert_pem, key_pem) = CaCertManager::new(certs_path).ensure(san_strings)?;
+        let existing = fs::read_to_string(dir.join("ca.crt")).unwrap_or_default();
+        let certificate_pem = match CaCertManager::resign_legacy(&existing, &key_pem, &[], now)? {
+            Some(signed) => signed,
+            None => existing,
+        };
+        LegacyCa::new(certificate_pem.clone(), key_pem.clone())?;
 
-        let unchanged = stored
-            .as_ref()
-            .is_some_and(|row| row.certificate_pem == cert_pem && row.key_pem == key_pem);
-        if !unchanged {
-            Self::persist(conn, stored.is_some(), &cert_pem, &key_pem).await?;
-        }
-
-        Ok((cert_pem, key_pem))
-    }
-
-    /// Writes the CA to `certs_path` for the TLS stacks to read.
-    ///
-    /// A file whose contents already match is left alone, so a restart does not churn the
-    /// mtime of material nothing has changed. A file that disagrees is renamed rather than
-    /// overwritten: the database wins, but the bytes it displaced stay recoverable.
-    fn materialise(dir: &Path, certificate_pem: &str, key_pem: &str) -> Result<()> {
-        let now = common::ncryptflib::rocket::Utc::now().timestamp();
-
-        for (name, contents) in [("ca.crt", certificate_pem), ("ca.key", key_pem)] {
-            let path = dir.join(name);
-            match fs::read_to_string(&path) {
-                Ok(existing) if existing == contents => continue,
-                Ok(_) => {
-                    let superseded = dir.join(format!("{name}.superseded-{now}"));
-                    fs::rename(&path, &superseded).with_context(|| {
-                        format!("preserving {} as {}", path.display(), superseded.display())
-                    })?;
-                    curia::warn!("The stored certificate authority differs from the one on disk. The \
-                         database is authoritative; the displaced file is preserved.", { "path": path.display().to_string(), "preserved_as": superseded.display().to_string() });
-                }
-                Err(_) => {}
-            }
-            fs::write(&path, contents)
-                .with_context(|| format!("writing {} at {}", name, path.display()))?;
-        }
-        Ok(())
-    }
-
-    async fn persist<C: ConnectionTrait>(
-        conn: &C,
-        exists: bool,
-        certificate_pem: &str,
-        key_pem: &str,
-    ) -> Result<()> {
-        // The pair `CaCertManager::ensure` returns always corresponds, but the guard belongs
-        // next to the write as well: this is where a mismatch would become permanent, and a
-        // caller two modules away is not where that invariant should live.
-        let keypair = rcgen::KeyPair::from_pem(key_pem)
-            .map_err(|e| anyhow!("parsing the certificate authority key: {e}"))?;
-        if !super::ca_cert::KeyMatch::matches(certificate_pem, &keypair) {
-            return Err(anyhow!(
-                "refusing to store a certificate authority whose certificate was not issued \
-                 by its key"
-            ));
-        }
-
-        let now = common::ncryptflib::rocket::Utc::now().timestamp();
-
-        if exists {
-            let model = certificate_authority::ActiveModel {
-                id: ActiveValue::Unchanged(CA_ROW_ID),
-                certificate_pem: ActiveValue::Set(certificate_pem.to_string()),
-                key_pem: ActiveValue::Set(key_pem.to_string()),
-                created_at: ActiveValue::NotSet,
-                updated_at: ActiveValue::Set(now),
-            };
-            certificate_authority::Entity::update(model)
-                .exec(conn)
-                .await
-                .map_err(|e| anyhow!("updating the stored certificate authority: {e}"))?;
-            return Ok(());
-        }
-
+        let stamp = now.unix_timestamp();
         let model = certificate_authority::ActiveModel {
-            id: ActiveValue::Set(CA_ROW_ID),
-            certificate_pem: ActiveValue::Set(certificate_pem.to_string()),
-            key_pem: ActiveValue::Set(key_pem.to_string()),
-            created_at: ActiveValue::Set(now),
-            updated_at: ActiveValue::Set(now),
+            id: ActiveValue::Set(CaGeneration::Legacy.row_id()),
+            certificate_pem: ActiveValue::Set(certificate_pem),
+            key_pem: ActiveValue::Set(Some(key_pem)),
+            algorithm: ActiveValue::Set(CaGeneration::Legacy.algorithm().to_string()),
+            retired_at: ActiveValue::Set(None),
+            created_at: ActiveValue::Set(stamp),
+            updated_at: ActiveValue::Set(stamp),
         };
         certificate_authority::Entity::insert(model)
             .exec(conn)
             .await
-            .map_err(|e| anyhow!("storing the certificate authority: {e}"))?;
+            .map_err(|e| anyhow!("importing the legacy certificate authority: {e}"))?;
+        curia::info!("Imported the on-disk certificate authority as the legacy authority.");
+        Ok(true)
+    }
+
+    /// The legacy authority, while it is not retired and still holds its key.
+    pub async fn active_legacy<C: ConnectionTrait>(conn: &C) -> Result<Option<LegacyCa>> {
+        let Some(row) = certificate_authority::Entity::find_by_id(CaGeneration::Legacy.row_id())
+            .one(conn)
+            .await?
+        else {
+            return Ok(None);
+        };
+        if row.retired_at.is_some() {
+            return Ok(None);
+        }
+        match row.key_pem {
+            Some(key) => Ok(Some(LegacyCa::new(row.certificate_pem, key)?)),
+            None => Ok(None),
+        }
+    }
+
+    /// Replaces the certificate of row 1. The key is untouched.
+    pub async fn update_legacy_certificate<C: ConnectionTrait>(
+        conn: &C,
+        certificate_pem: &str,
+        now: OffsetDateTime,
+    ) -> Result<()> {
+        let model = certificate_authority::ActiveModel {
+            id: ActiveValue::Unchanged(CaGeneration::Legacy.row_id()),
+            certificate_pem: ActiveValue::Set(certificate_pem.to_string()),
+            key_pem: ActiveValue::NotSet,
+            algorithm: ActiveValue::NotSet,
+            retired_at: ActiveValue::NotSet,
+            created_at: ActiveValue::NotSet,
+            updated_at: ActiveValue::Set(now.unix_timestamp()),
+        };
+        certificate_authority::Entity::update(model)
+            .exec(conn)
+            .await
+            .map_err(|e| anyhow!("updating the legacy certificate authority: {e}"))?;
         Ok(())
     }
+
+    /// Loads the ML-DSA-87 root from row 2, or creates it. Signs the certificate again with the
+    /// same key when it nears its end. Never creates a second key.
+    pub async fn ensure_root<C: ConnectionTrait>(conn: &C, now: OffsetDateTime) -> Result<RootCa> {
+        let row = certificate_authority::Entity::find_by_id(CaGeneration::Root.row_id())
+            .one(conn)
+            .await?;
+
+        let Some(row) = row else {
+            let (certificate_pem, key_pem) = RootCertificate::generate(now)?;
+            let root = RootCa::new(certificate_pem, key_pem, now.unix_timestamp())?;
+            let stamp = now.unix_timestamp();
+            let model = certificate_authority::ActiveModel {
+                id: ActiveValue::Set(CaGeneration::Root.row_id()),
+                certificate_pem: ActiveValue::Set(root.certificate_pem().to_string()),
+                key_pem: ActiveValue::Set(Some(root.key_pem().to_string())),
+                algorithm: ActiveValue::Set(CaGeneration::Root.algorithm().to_string()),
+                retired_at: ActiveValue::Set(None),
+                created_at: ActiveValue::Set(stamp),
+                updated_at: ActiveValue::Set(stamp),
+            };
+            certificate_authority::Entity::insert(model)
+                .exec(conn)
+                .await
+                .map_err(|e| anyhow!("storing the root certificate authority: {e}"))?;
+            return Ok(root);
+        };
+
+        let key_pem = row
+            .key_pem
+            .ok_or_else(|| anyhow!("the stored root certificate authority has no key"))?;
+        let root = RootCa::new(row.certificate_pem, key_pem, row.created_at)?;
+        if !RootCertificate::needs_resign(root.certificate_pem(), now) {
+            return Ok(root);
+        }
+
+        let signed = RootCertificate::sign(&root.signing_key()?, now)?;
+        let resigned = RootCa::new(signed, root.key_pem().to_string(), root.created_at())?;
+        let model = certificate_authority::ActiveModel {
+            id: ActiveValue::Unchanged(CaGeneration::Root.row_id()),
+            certificate_pem: ActiveValue::Set(resigned.certificate_pem().to_string()),
+            key_pem: ActiveValue::NotSet,
+            algorithm: ActiveValue::NotSet,
+            retired_at: ActiveValue::NotSet,
+            created_at: ActiveValue::NotSet,
+            updated_at: ActiveValue::Set(now.unix_timestamp()),
+        };
+        certificate_authority::Entity::update(model)
+            .exec(conn)
+            .await
+            .map_err(|e| anyhow!("updating the root certificate authority: {e}"))?;
+        Ok(resigned)
+    }
+
+    /// Clears the key of row 1 and records the retirement. A no-op when row 1 is missing or
+    /// already retired.
+    pub async fn retire_legacy<C: ConnectionTrait>(conn: &C, now: OffsetDateTime) -> Result<()> {
+        let Some(row) = certificate_authority::Entity::find_by_id(CaGeneration::Legacy.row_id())
+            .one(conn)
+            .await?
+        else {
+            return Ok(());
+        };
+        if row.retired_at.is_some() {
+            return Ok(());
+        }
+        let stamp = now.unix_timestamp();
+        let model = certificate_authority::ActiveModel {
+            id: ActiveValue::Unchanged(CaGeneration::Legacy.row_id()),
+            certificate_pem: ActiveValue::NotSet,
+            key_pem: ActiveValue::Set(None),
+            algorithm: ActiveValue::NotSet,
+            retired_at: ActiveValue::Set(Some(stamp)),
+            created_at: ActiveValue::NotSet,
+            updated_at: ActiveValue::Set(stamp),
+        };
+        certificate_authority::Entity::update(model)
+            .exec(conn)
+            .await
+            .map_err(|e| anyhow!("retiring the legacy certificate authority: {e}"))?;
+        curia::info!("Retired the legacy certificate authority and cleared its key.");
+        Ok(())
+    }
+
+    /// The certificate that names the deployment: row 1 when it exists, retired or not,
+    /// else row 2.
+    pub async fn identity_certificate<C: ConnectionTrait>(conn: &C) -> Result<String> {
+        for generation in [CaGeneration::Legacy, CaGeneration::Root] {
+            if let Some(row) = certificate_authority::Entity::find_by_id(generation.row_id())
+                .one(conn)
+                .await?
+            {
+                return Ok(row.certificate_pem);
+            }
+        }
+        Err(anyhow!("the database holds no certificate authority"))
+    }
+
 }

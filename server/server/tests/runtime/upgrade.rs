@@ -4,11 +4,18 @@ use bvc_relay::node::NodeIdentity;
 use bvc_server_lib::runtime::access_token::AccessTokenManager;
 use bvc_server_lib::runtime::ca_cert::KeyMatch;
 use bvc_server_lib::runtime::{CaStore, NodeKeyStore, SecretName, SecretStore};
+use bvc_server_lib::services::CaRotationService;
 use bvc_server_lib::services::acme::AcmeStorage;
+use entity::{certificate_authority, player};
+use migration::{Migrator, MigratorTrait};
 use rcgen::KeyPair;
+use sea_orm::{
+    ActiveModelTrait, ActiveValue, ConnectionTrait, Database, DatabaseConnection, DbBackend,
+    EntityTrait, PaginatorTrait, Statement,
+};
 use x509_parser::prelude::*;
 
-use crate::harness::{Beta20Fixture, DatabaseFixture};
+use crate::harness::{Beta20Fixture, DatabaseFixture, LegacyAuthority};
 
 const DIRECTORY: &str = "https://acme-v02.api.letsencrypt.org/directory";
 
@@ -26,16 +33,34 @@ struct Resolved {
     node_secret: [u8; 32],
 }
 
-async fn reconcile(fixture: &Beta20Fixture) -> Resolved {
-    let conn = Arc::new(fixture.connection.clone());
-
-    let (ca_cert, ca_key) = CaStore::ensure(
-        &fixture.connection,
-        fixture.certs_path(),
-        &Beta20Fixture::sans(),
+// The legacy authority as the database holds it after a boot: its certificate, and its key
+// while it is not retired.
+async fn boot_authority(
+    connection: &DatabaseConnection,
+    certs_path: &str,
+) -> (String, String) {
+    CaRotationService::new_shared(
+        Arc::new(connection.clone()),
+        certs_path.to_string(),
+        Beta20Fixture::sans(),
+        ::time::OffsetDateTime::now_utc(),
     )
     .await
     .expect("ca");
+
+    let ca_cert = CaStore::identity_certificate(connection).await.expect("identity");
+    let ca_key = CaStore::active_legacy(connection)
+        .await
+        .expect("legacy")
+        .map(|legacy| legacy.key_pem().to_string())
+        .expect("the legacy authority is active");
+    (ca_cert, ca_key)
+}
+
+async fn reconcile(fixture: &Beta20Fixture) -> Resolved {
+    let conn = Arc::new(fixture.connection.clone());
+
+    let (ca_cert, ca_key) = boot_authority(&fixture.connection, fixture.certs_path()).await;
 
     let token = AccessTokenManager::new(fixture.certs_path())
         .resolve(&fixture.connection, "")
@@ -225,9 +250,14 @@ async fn a_fresh_install_writes_no_scalar_secret_to_disk() {
     let dir = tempfile::tempdir().expect("tempdir");
     let path = dir.path().to_str().unwrap();
 
-    CaStore::ensure(&db.connection, path, &Beta20Fixture::sans())
-        .await
-        .expect("ca");
+    CaRotationService::new_shared(
+        Arc::new(db.connection.clone()),
+        path.to_string(),
+        Beta20Fixture::sans(),
+        ::time::OffsetDateTime::now_utc(),
+    )
+    .await
+    .expect("ca");
     AccessTokenManager::new(path)
         .resolve(&db.connection, "")
         .await
@@ -261,9 +291,7 @@ async fn an_empty_container_after_the_upgrade_restores_every_secret() {
     let fresh = tempfile::tempdir().expect("tempdir");
     let path = fresh.path().to_str().unwrap();
 
-    let (ca_cert, ca_key) = CaStore::ensure(&fixture.connection, path, &Beta20Fixture::sans())
-        .await
-        .expect("ca");
+    let (ca_cert, ca_key) = boot_authority(&fixture.connection, path).await;
     let token = AccessTokenManager::new(path)
         .resolve(&fixture.connection, "")
         .await
@@ -290,15 +318,7 @@ async fn a_player_certificate_does_not_verify_against_a_different_authority() {
     let player_pem = fixture.player_cert_pem().to_string();
 
     // A deployment that minted a fresh authority instead of adopting the existing one.
-    let other_dir = tempfile::tempdir().expect("tempdir");
-    let other_db = DatabaseFixture::create().await.expect("fixture");
-    let (other_ca, _other_key) = CaStore::ensure(
-        &other_db.connection,
-        other_dir.path().to_str().unwrap(),
-        &Beta20Fixture::sans(),
-    )
-    .await
-    .expect("other ca");
+    let (other_ca, _other_key) = LegacyAuthority::generate(&Beta20Fixture::sans());
 
     let (_, ca_pem) = x509_parser::pem::parse_x509_pem(other_ca.as_bytes()).expect("ca pem");
     let (_, ca) = X509Certificate::from_der(&ca_pem.contents).expect("ca der");
@@ -310,5 +330,150 @@ async fn a_player_certificate_does_not_verify_against_a_different_authority() {
         player.verify_signature(Some(ca.public_key())).is_err(),
         "a certificate from another authority must not verify, or the assertion above proves \
          nothing"
+    );
+}
+
+// The schema step shared by the four tests below: a temp SQLite file migrated to the step before
+// the post-quantum schema, so each test can write rows the way a beta.27 deployment held them.
+struct PqcUpgrade {
+    connection: DatabaseConnection,
+    _dir: tempfile::TempDir,
+}
+
+impl PqcUpgrade {
+    async fn before() -> Self {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("upgrade.sqlite");
+        let connection = Database::connect(format!("sqlite://{}?mode=rwc", path.display()))
+            .await
+            .expect("connect");
+        let before_pqc = Migrator::migrations().len() as u32 - 1;
+        Migrator::up(&connection, Some(before_pqc))
+            .await
+            .expect("migrate to the step before the pqc schema");
+        Self {
+            connection,
+            _dir: dir,
+        }
+    }
+
+    async fn finish(&self) {
+        Migrator::up(&self.connection, None)
+            .await
+            .expect("migrate the pqc schema");
+    }
+}
+
+#[tokio::test]
+async fn the_pqc_schema_marks_the_existing_authority_ecdsa_p256() {
+    let upgrade = PqcUpgrade::before().await;
+    upgrade
+        .connection
+        .execute_unprepared(
+            "INSERT INTO certificate_authority (id, certificate_pem, key_pem, created_at, updated_at) \
+             VALUES (1, 'CERT', 'KEY', 10, 20)",
+        )
+        .await
+        .expect("insert authority");
+
+    upgrade.finish().await;
+
+    let row = certificate_authority::Entity::find_by_id(1)
+        .one(&upgrade.connection)
+        .await
+        .expect("query")
+        .expect("row 1 survives");
+    assert_eq!(row.algorithm, "ecdsa-p256");
+    assert_eq!(row.key_pem.as_deref(), Some("KEY"));
+    assert_eq!(row.certificate_pem, "CERT");
+    assert_eq!(row.retired_at, None);
+}
+
+#[tokio::test]
+async fn the_pqc_schema_keeps_every_player_and_drops_the_legacy_key_columns() {
+    let upgrade = PqcUpgrade::before().await;
+    upgrade
+        .connection
+        .execute_unprepared(
+            "INSERT INTO player (gamertag, certificate, certificate_key, banished, keypair, \
+             signature, created_at, updated_at) \
+             VALUES ('Alaydriem', 'c', 'k', 0, zeroblob(64), zeroblob(96), 1, 1)",
+        )
+        .await
+        .expect("insert player");
+
+    upgrade.finish().await;
+
+    let row = player::Entity::find()
+        .one(&upgrade.connection)
+        .await
+        .expect("query")
+        .expect("the player survives");
+    assert_eq!(row.gamertag.as_deref(), Some("Alaydriem"));
+
+    let columns = upgrade
+        .connection
+        .query_all_raw(Statement::from_string(
+            DbBackend::Sqlite,
+            "PRAGMA table_info(player)",
+        ))
+        .await
+        .expect("table_info");
+    let names: Vec<String> = columns
+        .iter()
+        .map(|c| c.try_get::<String>("", "name").expect("name"))
+        .collect();
+    assert!(!names.contains(&"keypair".to_string()), "{names:?}");
+    assert!(!names.contains(&"signature".to_string()), "{names:?}");
+}
+
+#[tokio::test]
+async fn a_retired_authority_row_can_hold_no_key() {
+    let upgrade = PqcUpgrade::before().await;
+    upgrade
+        .connection
+        .execute_unprepared(
+            "INSERT INTO certificate_authority (id, certificate_pem, key_pem, created_at, updated_at) \
+             VALUES (1, 'CERT', 'KEY', 10, 20)",
+        )
+        .await
+        .expect("insert authority");
+    upgrade.finish().await;
+
+    let row = certificate_authority::Entity::find_by_id(1)
+        .one(&upgrade.connection)
+        .await
+        .expect("query")
+        .expect("row 1");
+    let mut active: certificate_authority::ActiveModel = row.into();
+    active.key_pem = ActiveValue::Set(None);
+    active.retired_at = ActiveValue::Set(Some(1));
+    active.update(&upgrade.connection).await.expect("retire");
+
+    let row = certificate_authority::Entity::find_by_id(1)
+        .one(&upgrade.connection)
+        .await
+        .expect("query")
+        .expect("row 1");
+    assert_eq!(row.key_pem, None);
+    assert_eq!(row.retired_at, Some(1));
+}
+
+#[tokio::test]
+async fn a_fresh_install_migrates_with_no_authority_row() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = dir.path().join("fresh.sqlite");
+    let connection = Database::connect(format!("sqlite://{}?mode=rwc", path.display()))
+        .await
+        .expect("connect");
+
+    Migrator::up(&connection, None).await.expect("migrate");
+
+    assert_eq!(
+        certificate_authority::Entity::find()
+            .count(&connection)
+            .await
+            .expect("count"),
+        0
     );
 }

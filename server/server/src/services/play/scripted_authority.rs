@@ -3,11 +3,11 @@ use std::sync::{Arc, Mutex};
 
 use anyhow::{Result, anyhow};
 use rcgen::{
-    BasicConstraints, CertificateParams, CertificateSigningRequestParams, CertifiedIssuer,
-    DistinguishedName, DnType, ExtendedKeyUsagePurpose, IsCa, KeyPair, KeyUsagePurpose, SanType,
+    BasicConstraints, CertificateParams, CertifiedIssuer, DistinguishedName, DnType,
+    ExtendedKeyUsagePurpose, IsCa, KeyPair, KeyUsagePurpose, SanType,
 };
+use common::crypto::CertificateRequest;
 use common::structs::relay::enroll::{EnrollRefuseReason, PlayPreflightOutcome};
-use rustls::pki_types::CertificateSigningRequestDer;
 
 use crate::services::EnrollmentError;
 
@@ -190,24 +190,24 @@ impl ScriptedPlayAuthority {
         }
         self.fail_while_scripted()?;
 
-        let mut request =
-            CertificateSigningRequestParams::from_der(&CertificateSigningRequestDer::from(csr_der))
-                .map_err(|e| anyhow!("the request does not parse: {e}"))?;
+        let request = CertificateRequest::from_der(&csr_der)
+            .map_err(|e| anyhow!("the request does not parse: {e}"))?;
 
         let now = time::OffsetDateTime::now_utc();
-        request.params.not_before = now;
-        request.params.not_after = now + Self::LEAF_LIFETIME;
-        request.params.is_ca = IsCa::NoCa;
-        request.params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
-        request.params.subject_alt_names = vec![SanType::DnsName(
+        let mut params = CertificateParams::default();
+        params.not_before = now;
+        params.not_after = now + Self::LEAF_LIFETIME;
+        params.is_ca = IsCa::NoCa;
+        params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
+        params.subject_alt_names = vec![SanType::DnsName(
             self.signed_name
                 .as_str()
                 .try_into()
                 .map_err(|e| anyhow!("the name is not a DNS name: {e}"))?,
         )];
 
-        let leaf = request
-            .signed_by(&self.issuer)
+        let leaf = params
+            .signed_by(request.public_key(), &self.issuer)
             .map_err(|e| anyhow!("signing the leaf: {e}"))?;
         self.issued.fetch_add(1, Ordering::SeqCst);
 

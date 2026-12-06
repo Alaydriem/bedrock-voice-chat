@@ -3,8 +3,8 @@
 use crate::config::{Acme, AcmeProviderKind, ApplicationConfig};
 
 // Two consumers read `tls.names`, and both must see the assigned name before they
-// run: `CaCertManager`, which signs the local CA the QUIC listener presents as its
-// own leaf, and `AcmeService`, which orders the public certificate.
+// run: `CaRotationService`, which signs the server certificate the QUIC listener presents
+// (issued by the root), and `AcmeService`, which orders the public certificate.
 //
 // The certificate order list is set explicitly rather than left to the fallback.
 // `effective_domains` falls back to the DNS entries of `tls.names`, which may carry an

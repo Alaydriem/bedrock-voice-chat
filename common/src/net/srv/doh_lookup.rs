@@ -35,7 +35,7 @@ impl DohLookup {
         let client = self
             .client
             .get_or_try_init(|| async {
-                BvcClientTls::http_client_builder(None, None)
+                BvcClientTls::third_party_http_client_builder()
                     .map_err(|error| error.to_string())?
                     .timeout(self.timeout)
                     .build()

@@ -17,11 +17,9 @@ impl PlayRootPin {
     #[cfg(not(debug_assertions))]
     const PINNED: &'static [&'static [u8]] = &[Self::PRODUCTION];
 
-    // True when `root_pem` holds at least one certificate and every one is pinned. A root
-    // that is not pinned signs names that no release client accepts.
-    pub fn is_pinned(root_pem: &str) -> Result<bool, rustls::pki_types::pem::Error> {
-        let given = CertificateDer::pem_slice_iter(root_pem.as_bytes())
-            .collect::<Result<Vec<_>, _>>()?;
+    // The roots that clients of this build pin. An intermediate that chains to none of them
+    // signs names that no client accepts.
+    pub fn roots() -> Result<Vec<CertificateDer<'static>>, rustls::pki_types::pem::Error> {
         let mut pinned = Vec::new();
         for pem in Self::PINNED {
             for certificate in CertificateDer::pem_slice_iter(pem) {
@@ -29,6 +27,6 @@ impl PlayRootPin {
             }
         }
 
-        Ok(!given.is_empty() && given.iter().all(|c| pinned.contains(c)))
+        Ok(pinned)
     }
 }

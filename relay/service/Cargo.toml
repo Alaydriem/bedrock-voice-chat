@@ -27,7 +27,7 @@ axum = { version = "^0.8" }
 axum-server = { version = "^0.7", features = ["tls-rustls"] }
 base64 = { version = "^0.22" }
 bvc-relay = { path = "../lib" }
-common = { path = "../../common", default-features = false }
+common = { path = "../../common", default-features = false, features = ["pki"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 getrandom = { version = "^0.3" }
 moka = { version = "^0.12", features = ["sync"] }
@@ -37,11 +37,10 @@ hickory-proto = { version = "0.26", features = ["dnssec-ring"] }
 hickory-server = { version = "0.26", features = ["dnssec-ring"] }
 instant-acme = { version = "^0.8" }
 # aws_lc_rs matches the crypto provider rustls already uses here.
-jsonwebtoken = { version = "10", default-features = false, features = ["aws_lc_rs", "use_pem"] }
-rcgen = { version = "^0.14", features = ["x509-parser"] }
+rcgen = { version = "^0.14", features = ["x509-parser", "aws_lc_rs"] }
 if-addrs = { workspace = true }
 iroh = { version = "1", default-features = false, features = ["tls-aws-lc-rs"] }
-rustls = { version = "^0.23", default-features = false, features = ["aws-lc-rs"] }
+rustls = { version = "^0.23.48", default-features = false, features = ["aws-lc-rs"] }
 reqwest = { version = "0.12", features = [
     "rustls-tls",
     "json",
@@ -70,4 +69,5 @@ x509-parser = { version = "^0.18", features = ["verify"] }
 [dev-dependencies]
 tempfile = { version = "^3" }
 tower = { version = "^0.5" }
+tokio-rustls = { version = "^0.26" }
 common = { path = "../../common", features = ["srv"] }

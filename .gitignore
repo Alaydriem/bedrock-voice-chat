@@ -40,7 +40,7 @@ relay/service/config.local.hcl
 # binary via cargo:rustc-env, so the file never ships but its contents do.
 .env.local
 
-# The local play-zone CA: development root and intermediate keys, passwords, badger db.
+# The local play-zone CA: development root, intermediate and keys from docs/runbooks/play-ca-production-pqc.md.
 relay/service/.play-ca/
 
 # The built-in play roots are public certificates compiled into common, so the blanket

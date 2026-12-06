@@ -85,7 +85,7 @@ impl SecretStore {
     }
 
     async fn persist<C: ConnectionTrait>(conn: &C, name: SecretName, value: &str) -> Result<()> {
-        let now = common::ncryptflib::rocket::Utc::now().timestamp();
+        let now = chrono::Utc::now().timestamp();
         let existing = server_secret::Entity::find_by_id(name.as_str().to_string())
             .one(conn)
             .await?;

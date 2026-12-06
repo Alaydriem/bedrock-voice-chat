@@ -1,10 +1,119 @@
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use bvc_launcher::config::BvcConfig;
 use bvc_launcher::release::{ReleaseChannel, ReleaseSources};
+use bvc_launcher::setup::WorldPatcher;
 use bvc_launcher::{Launcher, LauncherPaths};
+use serde_json::{Value, json};
+use zuri_nbt::NBTTag;
+use zuri_nbt::tag::Byte;
 
-use crate::support::HttpFixture;
+use crate::support::{Addon, HttpFixture};
+
+/// level.dat helpers over the real fixture.
+struct World;
+
+impl World {
+    const LEVEL: &'static str = "Bedrock level";
+
+    // A copy of the real level.dat fixture without the Beta APIs flag.
+    fn level_dat_without_beta_apis(dir: &Path) -> PathBuf {
+        let source = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/level.dat");
+        let (version, mut root) = WorldPatcher::decode(&fs::read(source).unwrap()).unwrap();
+        if let NBTTag::Compound(top) = &mut root.data
+            && let Some(NBTTag::Compound(experiments)) = top.0.get_mut("experiments")
+        {
+            experiments.0.remove("gametest");
+        }
+        let path = dir.join("fresh-level.dat");
+        fs::write(&path, WorldPatcher::encode(version, &root).unwrap()).unwrap();
+        path
+    }
+
+    fn has_beta_apis(level_dat: &Path) -> bool {
+        let (_, root) = WorldPatcher::decode(&fs::read(level_dat).unwrap()).unwrap();
+        let NBTTag::Compound(top) = root.data else {
+            return false;
+        };
+        matches!(
+            top.0.get("experiments"),
+            Some(NBTTag::Compound(e)) if e.0.get("gametest") == Some(&NBTTag::Byte(Byte(1)))
+        )
+    }
+
+    fn assert_packs_registered(world_dir: &Path) {
+        let read = |name: &str| -> Value {
+            serde_json::from_str(&fs::read_to_string(world_dir.join(name)).unwrap()).unwrap()
+        };
+        assert_eq!(
+            read("world_behavior_packs.json"),
+            json!([{"pack_id": Addon::BEHAVIOR_UUID, "version": Addon::VERSION}])
+        );
+        assert_eq!(
+            read("world_resource_packs.json"),
+            json!([{"pack_id": Addon::RESOURCE_UUID, "version": Addon::VERSION}])
+        );
+    }
+}
+
+/// A BDS directory holding only the add-on, as a dev server has it before `prepare`.
+fn bds_with_addon(root: &Path) -> LauncherPaths {
+    let paths = LauncherPaths::new(root.to_path_buf());
+    fs::create_dir_all(paths.pack_file().parent().unwrap()).unwrap();
+    fs::create_dir_all(paths.permissions_file().parent().unwrap()).unwrap();
+    Addon::released(&paths.pack_file());
+    paths
+}
+
+fn allowed_modules(paths: &LauncherPaths) -> Value {
+    let permissions: Value =
+        serde_json::from_str(&fs::read_to_string(paths.permissions_file()).unwrap()).unwrap();
+    permissions["allowed_modules"].clone()
+}
+
+#[test]
+fn prepare_enables_beta_apis_and_the_packs_on_an_existing_world() {
+    let root = tempfile::tempdir().unwrap();
+    let paths = bds_with_addon(root.path());
+    let level_dat = paths.level_dat(World::LEVEL);
+    fs::create_dir_all(level_dat.parent().unwrap()).unwrap();
+    fs::copy(World::level_dat_without_beta_apis(root.path()), &level_dat).unwrap();
+
+    let code = Launcher::new(root.path().to_path_buf(), Vec::new(), ReleaseSources::default())
+        .prepare();
+
+    assert_eq!(code, 0);
+    assert!(World::has_beta_apis(&level_dat));
+    World::assert_packs_registered(level_dat.parent().unwrap());
+    assert!(paths.behavior_packs_dir().join("bedrock-voice-chat-bp.mcpack").exists());
+    assert!(paths.resource_packs_dir().join("bedrock-voice-chat-rp.mcpack").exists());
+    assert_eq!(
+        allowed_modules(&paths),
+        json!([
+            "@minecraft/server",
+            "@minecraft/server-ui",
+            "@minecraft/server-net",
+            "@minecraft/server-admin"
+        ])
+    );
+}
+
+#[test]
+fn prepare_without_a_world_installs_the_packs_and_reports_the_world_missing() {
+    let root = tempfile::tempdir().unwrap();
+    let paths = bds_with_addon(root.path());
+
+    let code = Launcher::new(root.path().to_path_buf(), Vec::new(), ReleaseSources::default())
+        .prepare();
+
+    assert_eq!(code, Launcher::WORLD_NOT_CREATED);
+    assert!(paths.behavior_packs_dir().join("bedrock-voice-chat-bp.mcpack").exists());
+    assert!(!paths.root().join("worlds").exists());
+    assert!(!paths.config_file().exists());
+    assert!(!paths.version_file().exists());
+}
 
 #[test]
 fn a_missing_config_is_written_and_the_launcher_continues() {
@@ -77,12 +186,9 @@ mod linux {
     use std::time::{Duration, Instant};
 
     use bvc_launcher::release::{ReleaseChannel, ReleaseSources};
-    use bvc_launcher::setup::WorldPatcher;
     use bvc_launcher::{Launcher, LauncherPaths};
-    use serde_json::{Value, json};
-    use zuri_nbt::NBTTag;
-    use zuri_nbt::tag::Byte;
 
+    use super::World;
     use crate::support::{Addon, HttpFixture};
 
     /// A BDS directory with config, the released add-on on disk, and a BVC that cannot start,
@@ -94,7 +200,7 @@ mod linux {
     }
 
     impl Server {
-        const LEVEL: &'static str = "Bedrock level";
+        const LEVEL: &'static str = World::LEVEL;
 
         fn prepare(root: &Path, bds_body: &str) -> Self {
             let paths = LauncherPaths::new(root.to_path_buf());
@@ -130,44 +236,16 @@ mod linux {
             self.paths.level_dat(Self::LEVEL).parent().unwrap().to_path_buf()
         }
 
-        // A copy of the real level.dat fixture without the Beta APIs flag.
         fn level_dat_without_beta_apis(dir: &Path) -> PathBuf {
-            let source = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/level.dat");
-            let (version, mut root) = WorldPatcher::decode(&fs::read(source).unwrap()).unwrap();
-            if let NBTTag::Compound(top) = &mut root.data
-                && let Some(NBTTag::Compound(experiments)) = top.0.get_mut("experiments")
-            {
-                experiments.0.remove("gametest");
-            }
-            let path = dir.join("fresh-level.dat");
-            fs::write(&path, WorldPatcher::encode(version, &root).unwrap()).unwrap();
-            path
+            World::level_dat_without_beta_apis(dir)
         }
 
         fn has_beta_apis(level_dat: &Path) -> bool {
-            let (_, root) = WorldPatcher::decode(&fs::read(level_dat).unwrap()).unwrap();
-            let NBTTag::Compound(top) = root.data else {
-                return false;
-            };
-            matches!(
-                top.0.get("experiments"),
-                Some(NBTTag::Compound(e)) if e.0.get("gametest") == Some(&NBTTag::Byte(Byte(1)))
-            )
+            World::has_beta_apis(level_dat)
         }
 
         fn assert_packs_registered(&self) {
-            let read = |name: &str| -> Value {
-                serde_json::from_str(&fs::read_to_string(self.world_dir().join(name)).unwrap())
-                    .unwrap()
-            };
-            assert_eq!(
-                read("world_behavior_packs.json"),
-                json!([{"pack_id": Addon::BEHAVIOR_UUID, "version": Addon::VERSION}])
-            );
-            assert_eq!(
-                read("world_resource_packs.json"),
-                json!([{"pack_id": Addon::RESOURCE_UUID, "version": Addon::VERSION}])
-            );
+            World::assert_packs_registered(&self.world_dir());
         }
     }
 

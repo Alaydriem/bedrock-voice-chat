@@ -15,7 +15,8 @@ use std::time::Duration;
 
 use anyhow::{Result, anyhow};
 use bvc_server_lib::config::ApplicationConfig;
-use bvc_server_lib::services::{CertificateRevocationService, CertificateService};
+use bvc_server_lib::runtime::ca_store::LegacyCa;
+use bvc_server_lib::services::{CaRotationService, CertificateRevocationService, CertificateService};
 use common::Game;
 use common::structs::permission::PermissionEffect;
 use entity::player;
@@ -26,7 +27,7 @@ use sea_orm::{
 };
 use tempfile::TempDir;
 
-use super::ca::GeneratedCa;
+use super::legacy_authority::LegacyAuthority;
 use super::fixtures::{PermissionFixture, PlayerFixture};
 use super::http_client::MtlsClient;
 use super::rocket_harness::RocketHarness;
@@ -45,29 +46,82 @@ pub struct TestServer {
     pub db: DatabaseConnection,
     pub readiness: Arc<bvc_server_lib::runtime::ReadinessState>,
     pub nonce: Arc<bvc_server_lib::services::CurrentNonce>,
+    pub ca_rotation: Arc<CaRotationService>,
+    pub booted_at: time::OffsetDateTime,
+    // The legacy authority's certificate and key, when the server started bridged.
+    legacy: Option<(String, String)>,
     _tmp: TempDir,
     _server_task: tokio::task::JoinHandle<()>,
 }
 
 impl TestServer {
     pub async fn start() -> Result<Self> {
-        Self::start_with(true, true, 0, true).await
+        Self::start_with(true, true, 0, true, false).await
+    }
+
+    // A deployment upgraded from a P-256 authority: the legacy authority is planted before
+    // `CaRotationService` boots, so the bridge is active.
+    pub async fn start_bridged() -> Result<Self> {
+        Self::start_with(true, true, 0, true, true).await
     }
 
     pub async fn start_with_recording(recording_enabled: bool) -> Result<Self> {
-        Self::start_with(recording_enabled, true, 0, true).await
+        Self::start_with(recording_enabled, true, 0, true, false).await
     }
 
     pub async fn start_with_chat(chat_enabled: bool) -> Result<Self> {
-        Self::start_with(true, chat_enabled, 0, true).await
+        Self::start_with(true, chat_enabled, 0, true, false).await
     }
 
     pub async fn start_with_capacity(connections: u32) -> Result<Self> {
-        Self::start_with(true, true, connections, true).await
+        Self::start_with(true, true, connections, true, false).await
     }
 
     pub async fn start_with_radar(radar_enabled: bool) -> Result<Self> {
-        Self::start_with(true, true, 0, radar_enabled).await
+        Self::start_with(true, true, 0, radar_enabled, false).await
+    }
+
+    // A player whose stored certificate comes from the P-256 legacy authority, as every
+    // player held before the upgrade. Only a bridged server has that authority.
+    pub async fn legacy_player(&self, gamertag: &str, game: &Game) -> Result<(String, String)> {
+        let legacy = self
+            .legacy
+            .as_ref()
+            .ok_or_else(|| anyhow!("this server was not started bridged"))?;
+        let authority = LegacyCa::new(legacy.0.clone(), legacy.1.clone())?;
+        let mut params = rcgen::CertificateParams::new(vec!["localhost".to_string()])?;
+        params.distinguished_name.push(
+            rcgen::DnType::CommonName,
+            format!("{}:{}", game.as_str(), gamertag),
+        );
+        params.extended_key_usages = vec![
+            rcgen::ExtendedKeyUsagePurpose::ClientAuth,
+            rcgen::ExtendedKeyUsagePurpose::ServerAuth,
+        ];
+        let key = rcgen::KeyPair::generate()?;
+        let certificate = params.signed_by(&key, &authority.issuer()?)?;
+        let (certificate, key) = (certificate.pem(), key.serialize_pem());
+        PlayerFixture::insert_with_certificate(
+            &self.db,
+            gamertag,
+            game,
+            certificate.clone(),
+            key.clone(),
+        )
+        .await?;
+        Ok((certificate, key))
+    }
+
+    // Moves the clock to the end of the bridge window and runs the hourly check.
+    pub async fn retire(&self) -> Result<()> {
+        self.ca_rotation
+            .tick(self.booted_at + time::Duration::days(15))
+            .await?;
+        Ok(())
+    }
+
+    pub fn root_pem(&self) -> String {
+        self.ca_rotation.material().root_pem().to_string()
     }
 
     async fn start_with(
@@ -75,11 +129,10 @@ impl TestServer {
         chat_enabled: bool,
         connections: u32,
         radar_enabled: bool,
+        bridged: bool,
     ) -> Result<Self> {
         // rustls crypto provider: install once per process; ignore re-install error.
-        let _ =
-            common::s2n_quic::provider::tls::rustls::rustls::crypto::aws_lc_rs::default_provider()
-                .install_default();
+        common::rustls::Tls13Provider::install_default();
 
         let tmp = TempDir::new()?;
         let certs_path = tmp.path().join("certs");
@@ -88,21 +141,6 @@ impl TestServer {
         std::fs::create_dir_all(&assets_path)?;
         let db_path = tmp.path().join("test.sqlite3");
         std::fs::File::create(&db_path)?;
-
-        let ca = GeneratedCa::generate(&["localhost".into(), "127.0.0.1".into()])?;
-        std::fs::write(certs_path.join("ca.crt"), &ca.cert_pem)?;
-        std::fs::write(certs_path.join("ca.key"), &ca.key_pem)?;
-
-        let cert_service = CertificateService::new_shared(certs_path.to_str().unwrap())?;
-
-        // Server TLS leaf cert. Signed by the same CA so the test's reqwest client
-        // (which trusts the CA via add_root_certificate) accepts it.
-        let (server_cert, server_key) =
-            cert_service.sign_player_cert("server", &Game::Minecraft)?;
-        let server_cert_path = certs_path.join("server.crt");
-        let server_key_path = certs_path.join("server.key");
-        std::fs::write(&server_cert_path, server_cert.pem())?;
-        std::fs::write(&server_key_path, server_key.serialize_pem())?;
 
         let port = Self::pick_free_port()?;
         let base_url = format!("https://127.0.0.1:{}", port);
@@ -116,6 +154,25 @@ impl TestServer {
             .sqlx_logging(false);
         let db = Database::connect(opts).await?;
         Migrator::up(&db, None).await?;
+
+        let sans = vec!["localhost".to_string(), "127.0.0.1".to_string()];
+        let booted_at = time::OffsetDateTime::now_utc();
+        let legacy = bridged.then(|| LegacyAuthority::write_at(&certs_path, &sans, booted_at));
+        let ca_rotation = CaRotationService::new_shared(
+            Arc::new(db.clone()),
+            certs_path.to_str().unwrap().to_string(),
+            sans,
+            booted_at,
+        )
+        .await?;
+        let ca_pem = ca_rotation.material().root_pem().to_string();
+        let cert_service = CertificateService::new_shared(certs_path.to_str().unwrap())?;
+
+        // The server presents the chain the rotation service issued, so the test's reqwest
+        // client trusts it through the root.
+        let (server_cert_path, server_key_path) = ca_rotation.server_certificate_paths();
+        let server_cert_path = std::path::PathBuf::from(server_cert_path);
+        let server_key_path = std::path::PathBuf::from(server_key_path);
 
         let admin = PlayerFixture::insert(&db, &cert_service, ADMIN_GAMERTAG, &ADMIN_GAME).await?;
         PermissionFixture::upsert(&db, admin.id, "admin", PermissionEffect::Allow).await?;
@@ -169,18 +226,19 @@ impl TestServer {
             revocations.clone(),
             nonce.clone(),
             access_token_service.clone(),
+            ca_rotation.clone(),
         )
         .await?;
 
         // Poll until the server accepts connections (the introspect probe expects 401
         // because the probe client has no client cert; we treat any HTTP response as ready).
-        let probe = MtlsClient::no_identity(&ca.cert_pem)?;
+        let probe = MtlsClient::no_identity(&ca_pem)?;
         let probe_url = format!("{}/api/auth/introspect", base_url);
         Self::wait_for_ready(&probe, &probe_url).await?;
 
         Ok(TestServer {
             base_url,
-            ca_pem: ca.cert_pem,
+            ca_pem,
             admin_cert,
             admin_key,
             admin_id,
@@ -189,6 +247,9 @@ impl TestServer {
             db,
             readiness,
             nonce,
+            ca_rotation,
+            booted_at,
+            legacy,
             _tmp: tmp,
             _server_task: server_task,
         })

@@ -1,4 +1,5 @@
 mod auth;
+mod crypto;
 mod encoding;
 mod game_data;
 mod logging;

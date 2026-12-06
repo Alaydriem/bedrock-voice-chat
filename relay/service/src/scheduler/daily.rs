@@ -98,6 +98,9 @@ impl DailyScheduler {
         self.withdraw_revoked_addresses().await;
         self.sweep_claims(now).await;
         self.release_play_names().await;
+        if let Some(play) = &self.play {
+            play.check_intermediate_expiry(now);
+        }
         match self.run_due(now).await {
             Ok(evaluated) if evaluated > 0 => {
                 curia::info!("validated registrations that were due", { "evaluated": evaluated });

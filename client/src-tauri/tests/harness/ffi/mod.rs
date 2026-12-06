@@ -1,8 +1,12 @@
 use std::ffi::{c_char, c_int};
+use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use libloading::{Library, Symbol};
+
+use crate::harness::server::EmbeddedServer;
 
 mod send_handle;
 
@@ -65,6 +69,49 @@ impl ServerLibrary {
             .join("target")
             .join("debug")
             .join(Self::lib_file_name())
+    }
+
+    /// Load the cdylib at `path` through a private copy and cache the result per path.
+    ///
+    /// The copy lets a rebuild replace the original while this process holds it mapped, and
+    /// gives a second release's library a file name of its own. The cache keeps the library
+    /// mapped until the process exits: runtime threads can outlive `bvc_server_destroy`, and
+    /// unloading code under them faults with STATUS_ACCESS_VIOLATION.
+    pub fn load_from(path: &std::path::Path) -> Arc<Self> {
+        static LOADED: OnceLock<Mutex<HashMap<PathBuf, Arc<ServerLibrary>>>> = OnceLock::new();
+        static COPIES: AtomicU64 = AtomicU64::new(0);
+
+        let mut loaded = LOADED
+            .get_or_init(|| Mutex::new(HashMap::new()))
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(lib) = loaded.get(path) {
+            return lib.clone();
+        }
+
+        assert!(
+            path.exists(),
+            "server cdylib not found at {}",
+            path.display()
+        );
+        EmbeddedServer::constrain_runtime();
+
+        let extension = path
+            .extension()
+            .map(|e| e.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let copy = std::env::temp_dir().join(format!(
+            "bvc-server-lib-{}-{}.{extension}",
+            std::process::id(),
+            COPIES.fetch_add(1, Ordering::SeqCst)
+        ));
+        std::fs::copy(path, &copy).unwrap_or_else(|e| {
+            panic!("copy {} to {}: {e}", path.display(), copy.display())
+        });
+
+        let lib = Self::load(&copy).expect("load the copied server cdylib");
+        loaded.insert(path.to_path_buf(), lib.clone());
+        lib
     }
 
     /// Load the cdylib at `path` and resolve every `bvc_*` symbol the harness

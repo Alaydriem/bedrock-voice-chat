@@ -3,6 +3,7 @@
 pub mod admission_error;
 pub mod chat;
 pub mod communication;
+pub mod crypto_error;
 pub mod discord_link_error;
 pub mod pairing;
 pub mod peer_wire;
@@ -16,6 +17,7 @@ pub use chat::ChatRejection;
 pub use communication::{
     CommunicationError, GameError, GenericCommunicationError, MinecraftCommunicationError,
 };
+pub use crypto_error::CryptoError;
 pub use discord_link_error::DiscordLinkError;
 pub use pairing::PairingCodeError;
 pub use peer_wire::PeerWireError;

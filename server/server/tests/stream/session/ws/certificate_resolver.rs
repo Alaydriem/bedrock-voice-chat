@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use bvc_server_lib::stream::session::ws::ReloadableCertResolver;
-use rcgen::{CertificateParams, KeyPair};
+use rcgen::{CertificateParams, KeyPair, PKCS_ML_DSA_87};
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{ClientConfig, ClientConnection, DigitallySignedStruct, ServerConfig, ServerConnection};
@@ -160,6 +160,27 @@ fn a_reload_serves_the_new_certificate() {
     resolver.reload().expect("reload certificate B");
 
     assert_eq!(presented_leaf(resolver), b.der);
+}
+
+#[test]
+fn an_ml_dsa_87_certificate_and_key_load_and_are_presented() {
+    let dir = TempDir::new().unwrap();
+    let certificate = dir.path().join("cert.pem");
+    let key = dir.path().join("key.pem");
+
+    let key_pair = KeyPair::generate_for(&PKCS_ML_DSA_87).expect("generate an ML-DSA-87 key");
+    let params = CertificateParams::new(vec!["bvc.test".to_string()]).expect("certificate params");
+    let issued = params.self_signed(&key_pair).expect("self-sign");
+    std::fs::write(&certificate, issued.pem()).unwrap();
+    std::fs::write(&key, key_pair.serialize_pem()).unwrap();
+
+    let resolver = ReloadableCertResolver::load(
+        certificate.to_str().unwrap(),
+        key.to_str().unwrap(),
+    )
+    .expect("an ML-DSA-87 pair loads");
+
+    assert_eq!(presented_leaf(resolver), issued.der().to_vec());
 }
 
 #[test]

@@ -28,6 +28,8 @@ pub(crate) use error::PlayerGuardError;
 #[derive(Debug)]
 pub struct PlayerGuard {
     pub player: player::Model,
+    /// The DER of the client certificate this request presented.
+    pub presented_certificate: Vec<u8>,
 }
 
 #[async_trait]
@@ -86,7 +88,10 @@ impl<'r> FromRequest<'r> for PlayerGuard {
             return Outcome::Error((Status::Forbidden, PlayerGuardError::Banished));
         }
 
-        Outcome::Success(PlayerGuard { player })
+        Outcome::Success(PlayerGuard {
+            player,
+            presented_certificate: cert.as_bytes().to_vec(),
+        })
     }
 }
 

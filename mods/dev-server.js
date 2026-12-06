@@ -5,10 +5,9 @@ const path = require('path');
 const {
   parseKeyValueFile,
   loadEnv,
-  requireEnv,
-  buildAndDeployBds,
 } = require('./lib/bds');
 
+const { BedrockServer } = require('./lib/bedrock-server');
 const { EmbeddedConfig } = require('./lib/embedded-config');
 const { Fabric } = require('./lib/fabric');
 const { JavaServer } = require('./lib/java-server');
@@ -45,8 +44,9 @@ Platforms (pick exactly one):
   --powernukkitx
               PowerNukkitX server
 
-  Paper, Fabric and PowerNukkitX are downloaded and seeded on first run under
-  mods/.dev/<platform>; their *_SERVER_PATH variables are optional. Paper and
+  Every server is downloaded and seeded on first run under mods/.dev/<platform>;
+  the *_SERVER_PATH variables are optional. BDS_VERSION picks the BDS build, and
+  changing it upgrades the server in place, keeping worlds and config. Paper and
   Fabric mirror the PowerNukkitX dev server's BVC config and certificates when
   it has them.
 
@@ -199,8 +199,8 @@ async function runFabric(env, release, skipBuild, update) {
 }
 
 function runBds(bdsRoot) {
-  const exe = path.join(bdsRoot, 'bedrock_server.exe');
-  if (!existsSync(exe)) fail(`bedrock_server.exe not found in ${bdsRoot}`);
+  const exe = BedrockServer.exe(bdsRoot);
+  if (!existsSync(exe)) fail(`${path.basename(exe)} not found in ${bdsRoot}`);
   console.log('\n[dev-server] starting BDS (Ctrl+C to stop)\n');
   const res = spawnSync(exe, [], { cwd: bdsRoot, stdio: 'inherit' });
   process.exit(res.status ?? 0);
@@ -222,12 +222,15 @@ async function main() {
   }
 
   const platform = platforms[0];
-  // Only BDS needs mods/.env; every Paper, Fabric and PowerNukkitX variable is optional.
-  // A process environment variable wins over the file.
+  // mods/.env is optional: every variable has a default. A process environment variable wins
+  // over the file.
   const env = {
-    ...loadEnv(platform !== 'bds'),
+    ...loadEnv(true),
     ...Object.fromEntries(
       [
+        'BDS_SERVER_PATH',
+        'BDS_VERSION',
+        'BVC_LAUNCHER_BIN',
         'JAVA_BIN',
         'PAPER_SERVER_PATH',
         'PAPER_MC_VERSION',
@@ -259,8 +262,7 @@ async function main() {
   }
 
   if (platform === 'bds') {
-    const bdsRoot = requireEnv(env, 'BDS_SERVER_PATH');
-    if (!skipBuild) buildAndDeployBds(bdsRoot, noNet);
+    const bdsRoot = await BedrockServer.setup(env, { noNet, build: !skipBuild });
     runBds(bdsRoot);
     return;
   }

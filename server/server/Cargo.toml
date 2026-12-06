@@ -35,20 +35,19 @@ common = { path = "../../common", features = ["quic", "server", "openapi"] }
 entity = { path = "../entity" }
 migration = { path = "../migration" }
 sea-orm = { workspace = true }
-sea-orm-rocket = { workspace = true }
 clap = { workspace = true }
 time = { version = "^0.3.47", features = ["std"] }
 chrono = { version = "^0.4", features = ["serde"] }
 tokio = { version = "^1", features = ["full"] }
-rocket = { version = "^0.5", default-features = false, features = [
+rocket = { version = "=0.6.0-rc.1", default-features = false, features = [
     "http2",
     "tls",
-    "json",
     "mtls",
+    "json",
 ] }
 # Upgrades a WebSocket inside a Rocket route, so the stream shares the HTTP
 # port, TLS and routing table rather than needing a separate listener.
-rocket_ws = { version = "^0.1" }
+rocket_ws = { version = "=0.3.0-rc.1" }
 hcl-rs = { version = "^0.19" }
 instant-acme = { version = "^0.8" }
 anyhow = { version = "^1.0" }
@@ -89,19 +88,16 @@ blake3 = { version = "^1.8" }
 hex = { version = "^0.4" }
 argon2 = { version = "^0.5" }
 redcon = { version = "^0.1" }
-rocket_cors = { version = "^0.6" }
-dryoc = { version = "^0.7" }
 semver = { version = "^1.0" }
 dashmap = { version = "^6" }
 rustc-hash = { version = "^2" }
-cached = { version = "^0.58" }
 meridian-proxy = { git = "https://github.com/Alaydriem/meridian", default-features = false, features = ["client"] }
 tokio-util = { version = "^0.7" }
 ogg = { version = "^0.9" }
 uuid = { version = "^1", features = ["v7"] }
 schemars = { workspace = true }
-okapi = { version = "^0.7" }
-rocket_okapi = { version = "0.9", features = ["swagger", "mtls"] }
+okapi = { git = "https://github.com/Alaydriem/okapi", rev = "3bee586c7a3eb75d8d55baae61fe03395cb442cd" }
+rocket_okapi = { git = "https://github.com/Alaydriem/okapi", rev = "3bee586c7a3eb75d8d55baae61fe03395cb442cd", features = ["mtls"] }
 inventory = { version = "^0.3" }
 x509-parser = { workspace = true }
 sha2 = { version = "^0.10" }
@@ -109,12 +105,13 @@ metrics = { version = "^0.24" }
 metrics-util = { version = "^0.20" }
 metrics-exporter-prometheus = { version = "^0.18", default-features = false }
 metrics-exporter-dogstatsd = { version = "^0.9" }
-rustls = { version = "^0.23", features = ["aws_lc_rs"] }
+rustls = { version = "^0.23.48", features = ["aws_lc_rs"] }
 iroh = { version = "1", default-features = false, features = ["tls-aws-lc-rs"] }
 bvc-relay = { path = "../../relay/lib" }
 socket2 = { version = "^0.5" }
 tokio-tungstenite = { version = "^0.29" }
 tokio-rustls = { version = "^0.26" }
+arc-swap = { version = "^1" }
 futures-util = { version = "^0.3", default-features = false, features = ["sink"] }
 governor = { version = "^0.6" }
 

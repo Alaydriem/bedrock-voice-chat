@@ -1,31 +1,23 @@
-use bvc_server_lib::runtime::ca_cert::{CaCertManager, KeyMatch};
+use bvc_server_lib::runtime::ca_cert::KeyMatch;
 use rcgen::KeyPair;
-use tempfile::TempDir;
 
-fn s(v: &str) -> String {
-    v.to_string()
+use crate::harness::LegacyAuthority;
+
+fn sans() -> Vec<String> {
+    vec!["localhost".to_string()]
 }
 
 #[test]
 fn a_matching_pair_is_reported_as_matching() {
-    let dir = TempDir::new().unwrap();
-    let (cert, key) = CaCertManager::new(dir.path().to_str().unwrap())
-        .ensure(&[s("localhost")])
-        .unwrap();
+    let (cert, key) = LegacyAuthority::generate(&sans());
 
     assert!(KeyMatch::matches(&cert, &KeyPair::from_pem(&key).unwrap()));
 }
 
 #[test]
 fn a_certificate_from_another_key_does_not_match() {
-    let first = TempDir::new().unwrap();
-    let second = TempDir::new().unwrap();
-    let (cert, _key) = CaCertManager::new(first.path().to_str().unwrap())
-        .ensure(&[s("localhost")])
-        .unwrap();
-    let (_other_cert, other_key) = CaCertManager::new(second.path().to_str().unwrap())
-        .ensure(&[s("localhost")])
-        .unwrap();
+    let (cert, _key) = LegacyAuthority::generate(&sans());
+    let (_other_cert, other_key) = LegacyAuthority::generate(&sans());
 
     assert!(!KeyMatch::matches(
         &cert,
@@ -37,10 +29,7 @@ fn a_certificate_from_another_key_does_not_match() {
 // both is the same: re-sign from the key.
 #[test]
 fn an_unparseable_certificate_does_not_match() {
-    let dir = TempDir::new().unwrap();
-    let (_cert, key) = CaCertManager::new(dir.path().to_str().unwrap())
-        .ensure(&[s("localhost")])
-        .unwrap();
+    let (_cert, key) = LegacyAuthority::generate(&sans());
 
     assert!(!KeyMatch::matches(
         "not a certificate",

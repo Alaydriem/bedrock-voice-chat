@@ -9,6 +9,8 @@ use s2n_quic::provider::tls::rustls::rustls::{
     pki_types::{CertificateDer, ServerName, UnixTime},
 };
 
+use crate::rustls::{Tls13ClientConfig, Tls13Provider};
+
 // Records the certificate a server presents and validates nothing. Its only
 // purpose is to let a probe observe a server that will reject it a moment later
 // for having no client certificate.
@@ -27,7 +29,7 @@ impl ProbeCertVerifier {
         let observed = Arc::new(Mutex::new(None));
         let verifier = Arc::new(Self {
             observed: observed.clone(),
-            provider: Arc::new(rustls_crate::crypto::aws_lc_rs::default_provider()),
+            provider: Tls13Provider::provider(),
         });
 
         (verifier, observed)
@@ -109,13 +111,8 @@ impl ProbeTlsProvider {
     pub fn client_config(
         verifier: Arc<ProbeCertVerifier>,
     ) -> Result<rustls_crate::ClientConfig, RustlsError> {
-        let provider = verifier.crypto_provider();
-
-        let mut config = rustls_crate::ClientConfig::builder_with_provider(provider)
-            .with_protocol_versions(&[&rustls_crate::version::TLS13])?
-            .dangerous()
-            .with_custom_certificate_verifier(verifier)
-            .with_no_client_auth();
+        let mut config = Tls13ClientConfig::new(verifier, None)
+            .map_err(|e| RustlsError::General(e.to_string()))?;
 
         config.alpn_protocols = vec![b"h3".to_vec()];
         config.enable_sni = true;

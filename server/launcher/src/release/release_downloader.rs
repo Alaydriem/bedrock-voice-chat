@@ -2,6 +2,7 @@ use std::fs;
 use std::time::Duration;
 
 use anyhow::{Context, anyhow};
+use common::rustls::BvcClientTls;
 use reqwest::blocking::Client;
 
 use super::{ReleaseAssets, ReleaseSources, UpdaterManifest};
@@ -22,7 +23,10 @@ impl ReleaseDownloader {
     const ASSET_TIMEOUT: Duration = Duration::from_secs(300);
 
     pub fn new(paths: LauncherPaths, sources: ReleaseSources) -> anyhow::Result<Self> {
+        let tls = BvcClientTls::third_party_config(BvcClientTls::HTTP_ALPN)
+            .context("building the TLS client configuration")?;
         let client = Client::builder()
+            .use_preconfigured_tls(tls)
             .connect_timeout(Self::CONNECT_TIMEOUT)
             .timeout(Self::ASSET_TIMEOUT)
             .build()?;

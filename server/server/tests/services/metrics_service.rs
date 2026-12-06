@@ -1,5 +1,6 @@
 use common::structs::metrics::TransportKind;
 use bvc_server_lib::runtime::ca_cert::CaCertManager;
+use crate::harness::LegacyAuthority;
 use bvc_server_lib::services::HostKind;
 use bvc_server_lib::services::MetricsService;
 use bvc_server_lib::services::metrics_service::event::TelemetryEvent;
@@ -7,17 +8,9 @@ use bvc_server_lib::services::metrics_service::heartbeat_snapshot::HeartbeatSnap
 use bvc_server_lib::services::metrics_service::posthog::client::PosthogClient;
 use chrono::TimeZone;
 
-fn ca_dir(name: &str) -> String {
-    ca_dir_with_sans(name, &[String::from("localhost")])
-}
-
-fn ca_dir_with_sans(name: &str, sans: &[String]) -> String {
-    let dir = std::env::temp_dir().join(name);
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.to_string_lossy().to_string();
-    CaCertManager::new(&path).ensure(sans).unwrap();
-    path
+// The anchor certificate PEM the service derives its identity from.
+fn ca_dir(_name: &str) -> String {
+    LegacyAuthority::generate(&[String::from("localhost")]).0
 }
 
 #[test]
@@ -29,22 +22,27 @@ fn server_id_is_deterministic_for_same_ca() {
     assert!(!a.is_empty());
 }
 
-// The identity must survive a SAN change. `ensure` re-signs ca.crt when the
-// configured SAN set drifts, which previously produced a brand-new server_id and
-// silently forked one deployment into two.
+// The identity must survive a re-sign of the anchor certificate: the key behind it is the
+// same, and a changed identity would silently fork one deployment into two.
 #[test]
-fn server_id_survives_a_san_re_sign() {
-    let path = ca_dir_with_sans("bvc-metrics-serverid-drift", &[String::from("a.example")]);
-    let before = MetricsService::derive_server_id(&path);
+fn server_id_survives_a_re_sign() {
+    let (certificate, key) = LegacyAuthority::generate(&[String::from("a.example")]);
+    let before = MetricsService::derive_server_id(&certificate);
 
-    CaCertManager::new(&path)
-        .ensure(&[String::from("a.example"), String::from("b.example")])
-        .unwrap();
-    let after = MetricsService::derive_server_id(&path);
+    let resigned = CaCertManager::resign_legacy(
+        "",
+        &key,
+        &[String::from("a.example"), String::from("b.example")],
+        time::OffsetDateTime::now_utc(),
+    )
+    .unwrap()
+    .expect("an empty certificate is signed");
+    assert_ne!(certificate, resigned);
+    let after = MetricsService::derive_server_id(&resigned);
 
     assert_eq!(
         before, after,
-        "adding a SAN re-signs ca.crt but must not change the server identity"
+        "re-signing the anchor must not change the server identity"
     );
 }
 

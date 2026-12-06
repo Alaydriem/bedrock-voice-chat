@@ -41,6 +41,184 @@ impl Connector {
         ))
     }
 
+    // The keyring plugin the production `run()` registers. The e2e bin names no plugin crate of
+    // its own, so it takes the plugin from here.
+    pub fn keyring_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+        tauri_plugin_keyring::init()
+    }
+
+    // The keyring service the production `run()` manages, initialised against the OS keystore
+    // under this process's e2e identifier.
+    pub fn keyring_service(
+        handle: &tauri::AppHandle,
+    ) -> Result<Mutex<crate::keyring::KeyringService>, anyhow::Error> {
+        let service = crate::keyring::KeyringService::new(handle.clone());
+        service.initialize()?;
+        Ok(Mutex::new(service))
+    }
+
+    // Replaces the stored credentials for `server` with the given root, certificate and key, and
+    // rebuilds the API client from them. Everything else in the stored login is kept, which is
+    // the shape of a client whose last login was on an earlier release.
+    pub async fn seed_credentials(
+        handle: &tauri::AppHandle,
+        server: &str,
+        certificate_ca: String,
+        certificate: String,
+        certificate_key: String,
+    ) -> Result<(), String> {
+        let seeded = {
+            let keyring = handle.state::<Mutex<crate::keyring::KeyringService>>();
+            let mut keyring = keyring.lock().await;
+            let mut seeded = keyring
+                .get_credentials(server)
+                .map_err(|e| format!("no stored login to seed over: {e}"))?;
+            seeded.certificate_ca = certificate_ca;
+            seeded.certificate = certificate;
+            seeded.certificate_key = certificate_key;
+            keyring
+                .store_credentials(server, &seeded)
+                .map_err(|e| e.to_string())?;
+            seeded
+        };
+
+        let endpoint = handle
+            .state::<Arc<crate::network::ServerEndpointService>>()
+            .resolve(server)
+            .await?;
+        handle
+            .state::<Mutex<AppState>>()
+            .lock()
+            .await
+            .initialize_api_client(
+                server.to_string(),
+                endpoint,
+                seeded.certificate_ca.clone(),
+                seeded.certificate.clone() + &seeded.certificate_key,
+            )
+            .await;
+        Ok(())
+    }
+
+    // Runs the production `refresh_server_state` command, then reads the root and certificate
+    // back from the keyring.
+    pub async fn refresh_server_state(
+        handle: &tauri::AppHandle,
+        server: &str,
+    ) -> Result<(String, String), String> {
+        crate::auth::commands::refresh_server_state(
+            handle.state::<Mutex<AppState>>(),
+            handle.state::<Mutex<crate::keyring::KeyringService>>(),
+            handle.state::<Arc<crate::network::ServerEndpointService>>(),
+            None,
+            None,
+        )
+        .await?;
+
+        let keyring = handle.state::<Mutex<crate::keyring::KeyringService>>();
+        let mut keyring = keyring.lock().await;
+        let certificate_ca = keyring
+            .get_credential(server, "certificate_ca")
+            .map_err(|e| e.to_string())?;
+        let certificate = keyring
+            .get_credential(server, "certificate")
+            .map_err(|e| e.to_string())?;
+        Ok((certificate_ca, certificate))
+    }
+
+    // Connects the voice stream from the stored credentials through the production
+    // `change_network_stream` command.
+    pub async fn reconnect(handle: &tauri::AppHandle, server: &str) -> Result<(), String> {
+        let login = handle
+            .state::<Mutex<crate::keyring::KeyringService>>()
+            .lock()
+            .await
+            .get_credentials(server)
+            .map_err(|e| e.to_string())?;
+
+        crate::commands::network::change_network_stream(
+            handle.clone(),
+            server.to_string(),
+            login,
+            handle.state::<Mutex<AppState>>(),
+            handle.state::<Mutex<NetworkStreamManager>>(),
+            handle.state::<Arc<AnalyticsService>>(),
+            handle.state::<Arc<crate::network::ServerEndpointService>>(),
+        )
+        .await
+    }
+
+    // Replaces the stored login with the plain per-field keyring entries a beta.27 client wrote,
+    // carrying the given root, certificate and key, and no vault. The next read has to move them.
+    pub async fn seed_legacy_keyring(
+        handle: &tauri::AppHandle,
+        server: &str,
+        certificate_ca: String,
+        certificate: String,
+        certificate_key: String,
+    ) -> Result<(), String> {
+        use tauri_plugin_keyring::{CredentialType, CredentialValue, KeyringExt};
+
+        let keyring = handle.state::<Mutex<crate::keyring::KeyringService>>();
+        let mut keyring = keyring.lock().await;
+        let mut login = keyring
+            .get_credentials(server)
+            .map_err(|e| format!("no stored login to rewrite: {e}"))?;
+        login.certificate_ca = certificate_ca;
+        login.certificate = certificate;
+        login.certificate_key = certificate_key;
+
+        keyring.delete_credentials(server).map_err(|e| e.to_string())?;
+
+        let entries = [
+            ("gamerpic", login.gamerpic.clone()),
+            ("gamertag", login.gamertag.clone()),
+            ("certificate", login.certificate.clone()),
+            ("certificate_key", login.certificate_key.clone()),
+            ("certificate_ca", login.certificate_ca.clone()),
+            ("quic_connect_string", login.quic_connect_string.clone()),
+        ];
+        for (key, value) in entries {
+            handle
+                .keyring()
+                .set(
+                    &crate::keyring::OsKeyringEntries::make_key(server, key),
+                    CredentialType::Password,
+                    CredentialValue::Password(value),
+                )
+                .map_err(|e| format!("could not write the plain entry {key}: {e}"))?;
+        }
+        Ok(())
+    }
+
+    // Reads the stored login from the keyring or the vault, never from memory, and reports where
+    // it lives afterwards: the root and certificate, whether a vault file exists, and whether
+    // any plain entry is left.
+    pub async fn read_credentials(
+        handle: &tauri::AppHandle,
+        server: &str,
+    ) -> Result<(String, String, bool, bool), String> {
+        let keyring = handle.state::<Mutex<crate::keyring::KeyringService>>();
+        let mut keyring = keyring.lock().await;
+        keyring.drop_cached(server);
+        let login = keyring.get_credentials(server).map_err(|e| e.to_string())?;
+        Ok((
+            login.certificate_ca,
+            login.certificate,
+            keyring.has_vault(server),
+            keyring.has_legacy_entries(server),
+        ))
+    }
+
+    // Removes this process's entries from the OS keystore so a test run leaves none behind.
+    pub async fn forget_credentials(handle: &tauri::AppHandle, server: &str) {
+        let _ = handle
+            .state::<Mutex<crate::keyring::KeyringService>>()
+            .lock()
+            .await
+            .delete_credentials(server);
+    }
+
     /// Whether this process was told to run its voice session over WebSocket.
     ///
     /// Read from the environment because each e2e client is its own process, which is the
@@ -77,7 +255,7 @@ impl Connector {
             preference,
         )
         .await
-        .map_err(|_| "code login failed".to_string())?;
+        .map_err(|e| format!("code login failed: {e}"))?;
 
         {
             let mut state = app_state.lock().await;
@@ -91,6 +269,16 @@ impl Connector {
                 .await;
             state.current_server = Some(config.server.clone());
         }
+
+        // The webview stores the login through `code_login`; the testkit has no webview, so it
+        // stores the same way `server_login` does. Later state and reconnect operations read it
+        // back from the keyring.
+        handle
+            .state::<Mutex<crate::keyring::KeyringService>>()
+            .lock()
+            .await
+            .store_credentials(&config.server, &login)
+            .map_err(|e| format!("login not stored: {e}"))?;
 
         // The webview writes this after a login (`loginCode.ts`); the testkit has no webview.
         // Anything that reads this client's identity from the store — a protected group's MLS
