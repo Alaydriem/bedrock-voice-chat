@@ -126,7 +126,7 @@ s2n-quic = { version = "=1.92.0", default-features = false, features = [
     "unstable-provider-datagram",
 ], optional = true }
 s2n-quic-core = { version = "=0.92.0", default-features = false, optional = true }
-rodio = { version = "^0.22.2", optional = true}
+rodio = { version = "^0.23", optional = true}
 rocket = { version = "=0.6.0-rc.1", optional = true, default-features = false, features = [
     "http2",
     "tls",
@@ -155,10 +155,15 @@ tokio = { version = "^1.38", features = ["test-util"] }
 hickory-resolver = { workspace = true, optional = true, features = ["system-config"] }
 
 [target."cfg(any(target_os = \"windows\"))".dependencies]
-cpal = { version = "^0.17", optional = true, features = ["asio"] }
+cpal = { version = "^0.18", optional = true, features = ["asio", "realtime"] }
 
 [target."cfg(not(target_os = \"windows\"))".dependencies]
-cpal = { version = "^0.17", optional = true }
+cpal = { version = "^0.18", optional = true }
+
+# Real-time audio thread priority: AAudio low-latency performance mode. A refusal arrives as
+# ErrorKind::RealtimeDenied and does not stop the stream.
+[target."cfg(target_os = \"android\")".dependencies]
+cpal = { version = "^0.18", optional = true, features = ["realtime"] }
 
 [[example]]
 name = "pseudonym"

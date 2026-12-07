@@ -1,0 +1,59 @@
+/// Why an audio device or stream could not be opened.
+#[derive(Debug, thiserror::Error)]
+pub enum AudioDeviceError {
+    #[error("Could not initialize {host} Audio Host for this platform.")]
+    HostUnavailable { host: String },
+
+    #[error("No available CPAL hosts for this platform.")]
+    NoHosts,
+
+    #[error("InputStream is not initialized with a device! Unable to start stream")]
+    InputNotInitialized,
+
+    #[error("Output Stream is not initialized with a device! Unable to start stream")]
+    OutputNotInitialized,
+
+    #[error("Output device is missing a usable stream config")]
+    MissingStreamConfig,
+
+    #[error("Couldn't retrieve native cpal device for {store_key} {display_name}.")]
+    NativeDeviceMissing {
+        store_key: String,
+        display_name: String,
+    },
+
+    #[error("Couldn't retrieve native cpal device for {display_name}")]
+    SpeakerTestDeviceMissing { display_name: String },
+
+    #[error("Output device {display_name} reports no channels")]
+    NoChannels { display_name: String },
+
+    #[error("Output device {display_name} reports no sample rate")]
+    NoSampleRate { display_name: String },
+
+    #[error("fake sink channels must be non-zero")]
+    FakeSinkChannels,
+
+    #[error("fake sink sample_rate must be non-zero")]
+    FakeSinkSampleRate,
+
+    #[error(
+        "Playback stream cannot start without a player name set. Hint: .metadata('current_player', String) first."
+    )]
+    NoCurrentPlayer,
+
+    #[error("{store_key} audio stream is already running!")]
+    AlreadyRunning { store_key: String },
+
+    #[error("Failed to start input stream: {0:?}")]
+    InputStart(rodio::cpal::Error),
+
+    #[error("Failed to build input stream: {0:?}")]
+    InputBuild(rodio::cpal::Error),
+
+    #[error(transparent)]
+    Sink(#[from] rodio::DeviceSinkError),
+
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+}

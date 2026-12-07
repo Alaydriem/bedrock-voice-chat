@@ -35,7 +35,7 @@ icu_locale_core = { version = "^2.2" }
 spmc = { version = "^0.3" }
 rand = { version = "^0.10" }
 strum = { version = "0.26", features = ["derive"] }
-rodio = { version = "0.22.2" }
+rodio = { version = "0.23.0" }
 bytes = { version = "^1.11.1" }
 async-mutex = { version = "^1.4" }
 moka = { version = "^0.12", features = ["future", "sync"] }

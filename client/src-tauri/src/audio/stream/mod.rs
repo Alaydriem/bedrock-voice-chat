@@ -1,6 +1,7 @@
 mod activity_detector;
 pub(crate) mod capture_availability;
 pub(crate) mod capture_watchdog;
+pub mod device_fault;
 pub mod jitter_buffer;
 pub(crate) mod level_bus;
 pub mod protected_frame_filter;
@@ -9,7 +10,7 @@ pub mod stream_manager;
 
 use crate::NetworkPacket;
 use crate::audio::recording::RecordingManager;
-use crate::audio::{AudioDevice, AudioDeviceType};
+use crate::audio::{AudioDevice, AudioDeviceError, AudioDeviceType};
 #[cfg(feature = "bedrock-protocol")]
 use crate::bedrock::BedrockPlayerStateCache;
 #[cfg(feature = "bedrock-protocol")]
@@ -617,17 +618,17 @@ impl AudioStreamManager {
         match device {
             AudioDeviceType::InputDevice => match self.input.is_stopped() {
                 true => self.input.start().await,
-                false => Err(anyhow::anyhow!(format!(
-                    "{} audio stream is already running!",
-                    device.store_key()
-                ))),
+                false => Err(AudioDeviceError::AlreadyRunning {
+                    store_key: device.store_key().to_string(),
+                }
+                .into()),
             },
             AudioDeviceType::OutputDevice => match self.output.is_stopped() {
                 true => self.output.start().await,
-                false => Err(anyhow::anyhow!(format!(
-                    "{} audio stream is already running!",
-                    device.store_key()
-                ))),
+                false => Err(AudioDeviceError::AlreadyRunning {
+                    store_key: device.store_key().to_string(),
+                }
+                .into()),
             },
         }
     }

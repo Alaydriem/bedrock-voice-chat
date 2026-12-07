@@ -1,7 +1,6 @@
 use std::collections::HashMap;
 
-use crate::audio::{AudioDevice, AudioDeviceHost, AudioDeviceType, StreamConfig};
-use anyhow::anyhow;
+use crate::audio::{AudioDevice, AudioDeviceError, AudioDeviceHost, AudioDeviceType, StreamConfig};
 use tauri_plugin_curia::curia;
 use rodio::cpal::{
     self, HostId, SupportedStreamConfigRange,
@@ -15,7 +14,7 @@ impl AudioDeviceEnumerator {
     /// On Windows, this _should_ be ASIO and WASAPI
     /// On MacOS (unsupported), this should be CoreAudio
     /// On mobile platforms this should be????
-    pub(crate) fn get_cpal_hosts() -> Result<Vec<rodio::cpal::platform::Host>, anyhow::Error> {
+    pub(crate) fn get_cpal_hosts() -> Result<Vec<rodio::cpal::platform::Host>, AudioDeviceError> {
         let mut hosts: Vec<cpal::platform::Host> = Vec::new();
 
         let mut platforms = Vec::<HostId>::new();
@@ -53,16 +52,15 @@ impl AudioDeviceEnumerator {
                         device_host: platform.name().to_lowercase(),
                         error: e.to_string(),
                     });
-                    return Err(anyhow!(
-                        "Could not initialize {} Audio Host for this platform.",
-                        platform.name()
-                    ));
+                    return Err(AudioDeviceError::HostUnavailable {
+                        host: platform.name().to_string(),
+                    });
                 }
             };
         }
 
         if hosts.len() == 0 {
-            return Err(anyhow!("No available CPAL hosts for this platform."));
+            return Err(AudioDeviceError::NoHosts);
         }
 
         return Ok(hosts);
@@ -73,7 +71,7 @@ impl AudioDeviceEnumerator {
         device_type: AudioDeviceType,
         device_map: &mut Vec<AudioDevice>,
     ) {
-        let (devices_result, type_name): (Result<_, cpal::DevicesError>, &str) = match device_type {
+        let (devices_result, type_name): (Result<_, cpal::Error>, &str) = match device_type {
             AudioDeviceType::InputDevice => (host.input_devices(), "Input"),
             AudioDeviceType::OutputDevice => (host.output_devices(), "Output"),
         };
@@ -171,35 +169,19 @@ impl AudioDeviceEnumerator {
             }
         };
 
-        let devices_iter = match device.io {
-            AudioDeviceType::InputDevice => host.input_devices().ok()?,
-            AudioDeviceType::OutputDevice => host.output_devices().ok()?,
+        let id = device.id.parse::<cpal::DeviceId>().ok()?;
+        let cpal_device = host.device_by_id(&id)?;
+
+        let configs: Vec<SupportedStreamConfigRange> = match device.io {
+            AudioDeviceType::InputDevice => cpal_device.supported_input_configs().ok()?.collect(),
+            AudioDeviceType::OutputDevice => cpal_device.supported_output_configs().ok()?.collect(),
         };
 
-        for cpal_device in devices_iter {
-            if cpal_device.id().ok().map(|id| id.to_string()) != Some(device.id.clone()) {
-                continue;
-            }
-
-            // A transient error querying one device must not abort the refresh;
-            // keep scanning in case the id matches another enumeration entry.
-            let configs: Vec<SupportedStreamConfigRange> = match device.io {
-                AudioDeviceType::InputDevice => match cpal_device.supported_input_configs() {
-                    Ok(cfg) => cfg.collect(),
-                    Err(_) => continue,
-                },
-                AudioDeviceType::OutputDevice => match cpal_device.supported_output_configs() {
-                    Ok(cfg) => cfg.collect(),
-                    Err(_) => continue,
-                },
-            };
-
-            let stream_configs = AudioDevice::to_stream_config(configs);
-            if !stream_configs.is_empty() {
-                return Some(stream_configs);
-            }
+        let stream_configs = AudioDevice::to_stream_config(configs);
+        if stream_configs.is_empty() {
+            return None;
         }
-        None
+        Some(stream_configs)
     }
 
     fn get_device_name(
