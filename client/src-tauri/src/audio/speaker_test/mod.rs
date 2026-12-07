@@ -5,8 +5,7 @@ mod chime;
 // sleeping for the duration is not something a test can observe.
 pub use chime::Chime;
 
-use crate::audio::{AudioDevice, AudioDeviceCpal};
-use anyhow::anyhow;
+use crate::audio::{AudioDevice, AudioDeviceCpal, AudioDeviceError};
 use rodio::DeviceSinkBuilder;
 use rodio::buffer::SamplesBuffer;
 use tauri_plugin_curia::curia;
@@ -39,10 +38,9 @@ impl SpeakerTest {
         let channels = config.channels();
 
         let cpal_device = device.clone().to_cpal_device().ok_or_else(|| {
-            anyhow!(
-                "Couldn't retrieve native cpal device for {}",
-                device.display_name
-            )
+            AudioDeviceError::SpeakerTestDeviceMissing {
+                display_name: device.display_name.clone(),
+            }
         })?;
 
         let stream_config: rodio::cpal::StreamConfig = config.into();
@@ -52,26 +50,34 @@ impl SpeakerTest {
                     io: "output",
                     error: format!("{e:?}"),
                 });
-                anyhow!(e)
+                AudioDeviceError::from(e)
             })?
             .with_config(&stream_config)
+            .with_error_callback(|e: rodio::cpal::Error| {
+                curia::warn!("speaker test output error", {
+                    io: "output",
+                    error: e.to_string(),
+                });
+            })
             .open_sink_or_fallback()
             .map_err(|e| {
                 curia::error!("speaker test could not open the output device", {
                     io: "output",
                     error: format!("{e:?}"),
                 });
-                anyhow!(e)
+                AudioDeviceError::from(e)
             })?;
         stream.log_on_drop(false);
 
-        let buffer_channels = std::num::NonZeroU16::new(channels)
-            .ok_or_else(|| anyhow!("Output device {} reports no channels", device.display_name))?;
+        let buffer_channels = std::num::NonZeroU16::new(channels).ok_or_else(|| {
+            AudioDeviceError::NoChannels {
+                display_name: device.display_name.clone(),
+            }
+        })?;
         let buffer_rate = std::num::NonZeroU32::new(sample_rate).ok_or_else(|| {
-            anyhow!(
-                "Output device {} reports no sample rate",
-                device.display_name
-            )
+            AudioDeviceError::NoSampleRate {
+                display_name: device.display_name.clone(),
+            }
         })?;
 
         // Generated at the device's own rate, so nothing resamples on the way out.

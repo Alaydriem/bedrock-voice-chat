@@ -1,7 +1,4 @@
-use rodio::{
-    DeviceTrait,
-    cpal::{self, HostId, traits::HostTrait},
-};
+use rodio::cpal::{self, HostId, traits::HostTrait};
 
 use common::structs::audio::{AudioDevice, AudioDeviceHost, AudioDeviceType};
 
@@ -58,29 +55,16 @@ impl AudioDeviceCpal for AudioDevice {
         // which doesn't appear in device enumeration, so we must use the host's default.
         let is_default = self.id == "default" || self.name == "default";
 
-        match self.io {
-            AudioDeviceType::InputDevice => {
-                if is_default {
-                    return host.default_input_device();
-                }
-
-                match host.input_devices() {
-                    Ok(mut devices) => devices
-                        .find(|x| x.id().map(|id| id.to_string() == self.id).unwrap_or(false)),
-                    Err(_) => None,
-                }
-            }
-            AudioDeviceType::OutputDevice => {
-                if is_default {
-                    return host.default_output_device();
-                }
-
-                match host.output_devices() {
-                    Ok(mut devices) => devices
-                        .find(|x| x.id().map(|id| id.to_string() == self.id).unwrap_or(false)),
-                    Err(_) => None,
-                }
-            }
+        if is_default {
+            return match self.io {
+                AudioDeviceType::InputDevice => host.default_input_device(),
+                AudioDeviceType::OutputDevice => host.default_output_device(),
+            };
         }
+
+        // The stored id is cpal's `DeviceId` display form ("wasapi:…", "asio:…"). An id that
+        // does not parse was never a cpal id and cannot name a device.
+        let id = self.id.parse::<cpal::DeviceId>().ok()?;
+        host.device_by_id(&id)
     }
 }

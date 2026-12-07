@@ -1,6 +1,7 @@
 use common::structs::packet::QuicNetworkPacket;
 
 pub(crate) mod actions;
+mod audio_device_error;
 pub mod backend;
 pub mod cue;
 pub(crate) mod device;
@@ -18,6 +19,9 @@ pub use common::consts::audio::BUFFER_SIZE;
 pub use common::structs::audio::{AudioDevice, AudioDeviceHost, AudioDeviceType, StreamConfig};
 
 pub use actions::AudioActionsManager;
+pub use audio_device_error::AudioDeviceError;
+pub use stream::device_fault::{DeviceFault, DeviceFaultReporter};
+pub use stream::stream_manager::source::CaptureBridge;
 pub use device_cpal::AudioDeviceCpal;
 #[allow(unused_imports)]
 pub use resampling::AudioResampling;

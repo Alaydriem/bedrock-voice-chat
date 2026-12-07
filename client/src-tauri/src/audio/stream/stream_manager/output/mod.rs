@@ -7,8 +7,8 @@ pub use recorded_player::RecordedPlayer;
 pub use speaker_state::SpeakerState;
 pub use speaker_state_cache::SpeakerStateCache;
 
-use super::JobSet;
 use super::sink_manager::SinkManager;
+use super::{DeviceLease, JobSet};
 use crate::audio::recording::RecordingProducer;
 use crate::audio::stream::RecoverySender;
 use crate::audio::stream::jitter_buffer::EncodedAudioFramePacket;
@@ -16,12 +16,11 @@ use crate::audio::stream::stream_manager::AudioOutputSink;
 use router::PacketRouter;
 
 use crate::AudioPacket;
-use crate::audio::AudioDevice;
+use crate::audio::{AudioDevice, AudioDeviceError, AudioDeviceType, DeviceFaultReporter};
 #[cfg(feature = "bedrock-protocol")]
 use crate::bedrock::JukeboxBeaconCache;
 #[cfg(feature = "bedrock-protocol")]
 use crate::bedrock::JukeboxEjectInjector;
-use anyhow::anyhow;
 use common::{
     Coordinate, Game, GenericPlayer, Orientation, PlayerEnum,
     structs::{
@@ -55,7 +54,7 @@ pub(crate) struct OutputStream {
     pub metadata: Arc<Cache<String, String>>,
     app_handle: tauri::AppHandle,
     sink_manager: Option<SinkManager>,
-    playback_stream: Option<rodio::MixerDeviceSink>,
+    playback_stream: DeviceLease<rodio::MixerDeviceSink>,
     player_presence: Arc<moka::sync::Cache<String, Option<String>>>,
     player_presence_debounce: Arc<moka::sync::Cache<String, ()>>,
     // Per-device gain and mute. Owned here because both halves that feed it live here: the
@@ -75,7 +74,6 @@ pub(crate) struct OutputStream {
     peer_registry: Arc<crate::diagnostics::PeerRegistry>,
     session_config: Arc<crate::diagnostics::SessionConfig>,
     recording_active: Option<Arc<AtomicBool>>,
-    #[allow(unused)]
     recovery_tx: RecoverySender,
     #[cfg(feature = "bedrock-protocol")]
     beacon_cache: Option<Arc<JukeboxBeaconCache>>,
@@ -145,7 +143,8 @@ impl common::traits::StreamTrait for OutputStream {
     }
 
     async fn stop(&mut self) -> Result<(), anyhow::Error> {
-        if self.jobs.is_empty() && self.sink_manager.is_none() {
+        if self.jobs.is_empty() && self.sink_manager.is_none() && !self.playback_stream.is_held()
+        {
             return Ok(());
         }
 
@@ -154,6 +153,10 @@ impl common::traits::StreamTrait for OutputStream {
         if let Some(sink_manager) = self.sink_manager.as_mut() {
             sink_manager.stop().await;
         }
+
+        // Before any rebuild opens the device again: ASIO allows one client per driver, so a
+        // rebuild that opens while this handle is alive is refused as busy.
+        self.playback_stream.release().await;
 
         if !self.jobs.settle(Self::STOP_GRACE).await {
             curia::warn!("output stream jobs did not finish within the grace window; aborting them", {
@@ -169,7 +172,7 @@ impl common::traits::StreamTrait for OutputStream {
     }
 
     fn is_stopped(&self) -> bool {
-        self.jobs.is_empty()
+        self.jobs.is_empty() && !self.playback_stream.is_held()
     }
 
     #[tracing::instrument(skip(self))]
@@ -273,7 +276,7 @@ impl OutputStream {
             metadata,
             app_handle: app_handle.clone(),
             sink_manager: None,
-            playback_stream: None,
+            playback_stream: DeviceLease::empty(),
             player_presence: Arc::new(player_presence),
             player_presence_debounce: Arc::new(player_presence_debounce),
             gain: Arc::new(GainProjection::new()),
@@ -355,9 +358,7 @@ impl OutputStream {
                 name
             }
             None => {
-                return Err(anyhow!(
-                    "Playback stream cannot start without a player name set. Hint: .metadata('current_player', String) first."
-                ));
+                return Err(AudioDeviceError::NoCurrentPlayer.into());
             }
         };
 
@@ -432,9 +433,19 @@ impl OutputStream {
             .map(|config| (config.sample_rate(), config.channels()))
             .unwrap_or((48_000, 2));
 
+        let fault = DeviceFaultReporter::new(
+            AudioDeviceType::OutputDevice,
+            self.shutdown.clone(),
+            self.recovery_tx.clone(),
+        );
         let sink = std::mem::replace(&mut self.sink, AudioOutputSink::Rodio);
-        let mix_target = sink.open(self.device.clone(), resolved_config, self.shutdown.clone())?;
-        self.playback_stream = mix_target.playback_stream;
+        let mix_target = sink.open(
+            self.device.clone(),
+            resolved_config,
+            self.shutdown.clone(),
+            fault,
+        )?;
+        self.playback_stream.hold(mix_target.playback_stream).await;
 
         let spatial_config = match metadata.get("spatial_audio_config").await {
             Some(json) => serde_json::from_str::<SpatialAudioConfig>(&json).unwrap_or_default(),

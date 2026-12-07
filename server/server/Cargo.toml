@@ -129,7 +129,7 @@ apple-native-keyring-store = { version = "0.1.0" }
 
 [dev-dependencies]
 opus2 = { workspace = true }
-rodio = { version = "^0.22" }
+rodio = { version = "^0.23" }
 async-ringbuf = { version = "^0.3" }
 ringbuf = { version = "0.4" }
 hound = { version = "^3.5" }

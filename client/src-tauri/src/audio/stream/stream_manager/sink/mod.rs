@@ -6,8 +6,7 @@ mod mix_target;
 pub use capturing::CapturingSink;
 pub(crate) use mix_target::MixTarget;
 
-use crate::audio::{AudioDevice, AudioDeviceCpal};
-use anyhow::anyhow;
+use crate::audio::{AudioDevice, AudioDeviceCpal, AudioDeviceError, DeviceFaultReporter};
 use rodio::DeviceSinkBuilder;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -30,9 +29,10 @@ impl AudioOutputSink {
         device: Option<AudioDevice>,
         config: Option<rodio::cpal::SupportedStreamConfig>,
         #[cfg_attr(not(feature = "e2e"), allow(unused_variables))] shutdown: Arc<AtomicBool>,
-    ) -> Result<MixTarget, anyhow::Error> {
+        fault: DeviceFaultReporter,
+    ) -> Result<MixTarget, AudioDeviceError> {
         match self {
-            Self::Rodio => Self::open_rodio(device, config),
+            Self::Rodio => Self::open_rodio(device, config, fault),
             #[cfg(feature = "e2e")]
             Self::Fake(cap) => Self::open_fake(cap, shutdown),
         }
@@ -41,12 +41,10 @@ impl AudioOutputSink {
     fn open_rodio(
         device: Option<AudioDevice>,
         config: Option<rodio::cpal::SupportedStreamConfig>,
-    ) -> Result<MixTarget, anyhow::Error> {
-        let device = device.ok_or_else(|| {
-            anyhow!("Output Stream is not initialized with a device! Unable to start stream")
-        })?;
-        let config =
-            config.ok_or_else(|| anyhow!("Output device is missing a usable stream config"))?;
+        fault: DeviceFaultReporter,
+    ) -> Result<MixTarget, AudioDeviceError> {
+        let device = device.ok_or(AudioDeviceError::OutputNotInitialized)?;
+        let config = config.ok_or(AudioDeviceError::MissingStreamConfig)?;
 
         let cpal_device = device.clone().to_cpal_device().ok_or_else(|| {
             curia::error!("CPAL output device is not defined; restarting BVC may help", {
@@ -54,11 +52,10 @@ impl AudioOutputSink {
                 device_name: device.display_name.clone(),
                 device: format!("{device:?}"),
             });
-            anyhow!(
-                "Couldn't retrieve native cpal device for {} {}.",
-                device.io.store_key(),
-                device.display_name
-            )
+            AudioDeviceError::NativeDeviceMissing {
+                store_key: device.io.store_key().to_string(),
+                display_name: device.display_name.clone(),
+            }
         })?;
 
         curia::info!("started receiving audio stream");
@@ -67,17 +64,19 @@ impl AudioOutputSink {
                 io: "output",
                 error: format!("{e:?}"),
             });
-            anyhow!(e)
+            AudioDeviceError::from(e)
         })?;
 
         let stream_config: rodio::cpal::StreamConfig = config.into();
-        let builder = builder.with_config(&stream_config);
+        let builder = builder
+            .with_config(&stream_config)
+            .with_error_callback(fault.callback());
         let mut stream = builder.open_sink_or_fallback().map_err(|e| {
             curia::error!("could not acquire MixerDeviceSink; restarting the stream may help", {
                 io: "output",
                 error: format!("{e:?}"),
             });
-            anyhow!(e)
+            AudioDeviceError::from(e)
         })?;
 
         stream.log_on_drop(false);
@@ -93,13 +92,13 @@ impl AudioOutputSink {
     fn open_fake(
         cap: CapturingSink,
         shutdown: Arc<AtomicBool>,
-    ) -> Result<MixTarget, anyhow::Error> {
+    ) -> Result<MixTarget, AudioDeviceError> {
         use std::sync::atomic::Ordering;
 
         let channels = std::num::NonZeroU16::new(cap.channels())
-            .ok_or_else(|| anyhow!("fake sink channels must be non-zero"))?;
+            .ok_or(AudioDeviceError::FakeSinkChannels)?;
         let sample_rate = std::num::NonZeroU32::new(cap.sample_rate())
-            .ok_or_else(|| anyhow!("fake sink sample_rate must be non-zero"))?;
+            .ok_or(AudioDeviceError::FakeSinkSampleRate)?;
 
         let (mix, mut source) = rodio::mixer::mixer(channels, sample_rate);
 
