@@ -42,5 +42,5 @@ audioadapter-buffers = { version = "^3" }
 tauri-plugin-deep-link = { git = "https://github.com/charlesportwoodii/tauri-plugin-deep-link", branch = "master" }
 sentry = { git = "https://github.com/Alaydriem/sentry-rust", branch = "0.46.x" }
 sentry-rust-minidump = { git = "https://github.com/Alaydriem/sentry-rust-minidump", branch = "master" }
-webrtc = { git = "https://github.com/alaydriem/webrtc", rev = "e6c70051" }
+webrtc = { git = "https://github.com/alaydriem/webrtc", rev = "02f0a2a0" }
 

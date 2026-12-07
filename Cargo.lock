@@ -254,7 +254,7 @@ version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "40c48f72fd53cd289104fc64099abca73db4166ad86ea0b4341abe65af83dadc"
 dependencies = [
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -265,7 +265,7 @@ checksum = "291e6a250ff86cd4a820112fb8898808a366d8f9f58ce16d1f538353ad55747d"
 dependencies = [
  "anstyle",
  "once_cell_polyfill",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3067,7 +3067,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3199,7 +3199,7 @@ dependencies = [
 [[package]]
 name = "dtls"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "aes 0.8.4",
  "aes-gcm 0.10.3",
@@ -3586,7 +3586,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3708,7 +3708,7 @@ version = "0.3.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "38e2275cc4e4fc009b0669731a1e5ab7ebf11f469eaede2bab9309a5b4d6057f"
 dependencies = [
- "memoffset 0.9.1",
+ "memoffset",
  "rustc_version",
 ]
 
@@ -5332,7 +5332,7 @@ dependencies = [
 [[package]]
 name = "interceptor"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "async-trait",
  "bytes",
@@ -5565,7 +5565,7 @@ checksum = "3640c1c38b8e4e43584d8df18be5fc6b0aa314ce6ebf51b53313d4306cca8e46"
 dependencies = [
  "hermit-abi 0.5.3",
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6542,15 +6542,6 @@ dependencies = [
 
 [[package]]
 name = "memoffset"
-version = "0.7.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5de893c32cde5f383baa4c04c5d6dbdd735cfd4a794b0debdb2bb1b421da5ff4"
-dependencies = [
- "autocfg",
-]
-
-[[package]]
-name = "memoffset"
 version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
@@ -6604,7 +6595,7 @@ dependencies = [
  "log",
  "mach2 0.4.3",
  "memmap2",
- "memoffset 0.9.1",
+ "memoffset",
  "minidump-common",
  "nix 0.28.0",
  "procfs-core",
@@ -6791,7 +6782,7 @@ dependencies = [
  "png",
  "serde",
  "thiserror 2.0.20",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7163,18 +7154,6 @@ checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
 name = "nix"
-version = "0.26.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "598beaf3cc6fdd9a5dfb1630c2800c7acd31df7aaf0f565796fba2b53ca1af1b"
-dependencies = [
- "bitflags 1.3.2",
- "cfg-if",
- "libc",
- "memoffset 0.7.1",
-]
-
-[[package]]
-name = "nix"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ab2156c4fce2f8df6c499cc1c763e4394b7482525bf2a9701c9d79d215f519e4"
@@ -7195,7 +7174,7 @@ dependencies = [
  "cfg-if",
  "cfg_aliases 0.2.2",
  "libc",
- "memoffset 0.9.1",
+ "memoffset",
 ]
 
 [[package]]
@@ -7208,6 +7187,19 @@ dependencies = [
  "cfg-if",
  "cfg_aliases 0.2.2",
  "libc",
+]
+
+[[package]]
+name = "nix"
+version = "0.32.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77730ed34f01f4990cb2ea67fec715ecebc6fab9a6396cf83c5529b13f581bdc"
+dependencies = [
+ "bitflags 2.13.2",
+ "cfg-if",
+ "cfg_aliases 0.2.2",
+ "libc",
+ "memoffset",
 ]
 
 [[package]]
@@ -7315,7 +7307,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9021,7 +9013,7 @@ dependencies = [
  "once_cell",
  "socket2 0.6.5",
  "tracing",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9689,7 +9681,7 @@ dependencies = [
 [[package]]
 name = "rtcp"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "bytes",
  "thiserror 1.0.69",
@@ -9699,7 +9691,7 @@ dependencies = [
 [[package]]
 name = "rtp"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "bytes",
  "memchr",
@@ -9827,7 +9819,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9895,7 +9887,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -10161,7 +10153,7 @@ dependencies = [
 [[package]]
 name = "sdp"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "rand 0.9.5",
  "substring",
@@ -11074,7 +11066,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
 dependencies = [
  "libc",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -11635,7 +11627,7 @@ dependencies = [
 [[package]]
 name = "stun"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "base64 0.22.1",
  "crc",
@@ -12672,7 +12664,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -13215,7 +13207,7 @@ dependencies = [
  "png",
  "serde",
  "thiserror 2.0.20",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -13285,7 +13277,7 @@ dependencies = [
 [[package]]
 name = "turn"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -13382,9 +13374,9 @@ version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2f6fb2847f6742cd76af783a2a2c49e9375d0a111c7bef6f71cd9e738c72d6e"
 dependencies = [
- "memoffset 0.9.1",
+ "memoffset",
  "tempfile",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -14082,7 +14074,7 @@ dependencies = [
 [[package]]
 name = "webrtc"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "arc-swap",
  "async-trait",
@@ -14123,7 +14115,7 @@ dependencies = [
 [[package]]
 name = "webrtc-data"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "bytes",
  "log",
@@ -14137,7 +14129,7 @@ dependencies = [
 [[package]]
 name = "webrtc-ice"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "arc-swap",
  "async-trait",
@@ -14161,7 +14153,7 @@ dependencies = [
 [[package]]
 name = "webrtc-mdns"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "log",
  "socket2 0.5.10",
@@ -14173,7 +14165,7 @@ dependencies = [
 [[package]]
 name = "webrtc-media"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "byteorder",
  "bytes",
@@ -14185,7 +14177,7 @@ dependencies = [
 [[package]]
 name = "webrtc-sctp"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "arc-swap",
  "async-trait",
@@ -14202,7 +14194,7 @@ dependencies = [
 [[package]]
 name = "webrtc-srtp"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "aead 0.5.2",
  "aes 0.8.4",
@@ -14224,7 +14216,7 @@ dependencies = [
 [[package]]
 name = "webrtc-util"
 version = "0.17.2"
-source = "git+https://github.com/alaydriem/webrtc?rev=e6c70051#e6c7005116fcf69f03fd700c048b71fe966906a5"
+source = "git+https://github.com/alaydriem/webrtc?rev=02f0a2a0#02f0a2a0828fc9e0c0ef1972685a93b8dd7c41d7"
 dependencies = [
  "async-trait",
  "bitflags 1.3.2",
@@ -14232,7 +14224,7 @@ dependencies = [
  "ipnet",
  "lazy_static",
  "log",
- "nix 0.26.4",
+ "nix 0.32.0",
  "portable-atomic",
  "rand 0.9.5",
  "thiserror 1.0.69",
@@ -14327,7 +14319,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -14348,7 +14340,7 @@ dependencies = [
  "objc2-foundation",
  "objc2-quartz-core",
  "raw-window-handle",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
  "windows-version",
 ]
 
