@@ -1,4 +1,10 @@
 mod device_lease;
+mod input_core;
+mod input_encoder;
+mod input_level_peak;
 mod job_set;
+mod metadata_store;
+mod noise_gate_control;
 mod output;
+mod resampler;
 mod source;

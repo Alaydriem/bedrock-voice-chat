@@ -1,3 +1,5 @@
+use crate::structs::audio::StreamMetadata;
+
 /// The StreamTrait interface defines the methods that must be implemented by
 /// any streaming component at minimum: stop, is_stopped, start, and metadata.
 /// This should be implemented both by network and audio streams.
@@ -13,5 +15,5 @@ pub trait StreamTrait {
     async fn start(&mut self) -> Result<(), anyhow::Error>;
 
     /// Set metadata for the stream
-    async fn metadata(&mut self, key: String, value: String) -> Result<(), anyhow::Error>;
+    async fn metadata(&mut self, metadata: StreamMetadata) -> Result<(), anyhow::Error>;
 }

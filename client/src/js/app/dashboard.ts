@@ -35,6 +35,7 @@ import type { NoiseGateSettings } from "../bindings/NoiseGateSettings.ts";
 import { NoiseGateModel } from "./settings/NoiseGateModel.ts";
 import type { ApiConfigCheckResponse } from "../bindings/ApiConfigCheckResponse.ts";
 import type { ServerListEntry } from "../bindings/ServerListEntry.ts";
+import type { StreamMetadata } from "../bindings/StreamMetadata.ts";
 import { WebSocketSettingsManager } from "./managers/settings/WebSocketSettingsManager";
 import GameNameUtils from "./utils/GameNameUtils";
 
@@ -797,9 +798,12 @@ export default class Dashboard extends BVCApp {
     ): Promise<void> {
         if (currentServer) {
             // Update the current player information, then we can render the dashboard views with it
-            await invoke("update_stream_metadata", {
+            const currentPlayer: StreamMetadata = {
                 key: "current_player",
                 value: credentials?.gamertag ?? "",
+            };
+            await invoke("update_stream_metadata", {
+                metadata: currentPlayer,
                 device: "OutputDevice",
             })
                 .then(async () => {
@@ -828,15 +832,21 @@ export default class Dashboard extends BVCApp {
                     await store.save();
 
                     // Set the noise gate
-                    await invoke("update_stream_metadata", {
+                    const gateEnabled: StreamMetadata = {
                         key: "use_noise_gate",
-                        value: useNoiseGate ? "true" : "false",
+                        value: useNoiseGate,
+                    };
+                    await invoke("update_stream_metadata", {
+                        metadata: gateEnabled,
                         device: "InputDevice",
                     });
 
-                    await invoke("update_stream_metadata", {
+                    const gateSettings: StreamMetadata = {
                         key: "noise_gate_settings",
-                        value: JSON.stringify(noiseGateSettings),
+                        value: noiseGateSettings,
+                    };
+                    await invoke("update_stream_metadata", {
+                        metadata: gateSettings,
                         device: "InputDevice",
                     });
 
@@ -878,9 +888,12 @@ export default class Dashboard extends BVCApp {
                         }
 
                         if (configResponse?.config?.spatial_audio) {
-                            await invoke("update_stream_metadata", {
+                            const spatial: StreamMetadata = {
                                 key: "spatial_audio_config",
-                                value: JSON.stringify(configResponse.config.spatial_audio),
+                                value: configResponse.config.spatial_audio,
+                            };
+                            await invoke("update_stream_metadata", {
+                                metadata: spatial,
                                 device: "OutputDevice",
                             });
 

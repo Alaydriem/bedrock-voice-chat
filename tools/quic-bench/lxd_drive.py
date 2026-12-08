@@ -29,6 +29,9 @@ SERVER_BIN = os.environ.get(
 )
 BROADCAST_BIN = os.environ.get("BVC_BROADCAST_BIN", f"{TARGET}/release/examples/broadcast")
 MERIDIAN_BIN = os.environ.get("MERIDIAN_BIN", f"{MER_TARGET}/release/meridian")
+# A curl linked against OpenSSL 3.5 or newer. The server serves an ML-DSA certificate,
+# which the container image's own curl cannot negotiate.
+CURL_BIN = os.environ.get("BVC_CURL_BIN")
 
 # Every variable the in-container scripts read. Absent ones fall back to the
 # script's own defaults, so adding a knob here is the only wiring a new script
@@ -71,6 +74,8 @@ def main():
     binaries = [(SERVER_BIN, "/root/bin/bvc-server"), (BROADCAST_BIN, "/root/bin/broadcast")]
     if wants_meridian:
         binaries.append((MERIDIAN_BIN, "/root/bin/meridian"))
+    if CURL_BIN:
+        binaries.append((CURL_BIN, "/root/bin/curl"))
 
     for src, _ in binaries:
         if not os.path.exists(src):
@@ -85,7 +90,10 @@ def main():
     INSTANCE.destroy()
 
     log(f"== creating {NAME} ({CORES} cores, {MEM}, ubuntu {IMAGE}) ==")
-    config = {"limits.cpu": CORES, "limits.memory": MEM}
+    config = {"limits.cpu": CORES}
+    # An empty CT_MEM leaves memory unlimited, for hosts whose LXC cannot apply the limit.
+    if MEM:
+        config["limits.memory"] = MEM
     if os.environ.get("CT_PRIVILEGED"):
         config["security.privileged"] = "true"
     INSTANCE.create(config, IMAGE)

@@ -2,7 +2,7 @@ use super::AudioFrameData;
 
 #[allow(dead_code)]
 #[derive(Debug, Clone)]
-pub(crate) enum AudioFrame {
+pub enum AudioFrame {
     F32(AudioFrameData<f32>),
     I32(AudioFrameData<i32>),
     I16(AudioFrameData<i16>),

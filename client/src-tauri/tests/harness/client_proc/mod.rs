@@ -1170,6 +1170,9 @@ impl ClientProc {
         std::mem::take(&mut state.captured)
     }
 
+    /// How long a drop waits for the bin to forget its credentials and exit before killing it.
+    const FORGET_GRACE: Duration = Duration::from_secs(5);
+
     /// Signal the bin to exit, then wait for the process and reader thread.
     pub fn shutdown(mut self) {
         self.send(&InMsg::Shutdown);
@@ -1190,10 +1193,19 @@ impl ClientProc {
 }
 
 impl Drop for ClientProc {
-    /// Best-effort cleanup if `shutdown` was never called: kill the child and
-    /// join the reader so no orphaned process or thread survives the test.
+    /// Best-effort cleanup if `shutdown` was never called. The bin is asked to shut down first,
+    /// because its shutdown path deletes the login it wrote to the OS keyring; a killed child
+    /// leaves that entry behind for every later run. It is killed only if it does not exit within
+    /// `FORGET_GRACE`, and the reader is joined so no orphaned process or thread survives the test.
     fn drop(&mut self) {
-        let _ = self.child.kill();
+        if matches!(self.child.try_wait(), Ok(None)) {
+            self.send(&InMsg::Shutdown);
+            let deadline = Instant::now() + Self::FORGET_GRACE;
+            while matches!(self.child.try_wait(), Ok(None)) && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            let _ = self.child.kill();
+        }
         let _ = self.child.wait();
         if let Some(reader) = self.reader.take() {
             let _ = reader.join();

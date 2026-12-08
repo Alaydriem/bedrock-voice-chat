@@ -100,12 +100,11 @@ impl StreamTrait for OutputStream {
         Ok(())
     }
 
-    async fn metadata(&mut self, key: String, value: String) -> Result<(), Error> {
-        curia::info!(
-            "Setting metadata for QUIC output stream: {} = {}",
-            key,
-            value
-        );
+    async fn metadata(
+        &mut self,
+        metadata: common::structs::audio::StreamMetadata,
+    ) -> Result<(), Error> {
+        curia::info!("Setting metadata for QUIC output stream: {:?}", metadata);
         Ok(())
     }
 }

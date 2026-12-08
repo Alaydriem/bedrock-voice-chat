@@ -30,11 +30,13 @@ mod binder;
 mod broadcaster;
 mod config;
 mod listener_kind;
+mod websocket_error;
 
 pub use binder::ListenerBinder;
 pub use broadcaster::WebSocketBroadcaster;
 pub use config::WebSocketConfig;
 pub use listener_kind::ListenerKind;
+pub use websocket_error::WebSocketError;
 
 pub struct WebSocketManager {
     // The whole join handle rather than an abort handle: the accept task owns the listener,
@@ -185,29 +187,24 @@ impl WebSocketManager {
             port: port,
         });
         self.internal_endpoint()
-            .ok_or_else(|| anyhow::anyhow!("internal listener bound but reported no endpoint"))
+            .ok_or_else(|| WebSocketError::NoInternalEndpoint.into())
     }
 }
 
 impl StreamTrait for WebSocketManager {
     async fn start(&mut self) -> Result<(), anyhow::Error> {
         if self.accept_task.is_some() {
-            return Err(anyhow::anyhow!("WebSocket server already running"));
+            return Err(WebSocketError::AlreadyRunning.into());
         }
 
         // Pre-check: ensure we have valid config
-        let config = self
-            .config
-            .as_ref()
-            .ok_or_else(|| anyhow::anyhow!("WebSocket config not set"))?;
+        let config = self.config.as_ref().ok_or(WebSocketError::ConfigNotSet)?;
 
         // No enable switch to consult any more; the token is what a bind requires. A fresh
         // install has none until the settings manager mints one, and a listener that answered
         // without one would accept any caller that reached the port.
         if config.key.trim().is_empty() {
-            return Err(anyhow::anyhow!(
-                "the WebSocket server has no access token yet"
-            ));
+            return Err(WebSocketError::NoAccessToken.into());
         }
 
         let (shutdown_tx, shutdown_rx) = watch::channel(false);
@@ -242,8 +239,10 @@ impl StreamTrait for WebSocketManager {
         self.accept_task.is_none()
     }
 
-    async fn metadata(&mut self, _key: String, _value: String) -> Result<(), anyhow::Error> {
-        // Update config based on key-value pairs if needed
+    async fn metadata(
+        &mut self,
+        _metadata: common::structs::audio::StreamMetadata,
+    ) -> Result<(), anyhow::Error> {
         Ok(())
     }
 }
@@ -253,10 +252,7 @@ impl WebSocketManager {
         &self,
         shutdown_rx: watch::Receiver<bool>,
     ) -> Result<(JoinHandle<()>, u16), anyhow::Error> {
-        let config = self
-            .config
-            .as_ref()
-            .ok_or_else(|| anyhow::anyhow!("No config available"))?;
+        let config = self.config.as_ref().ok_or(WebSocketError::NoConfig)?;
 
         let host = config.bind_host();
         let credential = config.key.clone();
@@ -709,7 +705,7 @@ impl WebSocketManager {
         // One rule, asked once, from the crate a controller compiles against — rather than
         // a check per arm that a new command can forget to make.
         if let Some(reason) = VoiceModeGuard::refusal(Self::voice_mode(app_handle).await, &cmd) {
-            return Err(anyhow::anyhow!(reason));
+            return Err(WebSocketError::Refused(reason).into());
         }
 
         match cmd {
@@ -824,7 +820,7 @@ impl WebSocketManager {
         let service = crate::bedrock::BedrockTargetService::load_all(app_handle).await?;
         let target = service
             .resolve(id)
-            .ok_or_else(|| anyhow::anyhow!("No target with id {}", id))?;
+            .ok_or_else(|| WebSocketError::UnknownTarget { id: id.to_string() })?;
 
         let connector = crate::bedrock::BedrockConnector::new(app_handle.clone());
         match &target.address {

@@ -1,7 +1,6 @@
 use common::structs::SpatialAudioConfig;
 use tauri_plugin_store::StoreExt;
 
-use crate::audio::AudioDeviceType;
 use crate::audio::recording::renderer::{SettingsProvenance, SpatialRenderSettings};
 use crate::audio::stream::AudioStreamManager;
 
@@ -39,15 +38,10 @@ impl SpatialSettingsResolver {
     // Crate-scoped rather than public: `AudioStreamManager` is itself `pub(crate)`, and the seam
     // worth exposing is `choose`, which is where the decision lives.
     pub(crate) async fn live(asm: &AudioStreamManager) -> Option<(SpatialAudioConfig, f32)> {
-        let config = asm
-            .metadata_value(Self::CONFIG_KEY, &AudioDeviceType::OutputDevice)
-            .await?;
-        let config = serde_json::from_str::<SpatialAudioConfig>(&config).ok()?;
-
-        let intensity = asm
-            .metadata_value(Self::INTENSITY_KEY, &AudioDeviceType::OutputDevice)
-            .await
-            .and_then(|value| value.parse::<f32>().ok())
+        let metadata = asm.output_metadata();
+        let config = metadata.spatial_audio_config()?;
+        let intensity = metadata
+            .panning_intensity()
             .unwrap_or(Self::DEFAULT_PANNING_INTENSITY);
 
         Some((config, intensity))

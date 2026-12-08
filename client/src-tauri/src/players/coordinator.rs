@@ -1,11 +1,14 @@
 use std::sync::Arc;
 
-use common::structs::audio::{AudioDeviceType, PlayerGainSettings, PlayerGainStore};
+use common::structs::audio::{
+    AudioDeviceType, PlayerGainSettings, PlayerGainStore, StreamMetadata,
+};
 use common::structs::players::{PlayerKey, PlayerSettingsRow};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_curia::curia;
 use tokio::sync::Mutex;
 
+use super::CoordinatorError;
 use super::service::PlayerSettingsService;
 use crate::audio::stream::AudioStreamManager;
 use crate::structs::app_state::AppState;
@@ -50,7 +53,7 @@ impl PlayerSettingsCoordinator {
     async fn current_server(app: &AppHandle) -> Result<String, anyhow::Error> {
         Self::selected_server(app)
             .await?
-            .ok_or_else(|| anyhow::anyhow!("no server is currently selected"))
+            .ok_or_else(|| CoordinatorError::NoServerSelected.into())
     }
 
     /// The selection itself, with its absence left as a value rather than an error.
@@ -61,7 +64,7 @@ impl PlayerSettingsCoordinator {
     async fn selected_server(app: &AppHandle) -> Result<Option<String>, anyhow::Error> {
         let state = app
             .try_state::<Mutex<AppState>>()
-            .ok_or_else(|| anyhow::anyhow!("application state is not available"))?;
+            .ok_or(CoordinatorError::AppStateUnavailable)?;
         let state = state.lock().await;
         Ok(state.current_server.clone())
     }
@@ -185,7 +188,7 @@ impl PlayerSettingsCoordinator {
         target: Option<&str>,
     ) -> Result<(), anyhow::Error> {
         let server = Self::current_server(app).await?;
-        let serialized = serde_json::to_string(&self.service.store_for(&server))?;
+        let store = self.service.store_for(&server);
 
         app.emit(
             crate::events::event::player_gain_store::PLAYER_GAIN_STORE_UPDATED,
@@ -203,8 +206,7 @@ impl PlayerSettingsCoordinator {
         let mut manager = manager.lock().await;
         if let Err(cause) = manager
             .metadata(
-                "player_gain_store".to_string(),
-                serialized,
+                StreamMetadata::PlayerGainStore(store),
                 &AudioDeviceType::OutputDevice,
             )
             .await

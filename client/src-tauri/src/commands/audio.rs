@@ -2,7 +2,7 @@ use crate::audio::{AudioActionsManager, RecordingManager};
 use crate::audio::{AudioDevice, AudioDeviceType};
 use crate::events::event::notification::{EVENT_NOTIFICATION, Notification};
 use crate::{AudioStreamManager, structs::app_state::AppState};
-use common::structs::audio::StreamEvent;
+use common::structs::audio::{StreamEvent, StreamMetadata};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tauri::Emitter;
@@ -193,13 +193,12 @@ pub(crate) async fn change_audio_device(
 
 #[tauri::command]
 pub(crate) async fn update_stream_metadata(
-    key: String,
-    value: String,
+    metadata: StreamMetadata,
     device: AudioDeviceType,
     asm: State<'_, Mutex<AudioStreamManager>>,
 ) -> Result<(), ()> {
     let mut asm = asm.lock().await;
-    _ = asm.metadata(key, value, &device).await;
+    _ = asm.metadata(metadata, &device).await;
 
     Ok(())
 }
@@ -294,8 +293,7 @@ async fn update_current_player(
             Some(value) => match value.as_str() {
                 Some(value) => {
                     _ = update_stream_metadata(
-                        String::from("current_player"),
-                        String::from(value),
+                        StreamMetadata::CurrentPlayer(String::from(value)),
                         AudioDeviceType::OutputDevice,
                         asm.clone(),
                     )

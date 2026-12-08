@@ -333,11 +333,11 @@ msgstr ""
 msgid "Almost there…"
 msgstr ""
 
-#: src/js/app/dashboard.ts:444
+#: src/js/app/dashboard.ts:445
 msgid "already granted"
 msgstr ""
 
-#: src/js/app/dashboard.ts:787
+#: src/js/app/dashboard.ts:788
 msgid "An error occurred during logout. Please try again."
 msgstr ""
 
@@ -383,7 +383,7 @@ msgstr ""
 msgid "Audio output"
 msgstr ""
 
-#: src/js/app/dashboard.ts:364
+#: src/js/app/dashboard.ts:365
 msgid "Audio permission denied"
 msgstr ""
 
@@ -440,7 +440,7 @@ msgstr ""
 msgid "Back to sign in"
 msgstr ""
 
-#: src/components/settings/NoiseGate.svelte:99
+#: src/components/settings/NoiseGate.svelte:98
 msgid "Back to the defaults"
 msgstr ""
 
@@ -452,7 +452,7 @@ msgstr ""
 msgid "Background Audio Couldn't Start"
 msgstr ""
 
-#: src/js/app/dashboard.ts:394
+#: src/js/app/dashboard.ts:395
 msgid "background service"
 msgstr ""
 
@@ -571,7 +571,7 @@ msgstr ""
 msgid "Capturing"
 msgstr ""
 
-#: src/js/app/dashboard.ts:999
+#: src/js/app/dashboard.ts:1012
 msgid "certificate rejected"
 msgstr ""
 
@@ -658,7 +658,7 @@ msgstr ""
 msgid "Checking"
 msgstr ""
 
-#: src/js/app/dashboard.ts:358
+#: src/js/app/dashboard.ts:359
 msgid "Checking audio permission..."
 msgstr ""
 
@@ -795,7 +795,7 @@ msgstr ""
 msgid "Connect"
 msgstr ""
 
-#: src/js/app/dashboard.ts:1011
+#: src/js/app/dashboard.ts:1024
 msgid "connect failed"
 msgstr ""
 
@@ -981,7 +981,7 @@ msgstr ""
 msgid "Crouch to whisper"
 msgstr ""
 
-#: src/components/settings/NoiseGate.svelte:61
+#: src/components/settings/NoiseGate.svelte:60
 msgid "Cut my mic when I am not speaking"
 msgstr ""
 
@@ -1059,7 +1059,7 @@ msgstr ""
 msgid "Display language"
 msgstr ""
 
-#: src/js/app/dashboard.ts:993
+#: src/js/app/dashboard.ts:1006
 msgid "DNS lookup failed"
 msgstr ""
 
@@ -1180,7 +1180,7 @@ msgstr ""
 msgid "Failed to link Java identity."
 msgstr ""
 
-#: src/js/app/dashboard.ts:326
+#: src/js/app/dashboard.ts:327
 msgid "Failed to refresh server state, using cached permissions"
 msgstr ""
 
@@ -1212,7 +1212,7 @@ msgstr ""
 msgid "For a bug report. Written to your Documents folder."
 msgstr ""
 
-#: src/js/app/dashboard.ts:393
+#: src/js/app/dashboard.ts:394
 msgid "Foreground service could not be started."
 msgstr ""
 
@@ -1368,7 +1368,7 @@ msgstr ""
 msgid "In public group channel"
 msgstr ""
 
-#: src/js/app/dashboard.ts:439
+#: src/js/app/dashboard.ts:440
 #: src/js/app/managers/ChannelManager.ts:413
 msgid "In public voice chat"
 msgstr ""
@@ -1386,7 +1386,7 @@ msgstr ""
 msgid "Incompatible Audio Input Device"
 msgstr ""
 
-#: src/js/app/dashboard.ts:927
+#: src/js/app/dashboard.ts:940
 msgid "incompatible device"
 msgstr ""
 
@@ -1555,7 +1555,7 @@ msgstr ""
 msgid "Login failed. Please check your server URL and try again."
 msgstr ""
 
-#: src/js/app/dashboard.ts:786
+#: src/js/app/dashboard.ts:787
 msgid "Logout Failed"
 msgstr ""
 
@@ -1605,7 +1605,7 @@ msgstr ""
 msgid "Microphone access was refused"
 msgstr ""
 
-#: src/js/app/dashboard.ts:365
+#: src/js/app/dashboard.ts:366
 msgid "microphone denied"
 msgstr ""
 
@@ -1718,7 +1718,7 @@ msgstr ""
 msgid "NO ANSWER · CONN01"
 msgstr ""
 
-#: src/js/app/dashboard.ts:953
+#: src/js/app/dashboard.ts:966
 msgid "No current server found in store!"
 msgstr ""
 
@@ -1739,7 +1739,7 @@ msgstr ""
 msgid "no events here, but {frames} frames/s are being captured  ← the meter is not receiving, the microphone is fine"
 msgstr ""
 
-#: src/js/app/dashboard.ts:934
+#: src/js/app/dashboard.ts:947
 msgid "no input device"
 msgstr ""
 
@@ -1781,7 +1781,7 @@ msgstr ""
 msgid "No network address yet. Connect to Wi-Fi and reopen this pane."
 msgstr ""
 
-#: src/js/app/dashboard.ts:940
+#: src/js/app/dashboard.ts:953
 msgid "no output device"
 msgstr ""
 
@@ -1809,7 +1809,7 @@ msgstr ""
 msgid "no registration  ← this window is asking for levels and the feed holds no listener"
 msgstr ""
 
-#: src/js/app/dashboard.ts:258
+#: src/js/app/dashboard.ts:259
 msgid "no response"
 msgstr ""
 
@@ -1845,7 +1845,7 @@ msgstr ""
 msgid "NO VOICE PATH"
 msgstr ""
 
-#: src/js/app/dashboard.ts:1007
+#: src/js/app/dashboard.ts:1020
 msgid "no voice transport"
 msgstr ""
 
@@ -1885,7 +1885,7 @@ msgstr ""
 msgid "Nodecraft Server"
 msgstr ""
 
-#: src/components/settings/NoiseGate.svelte:67
+#: src/components/settings/NoiseGate.svelte:66
 #: src/components/settings/panes/AudioPane.svelte:232
 #: src/js/app/dashboard/DiagnosticsCopy.ts:28
 msgid "Noise gate"
@@ -2030,7 +2030,7 @@ msgstr ""
 msgid "Notification access was refused"
 msgstr ""
 
-#: src/js/app/dashboard.ts:375
+#: src/js/app/dashboard.ts:376
 msgid "Notification permission denied - notifications may not be visible"
 msgstr ""
 
@@ -2047,7 +2047,7 @@ msgstr ""
 msgid "Notifications and devices come next"
 msgstr ""
 
-#: src/js/app/dashboard.ts:377
+#: src/js/app/dashboard.ts:378
 msgid "notifications denied"
 msgstr ""
 
@@ -2541,7 +2541,7 @@ msgstr ""
 msgid "Required on connect. Regenerating disconnects anything using the old one."
 msgstr ""
 
-#: src/components/settings/NoiseGate.svelte:106
+#: src/components/settings/NoiseGate.svelte:105
 #: src/components/settings/panes/PlayersPane.svelte:344
 msgid "Reset"
 msgstr ""
@@ -2625,7 +2625,7 @@ msgstr ""
 msgid "Running something across the whole map? Drop into a channel and everyone stays at full volume however far apart you get. Proximity keeps running underneath the entire time."
 msgstr ""
 
-#: src/components/settings/NoiseGate.svelte:62
+#: src/components/settings/NoiseGate.svelte:61
 msgid "Runs on this machine. Anything it filters out is never encoded or sent."
 msgstr ""
 
@@ -2720,7 +2720,7 @@ msgstr ""
 msgid "Server addresses cannot contain spaces"
 msgstr ""
 
-#: src/js/app/dashboard.ts:1003
+#: src/js/app/dashboard.ts:1016
 msgid "server certificate"
 msgstr ""
 
@@ -3011,7 +3011,7 @@ msgstr ""
 msgid "stopped painting {seconds}s ago — {counts}  ← levels are still arriving"
 msgstr ""
 
-#: src/js/app/dashboard.ts:197
+#: src/js/app/dashboard.ts:198
 msgid "Stopped recording that was active before page refresh"
 msgstr ""
 

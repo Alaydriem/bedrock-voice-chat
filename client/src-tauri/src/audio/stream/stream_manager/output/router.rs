@@ -24,7 +24,7 @@ use common::{
         },
     },
 };
-use moka::future::Cache;
+use crate::audio::StreamMetadataStore;
 use std::sync::Arc;
 use tauri_plugin_curia::curia;
 use tauri_plugin_store::StoreExt;
@@ -38,7 +38,7 @@ static ACTIVATION_REPORTED: AtomicBool = AtomicBool::new(false);
 
 pub(crate) struct PacketRouter {
     producer: flume::Sender<EncodedAudioFramePacket>,
-    metadata: Arc<Cache<String, String>>,
+    metadata: Arc<StreamMetadataStore>,
     players: Arc<moka::sync::Cache<String, PlayerEnum>>,
     player_gain_cache: Arc<moka::sync::Cache<String, PlayerGainSettings>>,
     player_presence: Arc<moka::sync::Cache<String, Option<String>>>,
@@ -60,7 +60,7 @@ pub(crate) struct PacketRouter {
 impl PacketRouter {
     pub fn new(
         producer: flume::Sender<EncodedAudioFramePacket>,
-        metadata: Arc<Cache<String, String>>,
+        metadata: Arc<StreamMetadataStore>,
         players: Arc<moka::sync::Cache<String, PlayerEnum>>,
         player_gain_cache: Arc<moka::sync::Cache<String, PlayerGainSettings>>,
         player_presence: Arc<moka::sync::Cache<String, Option<String>>>,
@@ -132,7 +132,7 @@ impl PacketRouter {
 
     // Process the player presence event
     async fn handle_player_presence(&self, data: &QuicNetworkPacket) {
-        let current_player_name = match self.metadata.get("current_player").await {
+        let current_player_name = match self.metadata.current_player() {
             Some(name) => name,
             None => return,
         };
@@ -332,7 +332,7 @@ impl PacketRouter {
 
     /// Processes AudioFramePacket data
     async fn handle_audio_data(&self, data: &QuicNetworkPacket) {
-        let current_player_name = match self.metadata.get("current_player").await {
+        let current_player_name = match self.metadata.current_player() {
             Some(name) => name,
             None => return,
         };
@@ -506,7 +506,7 @@ impl PacketRouter {
         let data: Result<PlayerDataPacket, ()> = data.data.to_owned().try_into();
         match data {
             Ok(data) => {
-                let current_player_name = self.metadata.get("current_player").await;
+                let current_player_name = self.metadata.current_player();
 
                 for player in data.players {
                     // The reserved slot is not a player. Its name is empty, so inserting it

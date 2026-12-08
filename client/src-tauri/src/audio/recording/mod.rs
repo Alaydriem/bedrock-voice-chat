@@ -394,7 +394,10 @@ impl Recorder {
 }
 
 impl common::traits::StreamTrait for Recorder {
-    async fn metadata(&mut self, _key: String, _value: String) -> Result<(), anyhow::Error> {
+    async fn metadata(
+        &mut self,
+        _metadata: common::structs::audio::StreamMetadata,
+    ) -> Result<(), anyhow::Error> {
         Ok(())
     }
 

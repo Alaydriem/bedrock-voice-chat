@@ -16,19 +16,19 @@ use crate::audio::stream::stream_manager::AudioOutputSink;
 use router::PacketRouter;
 
 use crate::AudioPacket;
-use crate::audio::{AudioDevice, AudioDeviceError, AudioDeviceType, DeviceFaultReporter};
+use crate::audio::{
+    AudioDevice, AudioDeviceError, AudioDeviceType, DeviceFaultReporter, StreamMetadataStore,
+};
 #[cfg(feature = "bedrock-protocol")]
 use crate::bedrock::JukeboxBeaconCache;
 #[cfg(feature = "bedrock-protocol")]
 use crate::bedrock::JukeboxEjectInjector;
 use common::{
     Coordinate, Game, GenericPlayer, Orientation, PlayerEnum,
-    structs::{
-        SpatialAudioConfig,
-        audio::{GainProjection, JukeboxLevel, PlayerGainSettings, PlayerGainStore, StreamEvent},
+    structs::audio::{
+        GainProjection, JukeboxLevel, PlayerGainSettings, StreamEvent, StreamMetadata,
     },
 };
-use moka::future::Cache;
 use once_cell::sync::Lazy;
 use std::{
     sync::{
@@ -51,7 +51,7 @@ pub(crate) struct OutputStream {
     players: Arc<moka::sync::Cache<String, PlayerEnum>>,
     jobs: JobSet,
     shutdown: Arc<AtomicBool>,
-    pub metadata: Arc<Cache<String, String>>,
+    metadata: Arc<StreamMetadataStore>,
     app_handle: tauri::AppHandle,
     sink_manager: Option<SinkManager>,
     playback_stream: DeviceLease<rodio::MixerDeviceSink>,
@@ -82,61 +82,39 @@ pub(crate) struct OutputStream {
 }
 
 impl common::traits::StreamTrait for OutputStream {
-    async fn metadata(&mut self, key: String, value: String) -> Result<(), anyhow::Error> {
-        match key.as_str() {
-            "mute" => {
-                self.toggle(StreamEvent::Mute);
-            }
-            "record" => {
-                self.toggle(StreamEvent::Record);
-            }
-            "panning_intensity" => {
-                if let Ok(intensity) = value.parse::<f32>() {
-                    if let Some(sink_manager) = self.sink_manager.as_ref() {
-                        sink_manager.update_panning_intensity(intensity);
-                    }
+    async fn metadata(&mut self, metadata: StreamMetadata) -> Result<(), anyhow::Error> {
+        self.metadata.record(&metadata);
+
+        match metadata {
+            StreamMetadata::PanningIntensity(intensity) => {
+                if let Some(sink_manager) = self.sink_manager.as_ref() {
+                    sink_manager.update_panning_intensity(intensity);
                 }
-                let _ = self.metadata.insert(key.clone(), value.clone()).await;
             }
             // The level is shared with the sink manager by `Arc`, so writing it here reaches the
             // mixing path with no second call — and a write that lands before a sink manager
             // exists is still there when one is built. Panning needs its own setter because the
             // sink manager owns that value outright; this one it only borrows.
-            "jukebox_gain" => {
-                if let Ok(gain) = value.parse::<f32>() {
-                    self.jukebox.set_gain(gain);
-                }
-                let _ = self.metadata.insert(key.clone(), value.clone()).await;
+            StreamMetadata::JukeboxGain(gain) => {
+                self.jukebox.set_gain(gain);
             }
-            "jukebox_muted" => {
-                if let Ok(muted) = value.parse::<bool>() {
-                    self.jukebox.set_muted(muted);
-                }
-                let _ = self.metadata.insert(key.clone(), value.clone()).await;
+            StreamMetadata::JukeboxMuted(muted) => {
+                self.jukebox.set_muted(muted);
             }
-            "player_gain_store" => {
-                match serde_json::from_str::<PlayerGainStore>(&value) {
-                    Ok(settings) => {
-                        for (player_name, gain_settings) in &settings.0 {
-                            self.player_gain_cache
-                                .insert(player_name.clone(), gain_settings.clone());
-                        }
+            StreamMetadata::PlayerGainStore(settings) => {
+                for (player_name, gain_settings) in &settings.0 {
+                    self.player_gain_cache
+                        .insert(player_name.clone(), gain_settings.clone());
+                }
 
-                        // Handed over whole. The projection resolves a device against it at
-                        // lookup, so a device first heard from after this write still picks up
-                        // its settings — which is what the remap this replaced could not do.
-                        self.gain.set_store(settings);
-                    }
-                    Err(e) => {
-                        curia::error!("failed to parse PlayerGainStore", {
-                            error: format!("{e:?}"),
-                        });
-                    }
-                };
+                // Handed over whole. The projection resolves a device against it at
+                // lookup, so a device first heard from after this write still picks up
+                // its settings — which is what the remap this replaced could not do.
+                self.gain.set_store(settings);
             }
-            _ => {
-                let _ = self.metadata.insert(key.clone(), value.clone()).await;
-            }
+            // Kept in the store above and read when playback starts; the input settings have
+            // nothing to apply to here.
+            _ => {}
         };
 
         Ok(())
@@ -238,7 +216,7 @@ impl OutputStream {
         device: Option<AudioDevice>,
         sink: AudioOutputSink,
         bus: Arc<flume::Receiver<AudioPacket>>,
-        metadata: Arc<moka::future::Cache<String, String>>,
+        metadata: Arc<StreamMetadataStore>,
         app_handle: tauri::AppHandle,
         recording_producer: Option<Arc<RecordingProducer>>,
         recording_active: Option<Arc<AtomicBool>>,
@@ -303,7 +281,7 @@ impl OutputStream {
         producer: flume::Sender<EncodedAudioFramePacket>,
         shutdown: Arc<AtomicBool>,
         players: Arc<moka::sync::Cache<String, PlayerEnum>>,
-        metadata: Arc<Cache<String, String>>,
+        metadata: Arc<StreamMetadataStore>,
     ) -> Result<JoinHandle<()>, anyhow::Error> {
         // When a real device is configured, validate that it has a usable stream config.
         // When device=None (Fake backend), skip that check and fall through to spawn the listener.
@@ -349,10 +327,10 @@ impl OutputStream {
         &mut self,
         consumer: flume::Receiver<EncodedAudioFramePacket>,
         _shutdown: Arc<AtomicBool>,
-        metadata: Arc<Cache<String, String>>,
+        metadata: Arc<StreamMetadataStore>,
         players: Arc<moka::sync::Cache<String, PlayerEnum>>,
     ) -> Result<JoinHandle<()>, anyhow::Error> {
-        let current_player_name = match metadata.get("current_player").await {
+        let current_player_name = match metadata.current_player() {
             Some(name) => {
                 curia::info!("starting playback for the current player");
                 name
@@ -447,32 +425,22 @@ impl OutputStream {
         )?;
         self.playback_stream.hold(mix_target.playback_stream).await;
 
-        let spatial_config = match metadata.get("spatial_audio_config").await {
-            Some(json) => serde_json::from_str::<SpatialAudioConfig>(&json).unwrap_or_default(),
-            None => SpatialAudioConfig::default(),
-        };
+        let spatial_config = metadata.spatial_audio_config().unwrap_or_default();
 
         // Recorded where the value is resolved, so a diagnostic reports the range this session
         // actually runs under rather than the compiled default.
         self.session_config
             .set_spatial(spatial_config.falloff_distance, "inverse-square");
 
-        let panning_intensity = match metadata.get("panning_intensity").await {
-            Some(val) => val.parse::<f32>().unwrap_or(0.8),
-            None => 0.8,
-        };
+        let panning_intensity = metadata.panning_intensity().unwrap_or(0.8);
 
         // Re-read on every build. The level survives a rebuild only because it is restored here;
         // a fresh one would drop the player's setting for the rest of the session.
-        if let Some(value) = metadata.get("jukebox_gain").await {
-            if let Ok(gain) = value.parse::<f32>() {
-                self.jukebox.set_gain(gain);
-            }
+        if let Some(gain) = metadata.jukebox_gain() {
+            self.jukebox.set_gain(gain);
         }
-        if let Some(value) = metadata.get("jukebox_muted").await {
-            if let Ok(muted) = value.parse::<bool>() {
-                self.jukebox.set_muted(muted);
-            }
+        if let Some(muted) = metadata.jukebox_muted() {
+            self.jukebox.set_muted(muted);
         }
 
         {
