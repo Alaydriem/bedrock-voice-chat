@@ -28,6 +28,10 @@
         "up": {
           "texture": "jukebox_top",
           "render_method": "opaque"
+        },
+        "down": {
+          "texture": "jukebox_bottom",
+          "render_method": "opaque"
         }
       },
       "minecraft:tick": {

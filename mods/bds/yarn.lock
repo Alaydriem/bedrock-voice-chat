@@ -243,25 +243,25 @@
     wrap-ansi "^8.1.0"
     wrap-ansi-cjs "npm:wrap-ansi@^7.0.0"
 
-"@minecraft/server-admin@1.0.0-beta.1.26.60-stable":
-  version "1.0.0-beta.1.26.60-stable"
-  resolved "https://registry.yarnpkg.com/@minecraft/server-admin/-/server-admin-1.0.0-beta.1.26.60-stable.tgz#62fcbbb645103a7e5e09e50fbb174b136c00f64c"
-  integrity sha512-UOTD0RFb1FU2pWGSO8vp/IjGIpE2y6XTKLA21nNzg5LGicXDdUdOXVO0rpNhzYPEaK4mB+Lv/pGgOYnCK/va9g==
+"@minecraft/server-admin@1.0.0-beta.1.26.70-stable":
+  version "1.0.0-beta.1.26.70-stable"
+  resolved "https://registry.yarnpkg.com/@minecraft/server-admin/-/server-admin-1.0.0-beta.1.26.70-stable.tgz#22e7d20ab1011b9161fb0f56afa4cbad0ca5b3e0"
+  integrity sha512-sgvBW7+mnHpyUYlqR7vBoniwaFx26JWEdf3dZEpqp2Aqd9Q9luv8OdljtkIgDw0qOx5xwj1vlL2qMM782OkA8g==
 
-"@minecraft/server-net@1.0.0-beta.1.26.60-stable":
-  version "1.0.0-beta.1.26.60-stable"
-  resolved "https://registry.yarnpkg.com/@minecraft/server-net/-/server-net-1.0.0-beta.1.26.60-stable.tgz#0c8428b3595ca894084dcbe159fb3009726034a7"
-  integrity sha512-c/7M/VFDEJ/MoJscfOj43Z1h25Ym0Lk+GMa1QUjLeG93Y5A31yZ/fEiUBZN2rgCX0spNl4Kw0wqaxMuJyZeyjQ==
+"@minecraft/server-net@1.0.0-beta.1.26.70-stable":
+  version "1.0.0-beta.1.26.70-stable"
+  resolved "https://registry.yarnpkg.com/@minecraft/server-net/-/server-net-1.0.0-beta.1.26.70-stable.tgz#664be3b7cd5122d1ce39aa89b6ab3cbc8bed404e"
+  integrity sha512-qt6EjfEughkIHqnbQ3IdHY1fjLbdZzYjNevpTDuTqcjvjzdQFyLxCMHf9oGuuRXHLNOekr13Q5/Q2ZxjCyMuzQ==
 
-"@minecraft/server-ui@2.4.0-beta.1.26.60-stable":
-  version "2.4.0-beta.1.26.60-stable"
-  resolved "https://registry.yarnpkg.com/@minecraft/server-ui/-/server-ui-2.4.0-beta.1.26.60-stable.tgz#6e3fb9f39e573c89c8f1a8c3c84b5e0ae8f935c3"
-  integrity sha512-R8SrLY2IAMF3uqEQ9lu5ljx64MVMc72ZF6cRjXGxl8E1jdWyALoKxvBsCNFB61ssTmMYVWh3uOBi7G//VQeLwA==
+"@minecraft/server-ui@2.5.0-beta.1.26.70-stable":
+  version "2.5.0-beta.1.26.70-stable"
+  resolved "https://registry.yarnpkg.com/@minecraft/server-ui/-/server-ui-2.5.0-beta.1.26.70-stable.tgz#f869a5d01862c2297c68d4f22db033cea64424ee"
+  integrity sha512-InGijyOgHGXu34yteQCizXMni2bwIkpYmQXzT0yRAoBwU1qkzHcHj8Xc6PhtkwgGwEyo/41sRRhTVuBcpxKt3w==
 
-"@minecraft/server@2.12.0-beta.1.26.60-stable":
-  version "2.12.0-beta.1.26.60-stable"
-  resolved "https://registry.yarnpkg.com/@minecraft/server/-/server-2.12.0-beta.1.26.60-stable.tgz#d7ed43a55abc0561d857e5e311e5dd09b521918d"
-  integrity sha512-eJZLQ+Z/BPdXdtV2fVbPoSfEDTIW2pJtqtA0LFGckKFyZnDZ4liwfAZqb+uIF3jZLb7jNSM7gkdgD9vwq3PfKw==
+"@minecraft/server@2.13.0-beta.1.26.70-stable":
+  version "2.13.0-beta.1.26.70-stable"
+  resolved "https://registry.yarnpkg.com/@minecraft/server/-/server-2.13.0-beta.1.26.70-stable.tgz#53e1919d11954d1e543ec71f22bf3daed5bfbb1f"
+  integrity sha512-oQhnpD+rApoCvMzLfEy0r/WxglL4yo1Ix0A1vPpQrPBV8Kx+QAsMpR7FTD1K9nAhHw++yG4xcGHJr48X2xJ1Xw==
 
 "@pkgjs/parseargs@^0.11.0":
   version "0.11.0"
