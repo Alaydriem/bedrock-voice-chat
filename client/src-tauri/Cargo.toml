@@ -143,8 +143,8 @@ rcgen = { version = "^0.14", features = ["x509-parser", "aws_lc_rs"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
 time = { version = "^0.3" }
 hickory-proto = "0.26"
-bedrock-server = { git = "https://github.com/alaydriem/bedrock-protocol-rs", tag = "26.67.0" }
-bedrock-client = { git = "https://github.com/alaydriem/bedrock-protocol-rs", tag = "26.67.0" }
+bedrock-server = { git = "https://github.com/alaydriem/bedrock-protocol-rs", tag = "26.70.0" }
+bedrock-client = { git = "https://github.com/alaydriem/bedrock-protocol-rs", tag = "26.70.0" }
 
 [[test]]
 name = "unit"
