@@ -45,6 +45,21 @@ pub enum AudioDeviceError {
     #[error("{store_key} audio stream is already running!")]
     AlreadyRunning { store_key: String },
 
+    #[error("output streams cannot be metered")]
+    OutputNotMeterable,
+
+    #[error("{0}")]
+    EncoderInit(String),
+
+    #[error("Failed to access store: {0}")]
+    StoreAccess(String),
+
+    #[error("Cannot start input stream without current_player set in store")]
+    MissingCurrentPlayer,
+
+    #[error("Failed to create resampler: {0}")]
+    ResamplerInit(String),
+
     #[error("Failed to start input stream: {0:?}")]
     InputStart(rodio::cpal::Error),
 

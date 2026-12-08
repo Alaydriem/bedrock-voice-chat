@@ -1,6 +1,8 @@
-use crate::audio::AudioDeviceType;
+use crate::audio::{AudioActionError, AudioDeviceType};
 use crate::audio::{AudioStreamManager, RecordingManager};
-use common::structs::audio::{MuteEvent, PlayerGainSettings, StreamEvent, VoiceRuntimeState};
+use common::structs::audio::{
+    MuteEvent, PlayerGainSettings, StreamEvent, StreamMetadata, VoiceRuntimeState,
+};
 use common::structs::keybinds::VoiceMode;
 use std::sync::Arc;
 use tauri::async_runtime::Mutex;
@@ -66,7 +68,7 @@ impl AudioActionsManager {
                 .ok()
                 .and_then(|store| store.get("current_player"))
                 .and_then(|v| v.as_str().map(String::from))
-                .ok_or_else(|| anyhow::anyhow!("No current player"))?;
+                .ok_or(AudioActionError::NoCurrentPlayer)?;
 
             manager.start_recording(current_player).await?;
             Ok(true)
@@ -227,7 +229,7 @@ impl AudioActionsManager {
                 .ok()
                 .and_then(|store| store.get("current_player"))
                 .and_then(|v| v.as_str().map(String::from))
-                .ok_or_else(|| anyhow::anyhow!("No current player"))?;
+                .ok_or(AudioActionError::NoCurrentPlayer)?;
             manager.start_recording(current_player).await?;
         } else {
             manager.stop_recording().await?;
@@ -277,8 +279,7 @@ impl AudioActionsManager {
             let asm = self.app_handle.state::<Mutex<AudioStreamManager>>();
             let mut asm = asm.lock().await;
             asm.metadata(
-                "jukebox_muted".to_string(),
-                desired.to_string(),
+                StreamMetadata::JukeboxMuted(desired),
                 &AudioDeviceType::OutputDevice,
             )
             .await?;
@@ -313,7 +314,7 @@ impl AudioActionsManager {
         // A non-finite level would reach the mixer as a NaN multiplier and silence the sink with
         // no error, so it is refused rather than clamped.
         if !desired.is_finite() {
-            return Err(anyhow::anyhow!("jukebox gain must be finite"));
+            return Err(AudioActionError::NonFiniteJukeboxGain.into());
         }
         let desired = desired.clamp(0.0, PlayerGainSettings::MAX_GAIN);
 
@@ -321,8 +322,7 @@ impl AudioActionsManager {
             let asm = self.app_handle.state::<Mutex<AudioStreamManager>>();
             let mut asm = asm.lock().await;
             asm.metadata(
-                "jukebox_gain".to_string(),
-                desired.to_string(),
+                StreamMetadata::JukeboxGain(desired),
                 &AudioDeviceType::OutputDevice,
             )
             .await?;
@@ -374,10 +374,7 @@ impl AudioActionsManager {
             return false;
         };
         let asm = asm.lock().await;
-        asm.metadata_value("jukebox_muted", &AudioDeviceType::OutputDevice)
-            .await
-            .and_then(|value| value.parse::<bool>().ok())
-            .unwrap_or(false)
+        asm.output_metadata().jukebox_muted().unwrap_or(false)
     }
 
     /// The level jukebox music plays at, or unity where no output stream is registered.
@@ -392,9 +389,8 @@ impl AudioActionsManager {
             return 1.0;
         };
         let asm = asm.lock().await;
-        asm.metadata_value("jukebox_gain", &AudioDeviceType::OutputDevice)
-            .await
-            .and_then(|value| value.parse::<f32>().ok())
+        asm.output_metadata()
+            .jukebox_gain()
             .filter(|gain| gain.is_finite())
             .unwrap_or(1.0)
     }

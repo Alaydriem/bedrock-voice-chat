@@ -23,16 +23,15 @@ pub(crate) struct OutputStream {
     pub link: Option<DatagramLink>,
     jobs: Vec<AbortHandle>,
     shutdown: Arc<AtomicBool>,
-    pub metadata: Arc<moka::future::Cache<String, String>>,
     app_handle: tauri::AppHandle,
     transport_stats: Arc<crate::diagnostics::TransportStats>,
 }
 
 impl common::traits::StreamTrait for OutputStream {
-    async fn metadata(&mut self, key: String, value: String) -> Result<(), anyhow::Error> {
-        let metadata = self.metadata.clone();
-        metadata.insert(key, value).await;
-
+    async fn metadata(
+        &mut self,
+        _metadata: common::structs::audio::StreamMetadata,
+    ) -> Result<(), anyhow::Error> {
         Ok(())
     }
 
@@ -174,7 +173,6 @@ impl OutputStream {
             link,
             jobs: vec![],
             shutdown: Arc::new(AtomicBool::new(false)),
-            metadata: Arc::new(moka::future::Cache::builder().build()),
             app_handle: app_handle.clone(),
             transport_stats,
         }

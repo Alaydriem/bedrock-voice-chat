@@ -26,7 +26,6 @@ pub(crate) struct InputStream {
     pub link: Option<DatagramLink>,
     jobs: Vec<AbortHandle>,
     shutdown: Arc<AtomicBool>,
-    pub metadata: Arc<moka::future::Cache<String, String>>,
     #[allow(unused)]
     app_handle: tauri::AppHandle,
     pub health_state: Arc<HealthMonitorState>,
@@ -37,9 +36,10 @@ pub(crate) struct InputStream {
 }
 
 impl common::traits::StreamTrait for InputStream {
-    async fn metadata(&mut self, key: String, value: String) -> Result<(), anyhow::Error> {
-        let metadata = self.metadata.clone();
-        metadata.insert(key, value).await;
+    async fn metadata(
+        &mut self,
+        _metadata: common::structs::audio::StreamMetadata,
+    ) -> Result<(), anyhow::Error> {
         Ok(())
     }
 
@@ -176,7 +176,6 @@ impl InputStream {
             link,
             jobs: vec![],
             shutdown: Arc::new(AtomicBool::new(false)),
-            metadata: Arc::new(moka::future::Cache::builder().build()),
             app_handle: app_handle.clone(),
             health_state,
             transport_stats,

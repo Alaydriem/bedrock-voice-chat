@@ -9,6 +9,7 @@
     import Toggle from "$radial/components/Toggle.svelte";
     import Analytics from "../../js/app/analytics";
     import { NoiseGateModel, type NoiseGateSettings } from "../../js/app/settings/NoiseGateModel";
+    import type { StreamMetadata } from "../../js/bindings/StreamMetadata";
 
     let store = $state<Store | null>(null);
     let enabled = $state(false);
@@ -31,11 +32,10 @@
         enabled = next;
         await store?.set("use_noise_gate", next);
         await store?.save();
-        await invoke("update_stream_metadata", {
-            key: "use_noise_gate",
-            value: next ? "true" : "false",
-            device: "InputDevice",
-        }).catch(() => {});
+        const metadata: StreamMetadata = { key: "use_noise_gate", value: next };
+        await invoke("update_stream_metadata", { metadata, device: "InputDevice" }).catch(
+            () => {},
+        );
         Analytics.track("NoiseGateToggled", { enabled: next ? 1 : 0 });
     }
 
@@ -44,11 +44,10 @@
         settings = next;
         await store?.set("noise_gate_settings", next);
         await store?.save();
-        await invoke("update_stream_metadata", {
-            key: "noise_gate_settings",
-            value: JSON.stringify(next),
-            device: "InputDevice",
-        }).catch(() => {});
+        const metadata: StreamMetadata = { key: "noise_gate_settings", value: next };
+        await invoke("update_stream_metadata", { metadata, device: "InputDevice" }).catch(
+            () => {},
+        );
     }
 
     /** Updates the readout only. */

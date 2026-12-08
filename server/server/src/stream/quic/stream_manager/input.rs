@@ -1,3 +1,4 @@
+use super::FrameOrder;
 use common::curia;
 use crate::stream::quic::{ServerInputPacket, WebhookReceiver};
 use crate::stream::session::SessionLink;
@@ -34,8 +35,6 @@ pub(crate) struct InputStream {
 }
 
 impl InputStream {
-    const LARGE_JUMP_FORWARD_MS: i64 = 3_000;
-
     // Hard cap on the per-speaker last-seen timestamp cache. A peer link's speakers are
     // named by the peer, so without a capacity a misbehaving peer relaying unique identities
     // could grow this without bound. Benchmarked concurrency headroom is ~10K clients; 100K
@@ -109,19 +108,6 @@ impl InputStream {
             .map(|identity| identity.to_string())
             .or_else(|| self.identity.clone())
     }
-
-    fn decide_accept(last_seen: Option<i64>, ts: i64, jump_threshold_ms: i64) -> (bool, bool) {
-        match last_seen {
-            None => (true, false),
-            Some(prev) => {
-                if ts <= prev {
-                    return (false, false);
-                }
-                let delta = ts - prev;
-                (true, delta > jump_threshold_ms)
-            }
-        }
-    }
 }
 
 impl StreamTrait for InputStream {
@@ -165,12 +151,8 @@ impl StreamTrait for InputStream {
                                             (ts_opt, self.speaker_key(&packet))
                                         {
                                             let last_seen = self.last_seen_ts.get(key.as_str());
-                                            let (accept, large_jump) = Self::decide_accept(
-                                                last_seen,
-                                                ts,
-                                                Self::LARGE_JUMP_FORWARD_MS,
-                                            );
-                                            if !accept {
+                                            let order = FrameOrder::decide(last_seen, ts);
+                                            if order == FrameOrder::Reject {
                                                 if let Some(prev) = last_seen {
                                                     curia::trace!(
                                                         "Dropping out-of-order AudioFrame: ts={} <= last_seen={}",
@@ -186,9 +168,8 @@ impl StreamTrait for InputStream {
                                             // moka has no in-place update, so the key is owned
                                             // here whether or not it is already present.
                                             self.last_seen_ts.insert(key.clone(), ts);
-                                            if large_jump {
+                                            if let FrameOrder::AcceptAfterJump { delta_ms: delta } = order {
                                                 let prev = last_seen.unwrap_or(0);
-                                                let delta = ts - prev;
                                                 // Carries a channel field so this can be scraped or tapped later
                                                 curia::debug!(format!("large_jump_forward speaker={} ts={} last_seen={} delta_ms={}", key, ts, prev, delta), { "channel": "ofo" });
                                             }
@@ -358,56 +339,11 @@ impl StreamTrait for InputStream {
         Ok(())
     }
 
-    async fn metadata(&mut self, key: String, value: String) -> Result<(), Error> {
-        curia::info!(
-            "Setting metadata for QUIC input stream: {} = {}",
-            key,
-            value
-        );
+    async fn metadata(
+        &mut self,
+        metadata: common::structs::audio::StreamMetadata,
+    ) -> Result<(), Error> {
+        curia::info!("Setting metadata for QUIC input stream: {:?}", metadata);
         Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::InputStream;
-
-    #[test]
-    fn test_decide_accept_none_prev() {
-        let (accept, large) =
-            InputStream::decide_accept(None, 100, InputStream::LARGE_JUMP_FORWARD_MS);
-        assert!(accept);
-        assert!(!large);
-    }
-
-    #[test]
-    fn test_decide_accept_older_or_equal() {
-        let (a1, l1) =
-            InputStream::decide_accept(Some(100), 99, InputStream::LARGE_JUMP_FORWARD_MS);
-        assert!(!a1);
-        assert!(!l1);
-        let (a2, l2) =
-            InputStream::decide_accept(Some(100), 100, InputStream::LARGE_JUMP_FORWARD_MS);
-        assert!(!a2);
-        assert!(!l2);
-    }
-
-    #[test]
-    fn test_decide_accept_newer_small_delta() {
-        let (accept, large) =
-            InputStream::decide_accept(Some(100), 150, InputStream::LARGE_JUMP_FORWARD_MS);
-        assert!(accept);
-        assert!(!large);
-    }
-
-    #[test]
-    fn test_decide_accept_large_jump() {
-        let (accept, large) = InputStream::decide_accept(
-            Some(1000),
-            1000 + InputStream::LARGE_JUMP_FORWARD_MS + 1,
-            InputStream::LARGE_JUMP_FORWARD_MS,
-        );
-        assert!(accept);
-        assert!(large);
     }
 }

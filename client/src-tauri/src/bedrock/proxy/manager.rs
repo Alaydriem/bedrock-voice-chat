@@ -21,6 +21,7 @@ use tokio::sync::{oneshot, watch};
 use tokio::task::{AbortHandle, JoinHandle};
 
 use crate::bedrock::PendingEject;
+use crate::bedrock::proxy::BedrockProxyManagerError;
 use crate::bedrock::proxy::chat::PendingChatSend;
 use crate::bedrock::proxy::presence::PendingQueryState;
 use crate::bedrock::proxy::session::{BedrockSessionEventDispatcher, DispatchOutcome};
@@ -137,7 +138,7 @@ impl BedrockProxyManager {
 impl StreamTrait for BedrockProxyManager {
     async fn start(&mut self) -> Result<(), anyhow::Error> {
         if !self.jobs.is_empty() {
-            return Err(anyhow::anyhow!("Bedrock manager is already running"));
+            return Err(BedrockProxyManagerError::AlreadyRunning.into());
         }
         let _ = self.shutdown.store(false, Ordering::Relaxed);
 
@@ -193,7 +194,10 @@ impl StreamTrait for BedrockProxyManager {
         self.jobs.len() == 0
     }
 
-    async fn metadata(&mut self, _key: String, _value: String) -> Result<(), anyhow::Error> {
+    async fn metadata(
+        &mut self,
+        _metadata: common::structs::audio::StreamMetadata,
+    ) -> Result<(), anyhow::Error> {
         Ok(())
     }
 }
@@ -203,7 +207,7 @@ impl BedrockProxyManager {
         let backend = self
             .backend
             .take()
-            .ok_or_else(|| anyhow::anyhow!("Backend missing — manager already started once"))?;
+            .ok_or(BedrockProxyManagerError::BackendMissing)?;
 
         let (shutdown_tx, mut shutdown_rx) = oneshot::channel::<()>();
         self.shutdown_tx = Some(shutdown_tx);

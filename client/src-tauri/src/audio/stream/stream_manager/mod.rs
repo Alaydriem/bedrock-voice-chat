@@ -4,7 +4,10 @@ pub(crate) mod device_lease;
 pub(crate) mod frame_clock;
 mod input;
 mod input_core;
+mod input_encoder;
+mod input_level_peak;
 pub(crate) mod job_set;
+pub(crate) mod metadata_store;
 mod mono_to_panned;
 pub mod output;
 mod resampler;
@@ -12,29 +15,35 @@ pub(crate) mod sink;
 mod sink_manager;
 pub(crate) mod source;
 
-use anyhow::anyhow;
-use common::structs::audio::StreamEvent;
-use std::sync::Arc;
+use common::structs::audio::{StreamEvent, StreamMetadata};
 
-use crate::audio::AudioDevice;
+use crate::audio::{AudioDevice, AudioDeviceError};
 
 pub(crate) use audio_sink::AudioSinkType;
 pub(crate) use common::traits::StreamTrait;
 pub(crate) use device_lease::DeviceLease;
 pub(crate) use input::InputStream;
+pub use input_core::InputProcessCore;
+pub use input_encoder::InputEncoder;
+pub use input_level_peak::InputLevelPeak;
 pub(crate) use job_set::JobSet;
 pub(crate) use output::OutputStream;
+pub use resampler::AudioResampler;
 pub(crate) use sink::AudioOutputSink;
 pub(crate) use source::AudioInputSource;
 
 mod audio_frame;
 mod audio_frame_data;
 mod mute_flags;
+mod noise_gate_control;
 mod noise_gate_flags;
+mod raw_level_meter;
 
-pub(crate) use audio_frame::AudioFrame;
-pub(crate) use audio_frame_data::AudioFrameData;
+pub use audio_frame::AudioFrame;
+pub use audio_frame_data::AudioFrameData;
 pub(crate) use mute_flags::MuteFlags;
+pub use noise_gate_control::NoiseGateControl;
+pub(crate) use raw_level_meter::RawLevelMeter;
 pub(crate) use noise_gate_flags::NoiseGateFlags;
 
 pub(crate) enum StreamTraitType {
@@ -64,10 +73,10 @@ impl common::traits::StreamTrait for StreamTraitType {
         }
     }
 
-    async fn metadata(&mut self, key: String, value: String) -> Result<(), anyhow::Error> {
+    async fn metadata(&mut self, metadata: StreamMetadata) -> Result<(), anyhow::Error> {
         match self {
-            Self::Input(stream) => stream.metadata(key, value).await,
-            Self::Output(stream) => stream.metadata(key, value).await,
+            Self::Input(stream) => stream.metadata(metadata).await,
+            Self::Output(stream) => stream.metadata(metadata).await,
         }
     }
 }
@@ -78,13 +87,6 @@ impl StreamTraitType {
         match self {
             Self::Input(stream) => stream.device.clone(),
             Self::Output(stream) => stream.device.clone(),
-        }
-    }
-
-    pub fn get_metadata(&self) -> Arc<moka::future::Cache<String, String>> {
-        match self {
-            Self::Input(stream) => stream.metadata.clone(),
-            Self::Output(stream) => stream.metadata.clone(),
         }
     }
 
@@ -108,7 +110,7 @@ impl StreamTraitType {
     pub async fn start_metering(&mut self) -> Result<(), anyhow::Error> {
         match self {
             Self::Input(stream) => stream.start_metering().await,
-            Self::Output(_) => Err(anyhow!("output streams cannot be metered")),
+            Self::Output(_) => Err(AudioDeviceError::OutputNotMeterable.into()),
         }
     }
 

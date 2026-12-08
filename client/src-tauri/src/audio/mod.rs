@@ -1,6 +1,7 @@
 use common::structs::packet::QuicNetworkPacket;
 
 pub(crate) mod actions;
+mod audio_action_error;
 mod audio_device_error;
 pub mod backend;
 pub mod cue;
@@ -19,6 +20,7 @@ pub use common::consts::audio::BUFFER_SIZE;
 pub use common::structs::audio::{AudioDevice, AudioDeviceHost, AudioDeviceType, StreamConfig};
 
 pub use actions::AudioActionsManager;
+pub use audio_action_error::AudioActionError;
 pub use audio_device_error::AudioDeviceError;
 pub use stream::device_fault::{DeviceFault, DeviceFaultReporter};
 pub use stream::stream_manager::source::CaptureBridge;
@@ -46,6 +48,11 @@ pub(crate) use stream::AudioStreamManager;
 pub use stream::level_bus::{LevelBus, LevelEmitPolicy, LoudnessTracker, TrackedPeer};
 pub use stream::stream_manager::device_lease::DeviceLease;
 pub use stream::stream_manager::job_set::JobSet;
+pub use stream::stream_manager::metadata_store::StreamMetadataStore;
+pub use stream::stream_manager::{
+    AudioFrame, AudioFrameData, AudioResampler, InputEncoder, InputLevelPeak, InputProcessCore,
+    NoiseGateControl,
+};
 
 #[derive(Debug, Clone)]
 pub(crate) struct AudioPacket {

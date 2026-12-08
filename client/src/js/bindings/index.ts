@@ -144,6 +144,7 @@ export type { SetupState } from './SetupState';
 export type { SpatialAudioConfig } from './SpatialAudioConfig';
 export type { StreamConfig } from './StreamConfig';
 export type { StreamEvent } from './StreamEvent';
+export type { StreamMetadata } from './StreamMetadata';
 export type { StreamType } from './StreamType';
 export type { TrackKind } from './TrackKind';
 export type { TransportKind } from './TransportKind';

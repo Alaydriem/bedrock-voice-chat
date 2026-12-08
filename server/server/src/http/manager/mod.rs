@@ -361,7 +361,10 @@ impl common::traits::StreamTrait for RocketManager {
         self.shutdown_handle.lock().unwrap().is_none()
     }
 
-    async fn metadata(&mut self, _key: String, _value: String) -> Result<(), Error> {
+    async fn metadata(
+        &mut self,
+        _metadata: common::structs::audio::StreamMetadata,
+    ) -> Result<(), Error> {
         Ok(())
     }
 

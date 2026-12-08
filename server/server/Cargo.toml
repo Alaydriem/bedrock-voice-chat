@@ -29,6 +29,9 @@ path = "tests/http/main.rs"
 default = []
 ffi = []
 bundled-sqlite = []
+# Records a dial9 Tokio trace when DIAL9_ENABLED=true. Linux only; build with
+# RUSTFLAGS="--cfg tokio_unstable -C force-frame-pointers=yes".
+dial9 = ["dep:dial9"]
 
 [dependencies]
 common = { path = "../../common", features = ["quic", "server", "openapi"] }
@@ -147,6 +150,14 @@ bvc-relay-sdk = { path = "../../relay/sdk" }
 
 [target.'cfg(target_env = "musl")'.dependencies]
 libsqlite3-sys = { version = "^0.30", features = ["bundled"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+dial9 = { version = "0.5", optional = true, features = [
+    "tokio",
+    "memory-profiling",
+    "process-resource",
+    "schedule-latency",
+] }
 
 [target.'cfg(windows)'.dependencies]
 windows-targets = { version = "^0.53" }

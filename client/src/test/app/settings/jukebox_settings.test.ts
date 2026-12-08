@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invokeCalls, mockInvoke } from "../../tauri";
+import type { StreamMetadata } from "../../../js/bindings/StreamMetadata";
 
 const saved: Record<string, unknown> = {};
 
@@ -38,10 +39,12 @@ function read<T>(store: { subscribe: (run: (v: T) => void) => () => void }): T {
     return value;
 }
 
-function metadata(key: string) {
+function metadata(key: StreamMetadata["key"]) {
     return invokeCalls().find(
-        (c) => c.cmd === "update_stream_metadata" && (c.args as { key: string }).key === key,
-    )?.args as { key: string; value: string; device: string } | undefined;
+        (c) =>
+            c.cmd === "update_stream_metadata" &&
+            (c.args as { metadata: StreamMetadata }).metadata.key === key,
+    )?.args as { metadata: StreamMetadata; device: string } | undefined;
 }
 
 beforeEach(() => {

@@ -17,5 +17,5 @@ pub use noise_gate_status::NoiseGateStatus;
 pub use settings::{
     GainProjection, JukeboxLevel, NoiseGateSettings, PlayerGainSettings, PlayerGainStore,
 };
-pub use stream::{StreamConfig, StreamEvent};
+pub use stream::{StreamConfig, StreamEvent, StreamMetadata};
 pub use voice_runtime_state::VoiceRuntimeState;

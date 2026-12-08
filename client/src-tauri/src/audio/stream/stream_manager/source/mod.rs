@@ -87,28 +87,23 @@ impl AudioInputSource {
                         },
                     };
 
-                // Mobile audio backends (CoreAudio on iOS, AAudio on Android)
-                // should use the default buffer size, otherwise the input stream
-                // may fail to initialize or produce no audio
-                #[cfg(any(target_os = "ios", target_os = "android"))]
-                let buffer_size = rodio::cpal::BufferSize::Default;
-
-                #[cfg(not(any(target_os = "ios", target_os = "android")))]
-                let buffer_size = rodio::cpal::BufferSize::Fixed(crate::audio::BUFFER_SIZE);
-
                 Ok(CaptureConfig {
-                    sample_rate: config.sample_rate(),
-                    channels: config.channels(),
+                    stream: rodio::cpal::StreamConfig {
+                        channels: config.channels(),
+                        sample_rate: config.sample_rate(),
+                        buffer_size: CaptureConfig::preferred_buffer_size(),
+                    },
                     sample_format: config.sample_format(),
-                    buffer_size,
                 })
             }
             #[cfg(feature = "e2e")]
             Self::Fake(src) => Ok(CaptureConfig {
-                sample_rate: src.sample_rate(),
-                channels: src.channels(),
+                stream: rodio::cpal::StreamConfig {
+                    channels: src.channels(),
+                    sample_rate: src.sample_rate(),
+                    buffer_size: rodio::cpal::BufferSize::Default,
+                },
                 sample_format: rodio::cpal::SampleFormat::F32,
-                buffer_size: rodio::cpal::BufferSize::Default,
             }),
         }
     }
@@ -166,11 +161,7 @@ impl AudioInputSource {
         })?;
 
         let sample_format = config.sample_format;
-        let device_config = rodio::cpal::StreamConfig {
-            channels: config.channels,
-            sample_rate: config.sample_rate,
-            buffer_size: config.buffer_size,
-        };
+        let device_config = config.stream;
 
         // One reporter for both buffer attempts: whichever stream opens shares its single
         // rebuild request.
@@ -214,7 +205,7 @@ impl AudioInputSource {
         match stream {
             Ok(stream) => {
                 if let Err(e) = stream.play() {
-                    shutdown.store(true, Ordering::Relaxed);
+                    shutdown.store(true, Ordering::SeqCst);
                     return Err(AudioDeviceError::InputStart(e));
                 }
 
@@ -235,7 +226,7 @@ impl AudioInputSource {
             // sent had the webview rebuilding it every 500 ms. Neither loop could ever succeed:
             // both buffer sizes were already refused for this endpoint.
             Err(e) => {
-                shutdown.store(true, Ordering::Relaxed);
+                shutdown.store(true, Ordering::SeqCst);
                 Err(AudioDeviceError::InputBuild(e))
             }
         }

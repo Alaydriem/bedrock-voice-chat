@@ -34,10 +34,13 @@ impl common::traits::StreamTrait for StreamTraitType {
         }
     }
 
-    async fn metadata(&mut self, key: String, value: String) -> Result<(), anyhow::Error> {
+    async fn metadata(
+        &mut self,
+        metadata: common::structs::audio::StreamMetadata,
+    ) -> Result<(), anyhow::Error> {
         match self {
-            Self::Input(stream) => stream.metadata(key, value).await,
-            Self::Output(stream) => stream.metadata(key, value).await,
+            Self::Input(stream) => stream.metadata(metadata).await,
+            Self::Output(stream) => stream.metadata(metadata).await,
         }
     }
 }

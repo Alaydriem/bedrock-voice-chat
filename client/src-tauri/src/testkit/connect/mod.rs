@@ -325,8 +325,9 @@ impl Connector {
             let mut asm = asm.lock().await;
             let _ = asm
                 .metadata(
-                    "current_player".to_string(),
-                    login.gamertag.clone(),
+                    common::structs::audio::StreamMetadata::CurrentPlayer(
+                        login.gamertag.clone(),
+                    ),
                     &AudioDeviceType::OutputDevice,
                 )
                 .await;

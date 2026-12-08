@@ -24,6 +24,10 @@ BIN=$BINDIR/bvc-server
 BCAST=$BINDIR/broadcast
 MERBIN=$BINDIR/meridian
 HZ=$(getconf CLK_TCK)
+# The server serves an ML-DSA certificate. A curl linked against OpenSSL older than
+# 3.5 cannot complete that handshake, so a driver may push one that can.
+CURL=curl
+[ -x "$BINDIR/curl" ] && CURL=$BINDIR/curl
 
 MODE=${MODE:-cells}
 WINDOW=${WINDOW:-60}
@@ -158,7 +162,7 @@ boot_server() {
   local code=""
   for _ in $(seq 1 40); do
     sleep 1
-    code=$(curl -sk -o /dev/null -w '%{http_code}' "https://127.0.0.1:$PORT/health/readiness" 2>/dev/null)
+    code=$("$CURL" -sk -o /dev/null -w '%{http_code}' "https://127.0.0.1:$PORT/health/readiness" 2>/dev/null)
     [ "$code" = "200" ] && break
     kill -0 "$(cat "$SRV/pid")" 2>/dev/null || {
       echo "FATAL: server exited during boot"
@@ -176,8 +180,8 @@ mint_identities() {
     code=$(printf '%s\n' "$out" | awk '/^Code: /{print $2; exit}')
     [ -z "$code" ] && { echo "mint failed for LoadBot$i"; continue; }
     # protocol_version must match PROTOCOL_VERSION in common/src/consts/version.rs (major.minor)
-    resp=$(curl -sk -X POST "https://127.0.0.1:$PORT/api/auth/code" \
-      -H 'Content-Type: application/json' -d "{\"code\":\"$code\",\"protocol_version\":\"3.5.0\"}")
+    resp=$("$CURL" -sk -X POST "https://127.0.0.1:$PORT/api/auth/code" \
+      -H 'Content-Type: application/json' -d "{\"code\":\"$code\",\"protocol_version\":\"4.0.0\"}")
     d="$ROOT/bots/$i"
     mkdir -p "$d"
     printf '%s' "$resp" | D="$d" python3 -c '
@@ -340,6 +344,11 @@ cell() {
   fi
 
   [ "$up" -lt "$p" ] && report_first_failure "$p"
+
+  # The last client always receives (it is a listener unless every client speaks).
+  # Its last progress line is the one measured sign that audio reached the clients;
+  # dgram/s above is arithmetic.
+  echo "   client$p: $(tail -1 "$ROOT/bots/$p/out.log" 2>/dev/null)"
 
   # dgram/s above is arithmetic from the shape, not a measurement, so a run that
   # routes nothing still prints a plausible-looking row. Two checks stand between

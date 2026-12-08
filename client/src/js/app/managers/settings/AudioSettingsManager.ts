@@ -5,6 +5,7 @@ import { Store } from "@tauri-apps/plugin-store";
 import Analytics from "../../analytics";
 import PlatformDetector from "../../utils/PlatformDetector";
 import type { KeybindConfig } from "../../../bindings/KeybindConfig";
+import type { StreamMetadata } from "../../../bindings/StreamMetadata";
 import type { VoiceMode } from "../../../bindings/VoiceMode";
 import type { VoiceRuntimeState } from "../../../bindings/VoiceRuntimeState";
 import { AppStore } from "../../services/AppStore";
@@ -153,11 +154,8 @@ export class AudioSettingsManager {
         const normalized = value / 100;
         await store.set("panning_intensity", normalized);
         await store.save();
-        await invoke("update_stream_metadata", {
-            key: "panning_intensity",
-            value: normalized.toString(),
-            device: "OutputDevice",
-        });
+        const metadata: StreamMetadata = { key: "panning_intensity", value: normalized };
+        await invoke("update_stream_metadata", { metadata, device: "OutputDevice" });
     }
 
     /**

@@ -10,7 +10,7 @@ pub mod stream_manager;
 
 use crate::NetworkPacket;
 use crate::audio::recording::RecordingManager;
-use crate::audio::{AudioDevice, AudioDeviceError, AudioDeviceType};
+use crate::audio::{AudioDevice, AudioDeviceError, AudioDeviceType, StreamMetadataStore};
 #[cfg(feature = "bedrock-protocol")]
 use crate::bedrock::BedrockPlayerStateCache;
 #[cfg(feature = "bedrock-protocol")]
@@ -18,7 +18,7 @@ use crate::bedrock::JukeboxBeaconCache;
 #[cfg(feature = "bedrock-protocol")]
 use crate::bedrock::JukeboxEjectInjector;
 use anyhow::Error;
-use common::structs::audio::StreamEvent;
+use common::structs::audio::{StreamEvent, StreamMetadata};
 use std::sync::Arc;
 use tauri::Emitter;
 use tauri::Manager;
@@ -77,6 +77,9 @@ pub(crate) struct AudioStreamManager {
     // A protected group's gate, shared with every stream this manager builds so a device change
     // or a restart keeps sealing with the same keys rather than falling back to plaintext.
     protected_gate: Arc<crate::groups::protected::SealGate>,
+    // The output settings a rebuilt output stream restores. Owned here, not by the stream, so a
+    // write that lands before the output stream exists or between two of its builds survives.
+    output_metadata: Arc<StreamMetadataStore>,
     #[cfg(feature = "bedrock-protocol")]
     player_state_cache: Option<Arc<BedrockPlayerStateCache>>,
     #[cfg(feature = "bedrock-protocol")]
@@ -164,6 +167,7 @@ impl AudioStreamManager {
         let peer_registry = crate::diagnostics::PeerRegistry::new_shared();
         let session_config = Arc::new(crate::diagnostics::SessionConfig::new());
         let levels = level_bus::LevelBus::new_shared();
+        let output_metadata = StreamMetadataStore::new_shared();
 
         Self {
             producer: producer.clone(),
@@ -172,7 +176,6 @@ impl AudioStreamManager {
                 None,
                 input_source,
                 producer.clone(),
-                Arc::new(moka::future::Cache::builder().build()),
                 app_handle.clone(),
                 None,
                 None,
@@ -187,7 +190,7 @@ impl AudioStreamManager {
                 None,
                 output_sink,
                 consumer.clone(),
-                Arc::new(moka::future::Cache::builder().build()),
+                output_metadata.clone(),
                 app_handle.clone(),
                 None,
                 None,
@@ -214,6 +217,7 @@ impl AudioStreamManager {
             peer_registry,
             session_config,
             protected_gate,
+            output_metadata,
             #[cfg(feature = "bedrock-protocol")]
             player_state_cache,
             #[cfg(feature = "bedrock-protocol")]
@@ -514,7 +518,6 @@ impl AudioStreamManager {
                     Some(device),
                     stream_manager::AudioInputSource::Cpal,
                     self.producer.clone(),
-                    self.input.get_metadata().clone(),
                     self.app_handle.clone(),
                     recording_producer.clone(),
                     recording_flag.clone(),
@@ -531,7 +534,7 @@ impl AudioStreamManager {
                     Some(device),
                     stream_manager::AudioOutputSink::Rodio,
                     self.consumer.clone(),
-                    self.output.get_metadata().clone(),
+                    self.output_metadata.clone(),
                     self.app_handle.clone(),
                     recording_producer,
                     recording_flag,
@@ -575,7 +578,6 @@ impl AudioStreamManager {
                     self.input.get_device(),
                     stream_manager::AudioInputSource::Cpal,
                     self.producer.clone(),
-                    self.input.get_metadata().clone(),
                     self.app_handle.clone(),
                     recording_producer.clone(),
                     recording_flag.clone(),
@@ -592,7 +594,7 @@ impl AudioStreamManager {
                     self.output.get_device(),
                     stream_manager::AudioOutputSink::Rodio,
                     self.consumer.clone(),
-                    self.output.get_metadata().clone(),
+                    self.output_metadata.clone(),
                     self.app_handle.clone(),
                     recording_producer,
                     recording_flag,
@@ -686,14 +688,13 @@ impl AudioStreamManager {
 
     pub async fn metadata(
         &mut self,
-        key: String,
-        value: String,
+        metadata: StreamMetadata,
         device: &AudioDeviceType,
     ) -> Result<(), Error> {
         // Both the dashboard UI and the ControlActionsManager feed per-player gain
         // changes through this key; nudge the control-plane reporter so the
         // server's preference cache mirrors the persisted store.
-        if key == "player_gain_store" {
+        if matches!(metadata, StreamMetadata::PlayerGainStore(_)) {
             if let Some(bus) = self
                 .app_handle
                 .try_state::<crate::control::ControlStateBus>()
@@ -702,23 +703,17 @@ impl AudioStreamManager {
             }
         }
         match device {
-            AudioDeviceType::InputDevice => self.input.metadata(key, value).await,
-            AudioDeviceType::OutputDevice => self.output.metadata(key, value).await,
+            AudioDeviceType::InputDevice => self.input.metadata(metadata).await,
+            AudioDeviceType::OutputDevice => self.output.metadata(metadata).await,
         }
     }
 
-    /// The current value of a metadata key on one stream, or `None` when unset.
+    /// The output settings a rebuilt output stream restores.
     ///
-    /// The metadata entry rather than whatever atomic it seeds: this is the copy a rebuilt stream
-    /// restores from, so it is the one a read-then-write has to consult to stay in step with what
-    /// a rebuild would put back.
-    pub async fn metadata_value(&self, key: &str, device: &AudioDeviceType) -> Option<String> {
-        let metadata = match device {
-            AudioDeviceType::InputDevice => self.input.get_metadata(),
-            AudioDeviceType::OutputDevice => self.output.get_metadata(),
-        };
-
-        metadata.get(key).await
+    /// The stored copy rather than whatever atomic it seeds: this is what a rebuild puts back, so
+    /// it is the one a read-then-write has to consult to stay in step with a rebuild.
+    pub fn output_metadata(&self) -> Arc<StreamMetadataStore> {
+        self.output_metadata.clone()
     }
 
     pub async fn toggle(
@@ -815,7 +810,6 @@ impl AudioStreamManager {
             None,
             stream_manager::AudioInputSource::Cpal,
             self.producer.clone(),
-            self.input.get_metadata().clone(),
             self.app_handle.clone(),
             recording_producer.clone(),
             recording_flag.clone(),
@@ -832,7 +826,7 @@ impl AudioStreamManager {
             None,
             stream_manager::AudioOutputSink::Rodio,
             self.consumer.clone(),
-            self.output.get_metadata().clone(),
+            self.output_metadata.clone(),
             self.app_handle.clone(),
             recording_producer,
             recording_flag,
