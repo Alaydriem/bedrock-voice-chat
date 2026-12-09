@@ -49,3 +49,7 @@ relay/service/.play-ca/
 
 # Local mise overrides, including BVC_PSEUDONYM_KEY
 mise.local.toml
+
+# Python bytecode from the bench tools
+__pycache__/
+*.pyc

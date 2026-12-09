@@ -12,8 +12,6 @@ use crate::NetworkPacket;
 use crate::audio::recording::RecordingManager;
 use crate::audio::{AudioDevice, AudioDeviceError, AudioDeviceType, StreamMetadataStore};
 #[cfg(feature = "bedrock-protocol")]
-use crate::bedrock::BedrockPlayerStateCache;
-#[cfg(feature = "bedrock-protocol")]
 use crate::bedrock::JukeboxBeaconCache;
 #[cfg(feature = "bedrock-protocol")]
 use crate::bedrock::JukeboxEjectInjector;
@@ -81,8 +79,6 @@ pub(crate) struct AudioStreamManager {
     // write that lands before the output stream exists or between two of its builds survives.
     output_metadata: Arc<StreamMetadataStore>,
     #[cfg(feature = "bedrock-protocol")]
-    player_state_cache: Option<Arc<BedrockPlayerStateCache>>,
-    #[cfg(feature = "bedrock-protocol")]
     beacon_cache: Option<Arc<JukeboxBeaconCache>>,
     #[cfg(feature = "bedrock-protocol")]
     eject_injector: Option<Arc<JukeboxEjectInjector>>,
@@ -117,9 +113,6 @@ impl AudioStreamManager {
         app_handle: tauri::AppHandle,
         recording_manager: Option<Arc<TauriMutex<RecordingManager>>>,
         protected_gate: Arc<crate::groups::protected::SealGate>,
-        #[cfg(feature = "bedrock-protocol")] player_state_cache: Option<
-            Arc<BedrockPlayerStateCache>,
-        >,
         #[cfg(feature = "bedrock-protocol")] beacon_cache: Option<Arc<JukeboxBeaconCache>>,
         #[cfg(feature = "bedrock-protocol")] eject_injector: Option<Arc<JukeboxEjectInjector>>,
     ) -> Self {
@@ -131,8 +124,6 @@ impl AudioStreamManager {
             AudioInputSource::Cpal,
             AudioOutputSink::Rodio,
             protected_gate,
-            #[cfg(feature = "bedrock-protocol")]
-            player_state_cache,
             #[cfg(feature = "bedrock-protocol")]
             beacon_cache,
             #[cfg(feature = "bedrock-protocol")]
@@ -154,9 +145,6 @@ impl AudioStreamManager {
         input_source: AudioInputSource,
         output_sink: AudioOutputSink,
         protected_gate: Arc<crate::groups::protected::SealGate>,
-        #[cfg(feature = "bedrock-protocol")] player_state_cache: Option<
-            Arc<BedrockPlayerStateCache>,
-        >,
         #[cfg(feature = "bedrock-protocol")] beacon_cache: Option<Arc<JukeboxBeaconCache>>,
         #[cfg(feature = "bedrock-protocol")] eject_injector: Option<Arc<JukeboxEjectInjector>>,
     ) -> Self {
@@ -183,8 +171,6 @@ impl AudioStreamManager {
                 input_stats.clone(),
                 levels.clone(),
                 protected_gate.clone(),
-                #[cfg(feature = "bedrock-protocol")]
-                player_state_cache.clone(),
             )),
             output: StreamTraitType::Output(stream_manager::OutputStream::new(
                 None,
@@ -218,8 +204,6 @@ impl AudioStreamManager {
             session_config,
             protected_gate,
             output_metadata,
-            #[cfg(feature = "bedrock-protocol")]
-            player_state_cache,
             #[cfg(feature = "bedrock-protocol")]
             beacon_cache,
             #[cfg(feature = "bedrock-protocol")]
@@ -525,8 +509,6 @@ impl AudioStreamManager {
                     self.input_stats.clone(),
                     self.levels.clone(),
                     self.protected_gate.clone(),
-                    #[cfg(feature = "bedrock-protocol")]
-                    self.player_state_cache.clone(),
                 ));
             }
             AudioDeviceType::OutputDevice => {
@@ -585,8 +567,6 @@ impl AudioStreamManager {
                     self.input_stats.clone(),
                     self.levels.clone(),
                     self.protected_gate.clone(),
-                    #[cfg(feature = "bedrock-protocol")]
-                    self.player_state_cache.clone(),
                 ));
             }
             AudioDeviceType::OutputDevice => {
@@ -817,8 +797,6 @@ impl AudioStreamManager {
             self.input_stats.clone(),
             self.levels.clone(),
             self.protected_gate.clone(),
-            #[cfg(feature = "bedrock-protocol")]
-            self.player_state_cache.clone(),
         ));
 
         // Recreate output stream, preserving metadata

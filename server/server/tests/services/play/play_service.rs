@@ -63,16 +63,20 @@ impl Rig {
         }
     }
 
-    // Lets virtual time pass until the authority has been asked `count` times. A fixed sleep
-    // would race the database, whose real I/O lets the paused clock jump ahead.
+    // Lets virtual time pass until the authority has been asked `count` times. The limit is
+    // real time, not virtual time: while the database does real I/O on its own thread the
+    // runtime is idle, so the paused clock skips from one of these sleeps to the next. Any limit
+    // counted in virtual seconds can then run out before the service gets a turn.
     async fn wait_for_preflights(authority: &ScriptedPlayAuthority, count: u32) {
-        for _ in 0..600 {
-            if authority.preflights() >= count {
-                return;
-            }
+        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        while authority.preflights() < count {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "only {} preflights happened",
+                authority.preflights()
+            );
             tokio::time::sleep(Duration::from_secs(1)).await;
         }
-        panic!("only {} preflights happened", authority.preflights());
     }
 
     // Runs `boot` in the background so a test can cancel it after virtual time passes.

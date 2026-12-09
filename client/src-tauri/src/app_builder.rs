@@ -28,9 +28,6 @@ impl AppBuilder {
     pub fn build_managed_state(
         app: &tauri::App,
         backend: AudioBackend,
-        #[cfg(feature = "bedrock-protocol")] player_state_cache: Option<
-            Arc<crate::bedrock::BedrockPlayerStateCache>,
-        >,
         #[cfg(feature = "bedrock-protocol")] beacon_cache: Option<
             Arc<crate::bedrock::JukeboxBeaconCache>,
         >,
@@ -98,8 +95,6 @@ impl AppBuilder {
             input_source,
             output_sink,
             protected_slot.gate(),
-            #[cfg(feature = "bedrock-protocol")]
-            player_state_cache,
             #[cfg(feature = "bedrock-protocol")]
             beacon_cache,
             #[cfg(feature = "bedrock-protocol")]

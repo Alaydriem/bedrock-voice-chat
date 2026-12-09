@@ -916,13 +916,7 @@ pub fn run() {
             }
 
             #[cfg(feature = "bedrock-protocol")]
-            let bedrock_player_state_cache = {
-                let bedrock_state = crate::bedrock::BedrockState::new();
-                let cache = std::sync::Arc::clone(&bedrock_state.player_state_cache);
-                app.manage(Mutex::new(bedrock_state));
-
-                cache
-            };
+            app.manage(Mutex::new(crate::bedrock::BedrockState::new()));
 
             #[cfg(feature = "bedrock-protocol")]
             let bedrock_beacon_cache = Arc::new(crate::bedrock::JukeboxBeaconCache::new());
@@ -946,8 +940,6 @@ pub fn run() {
             crate::app_builder::AppBuilder::build_managed_state(
                 app,
                 crate::audio::AudioBackend::Real,
-                #[cfg(feature = "bedrock-protocol")]
-                Some(bedrock_player_state_cache),
                 #[cfg(feature = "bedrock-protocol")]
                 Some(Arc::clone(&bedrock_beacon_cache)),
                 #[cfg(feature = "bedrock-protocol")]
