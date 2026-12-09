@@ -8,8 +8,6 @@ use crate::NetworkPacket;
 use crate::audio::recording::RecordingProducer;
 use crate::audio::stream::RecoverySender;
 use crate::audio::{AudioDevice, AudioDeviceError};
-#[cfg(feature = "bedrock-protocol")]
-use crate::bedrock::BedrockPlayerStateCache;
 use common::structs::audio::{StreamEvent, StreamMetadata};
 use once_cell::sync::Lazy;
 use std::{
@@ -50,8 +48,6 @@ pub(crate) struct InputStream {
     // Whether to also publish the unquantised capture level at capture rate. True only for
     // the setup screen's metering stream; see `listener`.
     raw_levels: bool,
-    #[cfg(feature = "bedrock-protocol")]
-    player_state_cache: Option<Arc<BedrockPlayerStateCache>>,
 }
 
 impl common::traits::StreamTrait for InputStream {
@@ -242,9 +238,6 @@ impl InputStream {
         input_stats: Arc<crate::diagnostics::InputPipelineStats>,
         levels: Arc<crate::audio::stream::level_bus::LevelBus>,
         protected_gate: Arc<crate::groups::protected::SealGate>,
-        #[cfg(feature = "bedrock-protocol")] player_state_cache: Option<
-            Arc<BedrockPlayerStateCache>,
-        >,
     ) -> Self {
         Self {
             device,
@@ -262,8 +255,6 @@ impl InputStream {
             levels,
             protected_gate,
             raw_levels: false,
-            #[cfg(feature = "bedrock-protocol")]
-            player_state_cache,
         }
     }
 

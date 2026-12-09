@@ -8,7 +8,7 @@ pub(super) struct OggOpusWriter {
 }
 
 impl OggOpusWriter {
-    pub(super) fn new(sample_rate: u32, channels: u8) -> Result<Self, anyhow::Error> {
+    pub(super) fn new(sample_rate: u32, channels: u8) -> Self {
         let serial = rand::random::<u32>();
         let mut writer = Self {
             buffer: Vec::new(),
@@ -19,23 +19,22 @@ impl OggOpusWriter {
             channels,
         };
 
-        writer.write_opus_head()?;
-        writer.write_opus_tags()?;
-        Ok(writer)
+        writer.write_opus_head();
+        writer.write_opus_tags();
+        writer
     }
 
-    pub(super) fn write_packet(&mut self, data: &[u8], samples: u64) -> Result<(), anyhow::Error> {
+    pub(super) fn write_packet(&mut self, data: &[u8], samples: u64) {
         self.granule_position += samples;
-        self.write_ogg_page(data, 0x00, self.granule_position)?;
-        Ok(())
+        self.write_ogg_page(data, 0x00, self.granule_position);
     }
 
-    pub(super) fn finish(mut self) -> Result<Vec<u8>, anyhow::Error> {
-        self.write_ogg_page(&[], 0x04, self.granule_position)?;
-        Ok(self.buffer)
+    pub(super) fn finish(mut self) -> Vec<u8> {
+        self.write_ogg_page(&[], 0x04, self.granule_position);
+        self.buffer
     }
 
-    fn write_opus_head(&mut self) -> Result<(), anyhow::Error> {
+    fn write_opus_head(&mut self) {
         let mut packet = Vec::new();
         packet.extend_from_slice(b"OpusHead");
         packet.push(1);
@@ -45,11 +44,10 @@ impl OggOpusWriter {
         packet.extend_from_slice(&(0i16).to_le_bytes());
         packet.push(0);
 
-        self.write_ogg_page(&packet, 0x02, 0)?;
-        Ok(())
+        self.write_ogg_page(&packet, 0x02, 0);
     }
 
-    fn write_opus_tags(&mut self) -> Result<(), anyhow::Error> {
+    fn write_opus_tags(&mut self) {
         let mut packet = Vec::new();
         packet.extend_from_slice(b"OpusTags");
         let vendor = b"BVC";
@@ -57,16 +55,10 @@ impl OggOpusWriter {
         packet.extend_from_slice(vendor);
         packet.extend_from_slice(&(0u32).to_le_bytes());
 
-        self.write_ogg_page(&packet, 0x00, 0)?;
-        Ok(())
+        self.write_ogg_page(&packet, 0x00, 0);
     }
 
-    fn write_ogg_page(
-        &mut self,
-        data: &[u8],
-        header_type: u8,
-        granule: u64,
-    ) -> Result<(), anyhow::Error> {
+    fn write_ogg_page(&mut self, data: &[u8], header_type: u8, granule: u64) {
         assert!(
             data.len() <= 255 * 255,
             "Ogg packet too large for single page"
@@ -106,8 +98,6 @@ impl OggOpusWriter {
         let page_start = crc_offset - 22;
         let crc = Self::crc(&self.buffer[page_start..]);
         self.buffer[crc_offset..crc_offset + 4].copy_from_slice(&crc.to_le_bytes());
-
-        Ok(())
     }
 
     fn crc(data: &[u8]) -> u32 {

@@ -175,8 +175,6 @@ fn main() {
                 app,
                 backend.take().expect("backend taken once"),
                 #[cfg(feature = "bedrock-protocol")]
-                None,
-                #[cfg(feature = "bedrock-protocol")]
                 Some(Arc::clone(&harness_beacon_cache)),
                 #[cfg(feature = "bedrock-protocol")]
                 Some(Arc::clone(&harness_eject_injector)),
