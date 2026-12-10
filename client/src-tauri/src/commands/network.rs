@@ -134,6 +134,7 @@ pub(crate) async fn change_network_stream(
                 config.recording.enabled,
                 config.voice_websocket,
                 config.chat.enabled,
+                Some(config.protocol_version),
             )),
             Err(e) => {
                 curia::warn!("config fetch failed; using the stored port", {
@@ -156,8 +157,14 @@ pub(crate) async fn change_network_stream(
     // unasked server gives, and leaves the fallback transport worth trying. The two
     // wrong answers are not symmetric: assuming no fallback strands a player whose
     // UDP is blocked, while assuming one costs a TLS handshake that gets refused.
-    let (advertised_ports, advertised_scalar, recording_enabled, voice_websocket, chat_enabled) =
-        advertised.unwrap_or((Vec::new(), 0, true, true, true));
+    let (
+        advertised_ports,
+        advertised_scalar,
+        recording_enabled,
+        voice_websocket,
+        chat_enabled,
+        server_protocol,
+    ) = advertised.unwrap_or((Vec::new(), 0, true, true, true, None));
 
     crate::audio::AudioActionsManager::new(app.clone())
         .set_recording_allowed(recording_enabled)
@@ -258,6 +265,7 @@ pub(crate) async fn change_network_stream(
             plan,
             choice,
             voice_websocket,
+            server_protocol,
             identity,
             data.certificate_ca,
             data.certificate,
@@ -267,13 +275,20 @@ pub(crate) async fn change_network_stream(
     {
         Ok(()) => Ok(()),
         Err(e) => {
-            let certificate = e
-                .downcast_ref::<crate::network::ConnectFailure>()
+            let failure = e.downcast_ref::<crate::network::ConnectFailure>();
+            let certificate = failure
                 .map(|failure| failure.is_certificate())
                 .unwrap_or(false);
-            Err((certificate, format!("{:?}", e)))
+            let version_fault = failure.and_then(|failure| failure.version_fault_code());
+            Err((certificate, version_fault, format!("{:?}", e)))
         }
     };
+
+    // Refused before any dial, so there is no verdict or advertised port to invalidate, and
+    // the webview must route to the update screen rather than to transport advice.
+    if let Err((_, Some(code), detail)) = &outcome {
+        return Err(format!("VERSION_MISMATCH:{code}: {detail}"));
+    }
 
     match outcome {
         Ok(()) => {
@@ -294,7 +309,7 @@ pub(crate) async fn change_network_stream(
                 );
             }
         }
-        Err((certificate, detail)) => {
+        Err((certificate, _, detail)) => {
             curia::error!("voice connection failed", {
                 connected_server: server.clone(),
                 error: detail.clone(),

@@ -3,9 +3,11 @@ mod connect_outcome;
 mod health_manager;
 mod health_publisher;
 pub(crate) mod link;
+mod server_protocol_gate;
 mod stream_manager;
 
 pub(crate) use connect_failure::ConnectFailure;
+pub use server_protocol_gate::ServerProtocolGate;
 pub use connect_outcome::{AttemptResult, ConnectOutcome, FallbackReason};
 pub use health_publisher::HealthPublisher;
 
@@ -86,6 +88,7 @@ impl NetworkStreamManager {
                 None,
                 app_handle.clone(),
                 transport_stats.clone(),
+                None,
             )),
             app_handle: app_handle.clone(),
             health_manager,
@@ -124,11 +127,39 @@ impl NetworkStreamManager {
         // measurement: it says whether falling back is possible when the chosen transport
         // turns out not to carry, not whether the fallback is preferred.
         voice_websocket: bool,
+        // `ApiConfigResponse::protocol_version`, or `None` when the config read failed.
+        server_protocol: Option<String>,
         identity: String,
         ca_cert: String,
         cert: String,
         key: String,
     ) -> Result<(), Box<dyn Error>> {
+        let server_protocol = match ServerProtocolGate::admit(server_protocol.as_deref()) {
+            Ok(check) => check,
+            Err(check) => {
+                curia::warn!("refusing to dial an incompatible server", {
+                    client_version: check.client_version.clone(),
+                    server_version: check.server_version.clone(),
+                    client_too_old: check.client_too_old,
+                });
+                HealthPublisher::publish(
+                    &self.app_handle,
+                    common::structs::network::ConnectionHealth::VersionMismatch {
+                        client_version: check.client_version.clone(),
+                        server_version: check.server_version.clone(),
+                        client_too_old: check.client_too_old,
+                    },
+                );
+                return Err(Box::new(ConnectFailure::Incompatible {
+                    detail: format!(
+                        "server protocol {} is incompatible with client protocol {}",
+                        check.server_version, check.client_version
+                    ),
+                    client_too_old: check.client_too_old,
+                }));
+            }
+        };
+
         self.stop().await?;
 
         // A client with no IPv6 candidates stays on the plain IPv4 socket that every
@@ -211,6 +242,7 @@ impl NetworkStreamManager {
             Some(link.clone()),
             self.app_handle.clone(),
             self.transport_stats.clone(),
+            server_protocol,
         ));
 
         self.input.start().await?;
@@ -727,6 +759,7 @@ impl NetworkStreamManager {
             None,
             self.app_handle.clone(),
             self.transport_stats.clone(),
+            None,
         ));
 
         Ok(())

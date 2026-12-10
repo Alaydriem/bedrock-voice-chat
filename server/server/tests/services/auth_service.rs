@@ -277,13 +277,33 @@ fn check_protocol_refuses_an_absent_version() {
 }
 
 #[test]
-fn check_protocol_refuses_another_minor() {
+fn check_protocol_accepts_a_newer_client_minor() {
     let (major, minor) = ProtocolVersions::major_minor();
 
     assert!(
         bvc_server_lib::services::AuthService::check_protocol(Some(&format!(
             "{major}.{}.0",
             minor + 1
+        )))
+        .is_ok()
+    );
+}
+
+#[test]
+fn check_protocol_refuses_another_major() {
+    let (major, minor) = ProtocolVersions::major_minor();
+
+    assert!(
+        bvc_server_lib::services::AuthService::check_protocol(Some(&format!(
+            "{}.0.0",
+            major + 1
+        )))
+        .is_err()
+    );
+    assert!(
+        bvc_server_lib::services::AuthService::check_protocol(Some(&format!(
+            "{}.{minor}.0",
+            major - 1
         )))
         .is_err()
     );

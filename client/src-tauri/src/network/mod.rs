@@ -28,7 +28,9 @@ pub use connection_reset::ConnectionReset;
 pub use server_endpoint_expiry::ServerEndpointExpiry;
 pub use server_endpoint_service::ServerEndpointService;
 pub(crate) use stream::ConnectFailure;
-pub use stream::{AttemptResult, ConnectOutcome, FallbackReason, HealthPublisher};
+pub use stream::{
+    AttemptResult, ConnectOutcome, FallbackReason, HealthPublisher, ServerProtocolGate,
+};
 pub(crate) use stream::NetworkStreamManager;
 pub(crate) use stream::link::MtlsClientConfig;
 pub use transport_verdict::TransportVerdict;

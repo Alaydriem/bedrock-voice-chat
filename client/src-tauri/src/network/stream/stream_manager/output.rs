@@ -1,7 +1,9 @@
 use crate::NetworkPacket;
 use crate::network::stream::link::DatagramLink;
 use bytes::Bytes;
+use common::response::api::config::ProtocolCompatibility;
 use common::structs::packet::{DebugPacket, QuicNetworkPacket};
+use std::collections::HashSet;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
@@ -25,6 +27,9 @@ pub(crate) struct OutputStream {
     shutdown: Arc<AtomicBool>,
     app_handle: tauri::AppHandle,
     transport_stats: Arc<crate::diagnostics::TransportStats>,
+    /// The server's protocol, when `/api/config` reported it. Packet types its minor
+    /// cannot decode are not sent; `None` sends everything.
+    server: Option<ProtocolCompatibility>,
 }
 
 impl common::traits::StreamTrait for OutputStream {
@@ -61,6 +66,7 @@ impl common::traits::StreamTrait for OutputStream {
         let identity = self.identity.clone();
         let app_handle = self.app_handle.clone();
         let transport_stats = self.transport_stats.clone();
+        let server = self.server.clone();
 
         let shutdown = self.shutdown.clone();
         jobs.push(tokio::spawn(async move {
@@ -96,6 +102,7 @@ impl common::traits::StreamTrait for OutputStream {
             }
 
             let mut error_count = 0;
+            let mut withheld: HashSet<String> = HashSet::new();
             #[allow(irrefutable_let_patterns)]
             while let packet = rx.recv_async().await {
                 match packet {
@@ -106,6 +113,19 @@ impl common::traits::StreamTrait for OutputStream {
                         }
 
                         let quic_network_packet = network_packet.data;
+
+                        if let Some(server) = &server
+                            && !server.server_reads(&quic_network_packet.packet_type)
+                        {
+                            let packet_type = format!("{:?}", quic_network_packet.packet_type);
+                            if withheld.insert(packet_type.clone()) {
+                                curia::debug!("dropping a packet type the server cannot read", {
+                                    packet_type: packet_type,
+                                    server_version: server.server_version.clone(),
+                                });
+                            }
+                            continue;
+                        }
 
                         // Send immediately for real-time performance
                         match quic_network_packet.to_datagram() {
@@ -166,6 +186,7 @@ impl OutputStream {
         link: Option<DatagramLink>,
         app_handle: tauri::AppHandle,
         transport_stats: Arc<crate::diagnostics::TransportStats>,
+        server: Option<ProtocolCompatibility>,
     ) -> Self {
         Self {
             bus: consumer.clone(),
@@ -175,6 +196,7 @@ impl OutputStream {
             shutdown: Arc::new(AtomicBool::new(false)),
             app_handle: app_handle.clone(),
             transport_stats,
+            server,
         }
     }
 }

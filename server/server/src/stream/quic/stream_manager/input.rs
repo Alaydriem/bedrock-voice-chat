@@ -4,9 +4,10 @@ use crate::stream::quic::{ServerInputPacket, WebhookReceiver};
 use crate::stream::session::SessionLink;
 use anyhow::Error;
 use bytes::Bytes;
+use common::response::api::config::ProtocolCompatibility;
 use common::structs::packet::{
     ConnectionEventType, PacketSender, PacketType, PlayerPresenceEvent, QuicNetworkPacket,
-    QuicNetworkPacketData, ServerErrorPacket, ServerErrorType,
+    QuicNetworkPacketData, ServerErrorPacket,
 };
 use common::traits::StreamTrait;
 use moka::sync::Cache;
@@ -177,44 +178,26 @@ impl StreamTrait for InputStream {
                                     }
                                     PacketType::Debug => match &packet.data {
                                         QuicNetworkPacketData::Debug(d) => {
-                                            if let (Ok(client_version), Ok(server_version)) = (
-                                                semver::Version::parse(&d.version),
-                                                semver::Version::parse(
-                                                    common::consts::version::PROTOCOL_VERSION,
-                                                ),
-                                            ) {
-                                                // Reject if client major.minor is older than server
-                                                if client_version.major < server_version.major
-                                                    || (client_version.major
-                                                        == server_version.major
-                                                        && client_version.minor
-                                                            < server_version.minor)
-                                                {
-                                                    let error_packet = ServerErrorPacket {
-                                                        error_type: ServerErrorType::VersionIncompatible {
-                                                            client_version: d.version.clone(),
-                                                            server_version: common::consts::version::PROTOCOL_VERSION.to_string()
-                                                        },
-                                                        message: format!(
-                                                            "Client version {} is too old. Server requires {}+. Please update your client.",
-                                                            &d.version, common::consts::version::PROTOCOL_VERSION
-                                                        )
-                                                    };
-
-                                                    let error_net = QuicNetworkPacket {
-                                                        packet_type: PacketType::ServerError,
-                                                        data: QuicNetworkPacketData::ServerError(
-                                                            error_packet,
-                                                        ),
-                                                                                                            // Not a server fan-out, so this envelope carries no sequence.
-                                                        ..Default::default()
-                                                    };
-                                                    if let Ok(bytes) = error_net.to_datagram() {
-                                                        let _ = link.send(Bytes::from(bytes));
-                                                    }
-
-                                                    break;
+                                            let check = ProtocolCompatibility::between(
+                                                common::consts::version::PROTOCOL_VERSION,
+                                                &d.version,
+                                            );
+                                            if let Some(error_packet) =
+                                                ServerErrorPacket::for_protocol(&check)
+                                            {
+                                                let error_net = QuicNetworkPacket {
+                                                    packet_type: PacketType::ServerError,
+                                                    data: QuicNetworkPacketData::ServerError(
+                                                        error_packet,
+                                                    ),
+                                                    // Not a server fan-out, so this envelope carries no sequence.
+                                                    ..Default::default()
+                                                };
+                                                if let Ok(bytes) = error_net.to_datagram() {
+                                                    let _ = link.send(Bytes::from(bytes));
                                                 }
+
+                                                break;
                                             }
                                         }
                                         _ => {}
