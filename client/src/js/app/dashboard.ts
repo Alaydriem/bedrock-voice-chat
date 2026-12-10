@@ -1001,7 +1001,14 @@ export default class Dashboard extends BVCApp {
             BootProgress.shared().step("Voice path", "ok");
         } catch (e) {
             const errStr = String(e);
-            if (errStr.includes("DNS_FAIL")) {
+            const versionFault = /VERSION_MISMATCH:(VER0[12])/.exec(errStr)?.[1];
+            if (versionFault) {
+                // Refused before any dial, so the transport advice the branches below give
+                // would send the user to fix something that is not broken.
+                error("voice server protocol is incompatible", { error: errStr });
+                BootProgress.shared().step("Voice path", "bad", I18n.t("Incompatible"));
+                this.redirect(`/error?code=${versionFault}`);
+            } else if (errStr.includes("DNS_FAIL")) {
                 error(`DNS resolution failed: ${e}`);
                 BootProgress.shared().step("Voice path", "bad", I18n.t("DNS lookup failed"));
                 this.redirect("/error?code=DNS01");

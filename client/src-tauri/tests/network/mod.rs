@@ -8,6 +8,7 @@ mod dns_script;
 mod local_http_server;
 mod remote_image_fetcher;
 mod server_endpoint_service;
+mod stream;
 mod transport_verdict;
 
 use dns_answer_builder::DnsAnswerBuilder;

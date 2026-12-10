@@ -17,6 +17,11 @@ pub(crate) enum ConnectFailure {
 
     #[error("{detail}")]
     Unreachable { detail: String },
+
+    // Decided before any dial from the server's advertised protocol, so neither transport
+    // is tried and nothing is demoted.
+    #[error("{detail}")]
+    Incompatible { detail: String, client_too_old: bool },
 }
 
 impl ConnectFailure {
@@ -26,7 +31,25 @@ impl ConnectFailure {
 
     pub(crate) fn detail(&self) -> &str {
         match self {
-            Self::Certificate { detail } | Self::Unreachable { detail } => detail,
+            Self::Certificate { detail }
+            | Self::Unreachable { detail }
+            | Self::Incompatible { detail, .. } => detail,
+        }
+    }
+
+    /// The fault code the webview routes an incompatible server to, VER01 when this client
+    /// is the side to update and VER02 when the server is.
+    pub(crate) fn version_fault_code(&self) -> Option<&'static str> {
+        match self {
+            Self::Incompatible {
+                client_too_old: true,
+                ..
+            } => Some("VER01"),
+            Self::Incompatible {
+                client_too_old: false,
+                ..
+            } => Some("VER02"),
+            _ => None,
         }
     }
 }

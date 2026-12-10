@@ -611,7 +611,11 @@ impl PacketRouter {
                     let health_event = ConnectionHealth::VersionMismatch {
                         client_version: client_version.clone(),
                         server_version: server_version.clone(),
-                        client_too_old: true,
+                        client_too_old: common::response::api::config::ProtocolCompatibility::between(
+                            server_version,
+                            client_version,
+                        )
+                        .client_too_old,
                     };
                     curia::debug!("publishing connection health", {
                         health: format!("{health_event:?}"),

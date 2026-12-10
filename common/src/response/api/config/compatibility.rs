@@ -2,13 +2,18 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::ProtocolFault;
+use crate::structs::packet::PacketType;
 
-/// Whether this client and a server speak the same protocol.
+/// Whether this client can speak to a server.
 ///
 /// Separate from reachability on purpose: a server can answer perfectly and still be
 /// unusable, and "nothing at that address" and "that server speaks a different
-/// protocol" send someone to entirely different places. Only major and minor are
-/// compared — patch releases do not change the wire format.
+/// protocol" send someone to entirely different places.
+///
+/// A major is a new protocol, so the majors must match in both directions. A minor adds
+/// protocol without changing what exists, so a client at or above the server's minor is
+/// compatible and a client below it must update. A patch does not change the wire format
+/// and is not compared.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "./../../client/src/js/bindings/")]
 pub struct ProtocolCompatibility {
@@ -27,9 +32,19 @@ impl ProtocolCompatibility {
         Self {
             server_version: server_version.to_string(),
             client_version: client_version.to_string(),
-            compatible: server == client,
+            compatible: server.0 == client.0 && client.1 >= server.1,
             client_too_old: client < server,
         }
+    }
+
+    /// Whether a compatible server knows the protocol added in `minor` of its major.
+    pub fn server_has_minor(&self, minor: u32) -> bool {
+        self.compatible && Self::major_minor(&self.server_version).1 >= minor
+    }
+
+    /// Whether the server can decode a packet of this type.
+    pub fn server_reads(&self, packet: &PacketType) -> bool {
+        self.server_has_minor(packet.minor_introduced())
     }
 
     /// Which side is behind for an incompatible pair, or `None` when they match.
@@ -42,13 +57,7 @@ impl ProtocolCompatibility {
     }
 
     fn major_minor(version: &str) -> (u32, u32) {
-        let parts: Vec<u32> = version
-            .split('.')
-            .filter_map(|part| part.parse().ok())
-            .collect();
-        (
-            parts.first().copied().unwrap_or(0),
-            parts.get(1).copied().unwrap_or(0),
-        )
+        let mut parts = version.split('.').filter_map(|part| part.parse().ok());
+        (parts.next().unwrap_or(0), parts.next().unwrap_or(0))
     }
 }

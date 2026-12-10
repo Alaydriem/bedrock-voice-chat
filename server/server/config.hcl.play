@@ -1,0 +1,9 @@
+server {
+    port = 28280
+
+    tls {
+        play {
+            address = "104.6.188.20"
+        }
+    }
+}

@@ -571,7 +571,7 @@ msgstr ""
 msgid "Capturing"
 msgstr ""
 
-#: src/js/app/dashboard.ts:1012
+#: src/js/app/dashboard.ts:1019
 msgid "certificate rejected"
 msgstr ""
 
@@ -795,7 +795,7 @@ msgstr ""
 msgid "Connect"
 msgstr ""
 
-#: src/js/app/dashboard.ts:1024
+#: src/js/app/dashboard.ts:1031
 msgid "connect failed"
 msgstr ""
 
@@ -1059,7 +1059,7 @@ msgstr ""
 msgid "Display language"
 msgstr ""
 
-#: src/js/app/dashboard.ts:1006
+#: src/js/app/dashboard.ts:1013
 msgid "DNS lookup failed"
 msgstr ""
 
@@ -1377,6 +1377,7 @@ msgstr ""
 msgid "In range, not on voice — they will not hear you"
 msgstr ""
 
+#: src/js/app/dashboard.ts:1009
 #: src/js/app/error/FaultCatalog.ts:141
 #: src/js/app/error/FaultCatalog.ts:155
 msgid "Incompatible"
@@ -1845,7 +1846,7 @@ msgstr ""
 msgid "NO VOICE PATH"
 msgstr ""
 
-#: src/js/app/dashboard.ts:1020
+#: src/js/app/dashboard.ts:1027
 msgid "no voice transport"
 msgstr ""
 
@@ -2720,7 +2721,7 @@ msgstr ""
 msgid "Server addresses cannot contain spaces"
 msgstr ""
 
-#: src/js/app/dashboard.ts:1016
+#: src/js/app/dashboard.ts:1023
 msgid "server certificate"
 msgstr ""
 
