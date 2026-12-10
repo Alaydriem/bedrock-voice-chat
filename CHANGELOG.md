@@ -1,3 +1,10 @@
+# [1.0.0-beta.29](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.28...v1.0.0-beta.29) (2026-12-10)
+
+
+### Features
+
+* cpal-18 ([9673f85](https://github.com/Alaydriem/bedrock-voice-chat/commit/9673f8537926287d55b76295d31df932184ea918)), closes [#196](https://github.com/Alaydriem/bedrock-voice-chat/issues/196)
+
 # [1.0.0-beta.28](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.27...v1.0.0-beta.28) (2026-12-10)
 
 

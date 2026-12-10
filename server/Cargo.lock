@@ -721,7 +721,7 @@ dependencies = [
 
 [[package]]
 name = "bedrock-voice-chat-server"
-version = "1.0.0-beta.28"
+version = "1.0.0-beta.29"
 dependencies = [
  "anstyle-query",
  "anyhow",
