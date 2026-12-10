@@ -28,7 +28,7 @@
       "versionCode": 1000529
     },
     "iOS": {
-      "minimumSystemVersion": "26.0",
+      "minimumSystemVersion": "18.0",
       "bundleVersion": "1000529",
       "infoPlist": "./Info.ios.plist"
     },
