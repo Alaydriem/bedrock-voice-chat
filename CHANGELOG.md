@@ -30,6 +30,38 @@
 * powernukkitx mod ([3f7bf42](https://github.com/Alaydriem/bedrock-voice-chat/commit/3f7bf426bb983cc781fd4f57539d36adec5d848f))
 * svc <-> bvc group link ([bf1763f](https://github.com/Alaydriem/bedrock-voice-chat/commit/bf1763fd46b1da6ed27fd278ac295ea642e9b936))
 
+# [1.0.0-beta.28](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.27...v1.0.0-beta.28) (2026-12-10)
+
+
+### Bug Fixes
+
+* android launcher issue ([b015b29](https://github.com/Alaydriem/bedrock-voice-chat/commit/b015b29a106055557f013013150cf86033581d1c))
+* bvc<->svc group mappings ([c70a08d](https://github.com/Alaydriem/bedrock-voice-chat/commit/c70a08dd80545feee491a1354635b67fdacd55d9))
+* client changes ([b79b1ca](https://github.com/Alaydriem/bedrock-voice-chat/commit/b79b1ca678a5abaa0a9c7d0c804979b96928861c))
+* fixes svc bridging issue where player frame connected multiple ([4c2b4a7](https://github.com/Alaydriem/bedrock-voice-chat/commit/4c2b4a780ffe8ab624cf9885d8b876082fb108e1))
+* floodgate identity mapping ([4c9c3b8](https://github.com/Alaydriem/bedrock-voice-chat/commit/4c9c3b81791cba380f5f5beb4887827be2ef2c53))
+* floodgate identity mapping improvements ([d3e6812](https://github.com/Alaydriem/bedrock-voice-chat/commit/d3e6812cd56077d96285e6c746034a3bcd0e9d04))
+* more svc <-> bvc pairing fixes ([bbcf78e](https://github.com/Alaydriem/bedrock-voice-chat/commit/bbcf78e13acead4303c606f78a0854c026c7db52))
+* player position makers ([dd59ac2](https://github.com/Alaydriem/bedrock-voice-chat/commit/dd59ac2b1ad1986e5e81e1ed588fcc01427dd888))
+* player telemetry data scrubbing ([#298](https://github.com/Alaydriem/bedrock-voice-chat/issues/298)) ([e7885a4](https://github.com/Alaydriem/bedrock-voice-chat/commit/e7885a4e38d94ad28a3fa67ab6524e5183471b8b))
+* rebase issues ([96068b4](https://github.com/Alaydriem/bedrock-voice-chat/commit/96068b4012661a50f6780bfe13ce7c4313a3f3ba))
+* **registry:** stop /api/config waiting on the registry ([#280](https://github.com/Alaydriem/bedrock-voice-chat/issues/280)) ([e3957a3](https://github.com/Alaydriem/bedrock-voice-chat/commit/e3957a32def4aa502c8b59733b64993a4c1565f7))
+* reqwest http2 broken Microsoft auth logins ([3b820d8](https://github.com/Alaydriem/bedrock-voice-chat/commit/3b820d83b624d8c01fd0b1dc1d2e4909f9298296))
+* sentry logging improvements ([#286](https://github.com/Alaydriem/bedrock-voice-chat/issues/286)) ([b665fa0](https://github.com/Alaydriem/bedrock-voice-chat/commit/b665fa05cbcc4a531e6b95cdba6d803584ce2a39))
+* svc/bvc fixes ([a08dba8](https://github.com/Alaydriem/bedrock-voice-chat/commit/a08dba89af5d97b76f190362b60ee73241a9f06d))
+
+
+### Features
+
+* add missing phase 3 CA code ([d763b0a](https://github.com/Alaydriem/bedrock-voice-chat/commit/d763b0a2b8ae7bf0792a0bf886acfc41d3fa5b98))
+* cpal-18 ([9673f85](https://github.com/Alaydriem/bedrock-voice-chat/commit/9673f8537926287d55b76295d31df932184ea918)), closes [#196](https://github.com/Alaydriem/bedrock-voice-chat/issues/196)
+* custom dimensions ([c17d64f](https://github.com/Alaydriem/bedrock-voice-chat/commit/c17d64ff98a5683353da11473363828853d677b3))
+* play ca improvements ([#288](https://github.com/Alaydriem/bedrock-voice-chat/issues/288)) ([1b43c02](https://github.com/Alaydriem/bedrock-voice-chat/commit/1b43c027e6c32e4aee8410cfdfa1119355a1c218))
+* play zone certificates (phase 1) ([#283](https://github.com/Alaydriem/bedrock-voice-chat/issues/283)) ([bea3ca4](https://github.com/Alaydriem/bedrock-voice-chat/commit/bea3ca4ca72994328d2baf8d34694eadafe398e8))
+* post-quantum TLS and certificate authorities for beta.28 ([12088bb](https://github.com/Alaydriem/bedrock-voice-chat/commit/12088bb74a99c44a15c4d3da7155ac222dfa6a84))
+* powernukkitx mod ([3f7bf42](https://github.com/Alaydriem/bedrock-voice-chat/commit/3f7bf426bb983cc781fd4f57539d36adec5d848f))
+* svc <-> bvc group link ([bf1763f](https://github.com/Alaydriem/bedrock-voice-chat/commit/bf1763fd46b1da6ed27fd278ac295ea642e9b936))
+
 # [1.0.0-beta.27](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.26...v1.0.0-beta.27) (2026-10-30)
 
 
