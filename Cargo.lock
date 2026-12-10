@@ -1087,8 +1087,8 @@ dependencies = [
 
 [[package]]
 name = "bedrock-client"
-version = "26.70.0"
-source = "git+https://github.com/alaydriem/bedrock-protocol-rs?tag=26.70.0#6e4a87e1573b987b0809b52bf72ed0ee1aca0dc8"
+version = "26.70.2"
+source = "git+https://github.com/alaydriem/bedrock-protocol-rs?tag=26.70.2#52f42fe6debbdf47c47904278f5d663e9ccba206"
 dependencies = [
  "base64 0.22.1",
  "bedrock-network",
@@ -1105,8 +1105,8 @@ dependencies = [
 
 [[package]]
 name = "bedrock-network"
-version = "26.70.0"
-source = "git+https://github.com/alaydriem/bedrock-protocol-rs?tag=26.70.0#6e4a87e1573b987b0809b52bf72ed0ee1aca0dc8"
+version = "26.70.2"
+source = "git+https://github.com/alaydriem/bedrock-protocol-rs?tag=26.70.2#52f42fe6debbdf47c47904278f5d663e9ccba206"
 dependencies = [
  "aes 0.9.3",
  "base64 0.23.1",
@@ -1132,8 +1132,8 @@ dependencies = [
 
 [[package]]
 name = "bedrock-protocol"
-version = "26.70.0"
-source = "git+https://github.com/alaydriem/bedrock-protocol-rs?tag=26.70.0#6e4a87e1573b987b0809b52bf72ed0ee1aca0dc8"
+version = "26.70.2"
+source = "git+https://github.com/alaydriem/bedrock-protocol-rs?tag=26.70.2#52f42fe6debbdf47c47904278f5d663e9ccba206"
 dependencies = [
  "aes 0.9.3",
  "aes-gcm 0.11.1",
@@ -1172,8 +1172,8 @@ dependencies = [
 
 [[package]]
 name = "bedrock-server"
-version = "26.70.0"
-source = "git+https://github.com/alaydriem/bedrock-protocol-rs?tag=26.70.0#6e4a87e1573b987b0809b52bf72ed0ee1aca0dc8"
+version = "26.70.2"
+source = "git+https://github.com/alaydriem/bedrock-protocol-rs?tag=26.70.2#52f42fe6debbdf47c47904278f5d663e9ccba206"
 dependencies = [
  "base64 0.22.1",
  "bedrock-network",
