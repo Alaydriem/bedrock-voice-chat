@@ -6,7 +6,6 @@ use std::time::Duration;
 use common::bedrock_protocol::{
     AdvertisedVersion, AuthInfo, AuthManager, DisconnectPacket, Proxy, ProxyConfig, RealmConfig,
     Session, SpliceFailure,
-    config::FrontendProtocol,
     protocol::packets::generated::misc::text::TextPacket,
     protocol::types::generated::{AuthorAndMessage, TextPacketBody, TextPacketType},
     proxy::{WarmPool, WarmTarget},
@@ -278,7 +277,6 @@ impl BedrockProxyManager {
             };
 
             let config = listen_scope.restrict(ProxyConfig {
-                frontend: FrontendProtocol::Nethernet,
                 listen: bind_addr,
                 realm: proxy_config_realm,
                 motd,
