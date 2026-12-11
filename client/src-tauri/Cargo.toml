@@ -131,6 +131,11 @@ windows-targets = { version = "^0.53.0" }
 jni = "0.21"
 ndk-context = "0.1"
 
+# Raw Objective-C messaging for the WKWebView tweak in `lib.rs` (scroll-view inset behaviour).
+# Already in the tree through wry, so this adds no new download.
+[target."cfg(target_os = \"ios\")".dependencies]
+objc2 = "0.6"
+
 # System properties (Android) and sysctl (iOS), read by `DeviceProbe` for Sentry.
 [target."cfg(any(target_os = \"android\", target_os = \"ios\"))".dependencies]
 libc = "0.2"

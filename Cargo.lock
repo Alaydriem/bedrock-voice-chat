@@ -1223,6 +1223,7 @@ dependencies = [
  "moka",
  "nano-wal",
  "ndk-context",
+ "objc2",
  "once_cell",
  "open-feature",
  "openmls",

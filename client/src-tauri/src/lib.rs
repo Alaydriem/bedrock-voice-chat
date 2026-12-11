@@ -409,6 +409,30 @@ pub fn run() {
             crate::commands::iap::iap_refresh,
         ])
         .setup(move |app| {
+            // iOS: stop UIKit from feeding the safe-area insets into the webview's scroll view.
+            // With `viewport-fit=cover` WebKit lays the page out full-bleed, but once the
+            // keyboard has been shown and hidden it recomputes the layout viewport as the frame
+            // minus those adjusted insets. The body (`100dvh`) and the fixed stage then shrink by
+            // the top+bottom inset, leaving a white band under the footer and pushing the primary
+            // buttons underneath it. Capacitor ships the same setting by default.
+            #[cfg(target_os = "ios")]
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.with_webview(|webview| unsafe {
+                    use objc2::runtime::AnyObject;
+                    let wk = webview.inner() as *mut AnyObject;
+                    if wk.is_null() {
+                        return;
+                    }
+                    let scroll_view: *mut AnyObject = objc2::msg_send![&*wk, scrollView];
+                    if scroll_view.is_null() {
+                        return;
+                    }
+                    // UIScrollViewContentInsetAdjustmentNever = 2
+                    let never: isize = 2;
+                    let _: () = objc2::msg_send![&*scroll_view, setContentInsetAdjustmentBehavior: never];
+                    curia::debug!("disabled safe-area content inset adjustment on the iOS webview scroll view");
+                });
+            }
             // Set Windows timer resolution for high-precision audio timing
             #[cfg(target_os = "windows")]
             {
