@@ -427,6 +427,9 @@ jobs:
         run: |
           Invoke-WebRequest -Uri "https://download.steinberg.net/sdk_downloads/ASIO-SDK_2.3.4_2025-10-15.zip" -OutFile "asiosdk.zip"
           Expand-Archive -Path "asiosdk.zip" -DestinationPath "." -Force
+          # Cargo run from the workspace root never reads client/src-tauri/.cargo/config.toml.
+          # Without this, asio-sys downloads Steinberg's unversioned SDK, which it cannot build.
+          echo "CPAL_ASIO_DIR=$PWD\ASIOSDK" >> $env:GITHUB_ENV
 
       - name: Set up LIBCLANG environment
         shell: powershell
@@ -755,6 +758,9 @@ jobs:
         run: |
           Invoke-WebRequest -Uri "https://download.steinberg.net/sdk_downloads/ASIO-SDK_2.3.4_2025-10-15.zip" -OutFile "asiosdk.zip"
           Expand-Archive -Path "asiosdk.zip" -DestinationPath "." -Force
+          # Cargo run from the workspace root never reads client/src-tauri/.cargo/config.toml.
+          # Without this, asio-sys downloads Steinberg's unversioned SDK, which it cannot build.
+          echo "CPAL_ASIO_DIR=$PWD\ASIOSDK" >> $env:GITHUB_ENV
 
       - name: Set up LIBCLANG environment
         shell: powershell
