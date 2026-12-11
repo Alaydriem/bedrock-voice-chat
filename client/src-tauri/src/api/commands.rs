@@ -19,7 +19,7 @@ pub(crate) async fn api_initialize_client(
     pem: String,
 ) -> Result<(), String> {
     // Resolved before the state lock is taken: a lookup can run for seconds.
-    let resolved = endpoints.refresh(&endpoint).await?;
+    let resolved = endpoints.refresh(&endpoint).await.map_err(|e| e.to_string())?;
     let mut state = app_state.lock().await;
     state
         .initialize_api_client(endpoint, resolved, cert, pem)
@@ -40,7 +40,7 @@ pub(crate) async fn api_pool_client(
     pem: String,
 ) -> Result<(), String> {
     // Resolved before the state lock is taken: a lookup can run for seconds.
-    let resolved = endpoints.resolve(&endpoint).await?;
+    let resolved = endpoints.resolve(&endpoint).await.map_err(|e| e.to_string())?;
     let state = app_state.lock().await;
     state
         .pool_api_client(endpoint, resolved, cert, pem)

@@ -16,6 +16,7 @@
 //! BvcNative.destroyServer(handle);
 //! ```
 
+pub mod client;
 mod error;
 mod host_kind_sealed;
 mod host_kind_slot;

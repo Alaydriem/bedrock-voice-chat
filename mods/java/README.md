@@ -22,6 +22,19 @@ minimum-players: 1
 use-embedded-server: false
 ```
 
+`bvc-server` takes the same address players type into the BVC app, including a
+play name such as `https://brave-otter.play.bedrockvc.stream`. The port is
+optional. Without one, the mod finds the port the way the app does: the
+`_bvc._tcp` SRV record for the name, then the first of ports 443 and 28280 that
+accepts a connection.
+
+In external mode the mod's requests and its chat channel go through the native
+library that also runs the embedded server, so the mod trusts exactly the
+certificates the BVC apps trust. The library loads at startup in both modes. If
+it cannot load, external mode logs one error and stays off. See
+[TLS errors in external mode](#tls-errors-in-external-mode) for setups that
+connect from a browser but not from the mod.
+
 **Embedded** — the mod runs a BVC server inside the Minecraft server process.
 `embedded-config` configures it, and `bvc-server` is ignored.
 
@@ -78,7 +91,20 @@ embedded-config:
 ```
 
 Write the empty braces. In YAML, `play:` with nothing after it is null, and a
-null block leaves play mode off. In Fabric's JSON, write `"play": {}`.
+null block leaves play mode off. In Fabric's JSON, write `"play": {}`:
+
+```json
+{
+  "use-embedded-server": true,
+  "embedded-config": {
+    "server": {
+      "port": 8444,
+      "quic_port": 8443,
+      "tls": { "play": {} }
+    }
+  }
+}
+```
 
 `play.address` is optional. It is the public IP players reach, and the registry
 publishes it as the name's DNS record. Unset, the registry uses the address it
@@ -117,6 +143,22 @@ embedded-config:
 ```
 
 Supported providers: `cloudflare`, `acme-dns`.
+
+## TLS errors in external mode
+
+The mod checks the server once at startup and logs one error when TLS stops it.
+The same error is logged again only after a request has succeeded in between.
+
+| Message starts with | Cause | Fix |
+| --- | --- | --- |
+| The BVC server at … does not offer TLS 1.3 | A reverse proxy or server that offers only TLS 1.2 | Turn on TLS 1.3 in the proxy in front of BVC |
+| The certificate for … is not trusted | A self-signed certificate, or one that chains to a root only your JVM trusts | Use `tls.acme` or `tls.play` on the server |
+| The certificate for … does not include that name | `bvc-server` names a host the certificate does not list | Set `bvc-server` to a name on the certificate |
+| The certificate for … has expired | The server's certificate has expired | Renew it, or use `tls.acme` or `tls.play`, which renew on their own |
+| The certificate for … is not valid for that name | A play certificate for a name outside the play zone, or a play name with a certificate not issued by the play CA | Use the name and certificate the registry issued |
+
+A server that is down at startup gives a warning instead
+(`Cannot reach the BVC server at … yet`), and the mod keeps trying.
 
 ## Environment overrides
 
@@ -218,6 +260,17 @@ The generator lives in `server/server/src/config/kotlin_export/`. Everything in
 the server config is exported by default; the carve-outs are an explicit list in
 `KotlinExporter::CARVE_OUTS`, and a carve-out path that no longer resolves to a
 real field is a hard error rather than a silent leak.
+
+### External-mode client
+
+External mode reaches its server through `bvc_server_lib`, not the JDK HTTP
+client: `bvc_client_create`, `bvc_client_request` and `bvc_client_destroy` for
+requests, and `bvc_chat_socket_open`, `_send`, `_drain` and `_close` for the chat
+channel. Failures come back through `bvc_get_last_error` as JSON with a `kind`
+(`tls13_unsupported`, `certificate_untrusted`, `certificate_name_mismatch`,
+`certificate_expired`, `certificate_invalid`, `resolve`, `connect`, `timeout`,
+`protocol`). The Rust side is `server/server/src/ffi/client/`; the Kotlin side is
+`ExternalServerLink`, `NativeHttpTransport` and `NativeChatSocket`.
 
 ### Tests
 

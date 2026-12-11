@@ -373,7 +373,7 @@ impl ConnectionHealthManager {
             Ok(endpoint) => endpoint.base_url(),
             Err(e) => {
                 curia::warn!("the server address could not be resolved for a probe", {
-                    error: e,
+                    error: e.to_string(),
                 });
                 return ProbeResult::Unavailable;
             }

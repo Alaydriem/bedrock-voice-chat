@@ -5,6 +5,9 @@ pub mod chat;
 pub mod communication;
 pub mod crypto_error;
 pub mod discord_link_error;
+pub mod endpoint_error;
+#[cfg(feature = "net")]
+pub mod mod_client_error;
 pub mod pairing;
 pub mod peer_wire;
 pub mod play_zone_error;
@@ -19,6 +22,9 @@ pub use communication::{
 };
 pub use crypto_error::CryptoError;
 pub use discord_link_error::DiscordLinkError;
+pub use endpoint_error::EndpointError;
+#[cfg(feature = "net")]
+pub use mod_client_error::ModClientError;
 pub use pairing::PairingCodeError;
 pub use peer_wire::PeerWireError;
 pub use play_zone_error::PlayZoneError;

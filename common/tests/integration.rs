@@ -1,6 +1,7 @@
 mod auth;
 mod crypto;
 mod encoding;
+mod errors;
 mod game_data;
 mod logging;
 mod net;

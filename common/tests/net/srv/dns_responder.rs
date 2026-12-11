@@ -1,6 +1,6 @@
 use std::net::SocketAddr;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use hickory_proto::op::Message;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -9,10 +9,12 @@ use tokio::task::JoinHandle;
 
 use super::{DnsAnswerBuilder, DnsScript};
 
-/// A DNS server on loopback, UDP and TCP on one port, that answers from a script.
+/// A DNS server on loopback, UDP and TCP on one port, that answers from a script a test can
+/// change.
 pub struct DnsResponder {
     addr: SocketAddr,
     queries: Arc<AtomicUsize>,
+    script: Arc<Mutex<DnsScript>>,
     tasks: Vec<JoinHandle<()>>,
 }
 
@@ -21,13 +23,15 @@ impl DnsResponder {
         let (udp, tcp) = Self::bind_pair().await;
         let addr = udp.local_addr().expect("a bound address");
         let queries = Arc::new(AtomicUsize::new(0));
+        let script = Arc::new(Mutex::new(script));
 
         let udp_task = tokio::spawn(Self::serve_udp(udp, script.clone(), queries.clone()));
-        let tcp_task = tokio::spawn(Self::serve_tcp(tcp, script, queries.clone()));
+        let tcp_task = tokio::spawn(Self::serve_tcp(tcp, script.clone(), queries.clone()));
 
         Self {
             addr,
             queries,
+            script,
             tasks: vec![udp_task, tcp_task],
         }
     }
@@ -41,6 +45,16 @@ impl DnsResponder {
         self.queries.load(Ordering::SeqCst)
     }
 
+    // Replaces the script for every query after this call.
+    #[allow(dead_code)]
+    pub fn answer_with(&self, script: DnsScript) {
+        *self.script.lock().expect("an unpoisoned script") = script;
+    }
+
+    fn current(script: &Mutex<DnsScript>) -> DnsScript {
+        script.lock().expect("an unpoisoned script").clone()
+    }
+
     async fn bind_pair() -> (UdpSocket, TcpListener) {
         for _ in 0..50 {
             let udp = UdpSocket::bind("127.0.0.1:0").await.expect("a UDP socket");
@@ -52,7 +66,7 @@ impl DnsResponder {
         panic!("no port was free for both UDP and TCP");
     }
 
-    async fn serve_udp(socket: UdpSocket, script: DnsScript, queries: Arc<AtomicUsize>) {
+    async fn serve_udp(socket: UdpSocket, script: Arc<Mutex<DnsScript>>, queries: Arc<AtomicUsize>) {
         let mut buffer = [0u8; 2048];
         loop {
             let Ok((length, peer)) = socket.recv_from(&mut buffer).await else {
@@ -62,20 +76,21 @@ impl DnsResponder {
             let Ok(request) = Message::from_vec(&buffer[..length]) else {
                 continue;
             };
-            if let Some(reply) = DnsAnswerBuilder::response(&request, &script, false) {
+            let current = Self::current(&script);
+            if let Some(reply) = DnsAnswerBuilder::response(&request, &current, false) {
                 let _ = socket.send_to(&reply, peer).await;
             }
         }
     }
 
-    async fn serve_tcp(listener: TcpListener, script: DnsScript, queries: Arc<AtomicUsize>) {
+    async fn serve_tcp(listener: TcpListener, script: Arc<Mutex<DnsScript>>, queries: Arc<AtomicUsize>) {
         loop {
             let Ok((stream, _)) = listener.accept().await else {
                 return;
             };
             tokio::spawn(Self::serve_connection(
                 stream,
-                script.clone(),
+                Self::current(&script),
                 queries.clone(),
             ));
         }

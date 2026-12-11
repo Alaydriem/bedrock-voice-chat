@@ -13,8 +13,12 @@ repositories {
     maven {
         name = "PowerNukkitX"
         url = uri("https://repo.powernukkitx.org/releases")
-        // Asked for PowerNukkitX alone, so an outage there stalls nothing else.
-        content { includeGroupByRegex("org\\.powernukkitx(\\..*)?") }
+        // Asked for PowerNukkitX and what only it hosts, so an outage there stalls nothing
+        // else. okaeri-configs is a PowerNukkitX dependency absent from Maven Central.
+        content {
+            includeGroupByRegex("org\\.powernukkitx(\\..*)?")
+            includeGroup("eu.okaeri")
+        }
     }
     // PowerNukkitX's own dependencies (netty-transport-nethernet,
     // netty-external-signaling, libdatachannel) are published only here.

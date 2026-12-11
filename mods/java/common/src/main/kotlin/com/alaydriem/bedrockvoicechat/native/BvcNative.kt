@@ -2,6 +2,8 @@ package com.alaydriem.bedrockvoicechat.native
 
 import com.alaydriem.bedrockvoicechat.control.ControlOutcome
 import com.alaydriem.bedrockvoicechat.control.ControlSendResult
+import com.google.gson.Gson
+import com.google.gson.JsonSyntaxException
 import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.Pointer
@@ -13,6 +15,7 @@ import org.slf4j.LoggerFactory
  */
 object BvcNative {
     private val logger = LoggerFactory.getLogger("BVC Native")
+    private val GSON = Gson()
     private var library: BvcLibrary? = null
 
     /**
@@ -41,6 +44,13 @@ object BvcNative {
         fun bvc_group_link_action(handle: Pointer, actionJson: String, idOut: PointerByReference?): Int
         fun bvc_group_link_drain(handle: Pointer, after: Long): Pointer?
         fun bvc_group_link_channels(handle: Pointer): Pointer?
+        fun bvc_client_create(configJson: String): Pointer?
+        fun bvc_client_request(client: Pointer, requestJson: String): Pointer?
+        fun bvc_client_destroy(client: Pointer)
+        fun bvc_chat_socket_open(client: Pointer): Pointer?
+        fun bvc_chat_socket_send(socket: Pointer, text: String): Int
+        fun bvc_chat_socket_drain(socket: Pointer): Pointer?
+        fun bvc_chat_socket_close(socket: Pointer)
         fun bvc_free_string(ptr: Pointer)
         fun bvc_get_last_error(): String?
         fun bvc_version(): String
@@ -335,6 +345,56 @@ object BvcNative {
     /** Releases every chat room this mod registered. */
     fun chatUnregister(handle: Pointer): Boolean =
         getLib().bvc_chat_unregister(handle) == 0
+
+    /**
+     * Creates the external-mode client for the server in [configJson]
+     * (`{"server": ..., "access_token": ...}`). Null on failure; see [lastErrorReport].
+     */
+    fun clientCreate(configJson: String): Pointer? = getLib().bvc_client_create(configJson)
+
+    /**
+     * Sends one request and returns the response JSON (`{"status": ..., "body": ...}`).
+     * Blocks; never call from the game server thread. Null on failure; see [lastErrorReport].
+     */
+    fun clientRequest(client: Pointer, requestJson: String): String? =
+        readOwned(getLib().bvc_client_request(client, requestJson))
+
+    /** Frees a client. Close its chat socket first. */
+    fun clientDestroy(client: Pointer) = getLib().bvc_client_destroy(client)
+
+    /** Opens the chat WebSocket. Blocks until open or failed. Null on failure. */
+    fun chatSocketOpen(client: Pointer): Pointer? = getLib().bvc_chat_socket_open(client)
+
+    fun chatSocketSend(socket: Pointer, text: String): Boolean =
+        getLib().bvc_chat_socket_send(socket, text) == 0
+
+    /** The drain JSON: frames since the last drain and the socket state. */
+    fun chatSocketDrain(socket: Pointer): String? = readOwned(getLib().bvc_chat_socket_drain(socket))
+
+    /** Closes and frees a chat socket. */
+    fun chatSocketClose(socket: Pointer) = getLib().bvc_chat_socket_close(socket)
+
+    /** The last failure of a client or chat socket call on this thread, or null. */
+    fun lastErrorReport(): ModClientErrorReport? = parseErrorReport(getLastError())
+
+    internal fun parseErrorReport(text: String?): ModClientErrorReport? {
+        if (text.isNullOrBlank()) return null
+        return try {
+            val report = GSON.fromJson(text, ModClientErrorReport::class.java)
+            if (report?.kind.isNullOrBlank()) null else report
+        } catch (e: JsonSyntaxException) {
+            null
+        }
+    }
+
+    private fun readOwned(ptr: Pointer?): String? {
+        if (ptr == null) return null
+        return try {
+            ptr.getString(0)
+        } finally {
+            getLib().bvc_free_string(ptr)
+        }
+    }
 
     /** The configuration the server resolved, as JSON, after defaults and BVC_* overrides. */
     fun configEffective(handle: Pointer): String? {

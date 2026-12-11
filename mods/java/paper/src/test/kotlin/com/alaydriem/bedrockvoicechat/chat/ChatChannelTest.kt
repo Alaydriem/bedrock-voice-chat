@@ -1,5 +1,6 @@
 package com.alaydriem.bedrockvoicechat.chat
 
+import com.alaydriem.bedrockvoicechat.network.TlsFailureReporter
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -9,8 +10,8 @@ class ChatChannelTest {
         sent: MutableList<String> = mutableListOf(),
         said: MutableList<Pair<String, String>> = mutableListOf()
     ) = ChatChannel(
-        serverUrl = "https://bvc.example",
-        accessToken = "tok",
+        dialer = { error("no socket in a framing test") },
+        reporter = TlsFailureReporter {},
         worldUuid = "w1",
         worldName = "Survival",
         onSay = { author, text -> said.add(author to text) },

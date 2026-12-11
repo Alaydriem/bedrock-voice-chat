@@ -16,7 +16,11 @@ pub(crate) async fn read_public_server_config(
     server: String,
     endpoints: State<'_, Arc<crate::network::ServerEndpointService>>,
 ) -> Result<common::response::ApiConfigResponse, String> {
-    let base_url = endpoints.resolve(&server).await?.base_url();
+    let base_url = endpoints
+        .resolve(&server)
+        .await
+        .map_err(|e| e.to_string())?
+        .base_url();
     crate::network::PublicServerConfigReader::read(&base_url)
         .await
         .map_err(|e| e.to_string())
@@ -103,7 +107,7 @@ pub(crate) async fn change_network_stream(
 
     // A new session asks DNS again, so a port the operator has moved is found here rather
     // than after the cached answer expires.
-    let endpoint = endpoints.refresh(&server).await?;
+    let endpoint = endpoints.refresh(&server).await.map_err(|e| e.to_string())?;
 
     // Short state lock — release before network I/O
     {
@@ -407,7 +411,7 @@ pub(crate) async fn probe_server(
     state: State<'_, Mutex<AppState>>,
     endpoints: State<'_, Arc<crate::network::ServerEndpointService>>,
 ) -> Result<ServerReachability, String> {
-    let endpoint = endpoints.resolve(&server).await?;
+    let endpoint = endpoints.resolve(&server).await.map_err(|e| e.to_string())?;
     let request =
         ReachabilityPlanner::plan(&endpoint, &quic_ports, quic_port, None, voice_websocket)
             .await
@@ -440,7 +444,7 @@ pub(crate) async fn probe_voice_path(
     state: State<'_, Mutex<AppState>>,
     endpoints: State<'_, Arc<crate::network::ServerEndpointService>>,
 ) -> Result<ServerReachability, String> {
-    let endpoint = endpoints.resolve(&server).await?;
+    let endpoint = endpoints.resolve(&server).await.map_err(|e| e.to_string())?;
     let request =
         ReachabilityPlanner::plan(&endpoint, &quic_ports, quic_port, None, voice_websocket)
             .await
@@ -462,7 +466,11 @@ pub(crate) async fn server_websocket_url(
     path: String,
     endpoints: State<'_, Arc<crate::network::ServerEndpointService>>,
 ) -> Result<String, String> {
-    Ok(endpoints.resolve(&server).await?.wss_url(&path))
+    Ok(endpoints
+        .resolve(&server)
+        .await
+        .map_err(|e| e.to_string())?
+        .wss_url(&path))
 }
 
 // Compatibility is a different axis from reachability, and both are needed before a

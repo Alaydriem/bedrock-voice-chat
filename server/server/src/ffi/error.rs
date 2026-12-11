@@ -8,10 +8,10 @@ thread_local! {
     static LAST_ERROR: std::cell::RefCell<Option<CString>> = const { std::cell::RefCell::new(None) };
 }
 
-pub(super) struct FfiError;
+pub(crate) struct FfiError;
 
 impl FfiError {
-    pub(super) fn set_last_error(msg: &str) {
+    pub(crate) fn set_last_error(msg: &str) {
         LAST_ERROR.with(|e| {
             *e.borrow_mut() = CString::new(msg).ok();
         });

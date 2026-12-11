@@ -1,7 +1,10 @@
 # Bedrock Voice Chat Configuration
 
 # URL of the BVC server. Required in external mode.
+# The same address players type into the BVC app, play names included. The port is
+# optional; without one the mod uses the server's SRV record, then 443 or 28280.
 # Example: https://your-bvc-server.com
+# Example: https://brave-otter.play.bedrockvc.stream
 bvc-server: ""
 
 # Access token for authentication. Required in external mode.

@@ -34,7 +34,7 @@ bundled-sqlite = []
 dial9 = ["dep:dial9"]
 
 [dependencies]
-common = { path = "../../common", features = ["quic", "server", "openapi"] }
+common = { path = "../../common", features = ["quic", "server", "openapi", "srv"] }
 entity = { path = "../entity" }
 migration = { path = "../migration" }
 sea-orm = { workspace = true }
@@ -140,6 +140,8 @@ read-process-memory ={ version = "^0.1" }
 proc_mem = { version = "^0.1"}
 tempfile = { version = "^3" }
 ring = { version = "^0.17" }
+# Test-only. The mod client tests answer `_bvc._tcp` SRV queries from a loopback responder.
+hickory-proto = { version = "0.26" }
 # Test-only. `verify_signature` is feature-gated, and the upgrade tests assert that a player
 # certificate issued before the upgrade still chains to the authority after it — the one
 # property a field comparison cannot stand in for.

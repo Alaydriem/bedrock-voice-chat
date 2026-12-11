@@ -7,6 +7,7 @@ import com.alaydriem.bedrockvoicechat.chat.AsyncChatTransport
 import com.alaydriem.bedrockvoicechat.chat.ChatChannel
 import com.alaydriem.bedrockvoicechat.chat.ChatTransport
 import com.alaydriem.bedrockvoicechat.chat.FfiChatTransport
+import com.alaydriem.bedrockvoicechat.chat.NativeChatSocket
 import com.alaydriem.bedrockvoicechat.config.ModConfig
 import com.alaydriem.bedrockvoicechat.control.ControlSender
 import com.alaydriem.bedrockvoicechat.dto.Payload
@@ -18,6 +19,7 @@ import com.alaydriem.bedrockvoicechat.native.HttpLibraryFetcher
 import com.alaydriem.bedrockvoicechat.native.NativeLibraryProvider
 import com.alaydriem.bedrockvoicechat.native.NativeManifest
 import com.alaydriem.bedrockvoicechat.native.PositionSender
+import com.alaydriem.bedrockvoicechat.network.ExternalServerLink
 import com.alaydriem.bedrockvoicechat.network.HttpRequestHandler
 import com.alaydriem.bedrockvoicechat.powernukkitx.audio.HopperJukeboxRule
 import com.alaydriem.bedrockvoicechat.powernukkitx.audio.PnxHopperTask
@@ -48,6 +50,7 @@ class PnxPlugin : PluginBase(), Listener {
     private lateinit var worldIdentity: PnxWorldIdentity
 
     private var embeddedServer: BvcServerManager? = null
+    private var externalLink: ExternalServerLink? = null
     private var positionSender: PositionSender? = null
     private var controlSender: ControlSender? = null
     private var chatChannel: ChatTransport? = null
@@ -110,7 +113,15 @@ class PnxPlugin : PluginBase(), Listener {
             val quicPort = embedded.effectiveConfig()?.server?.quicPort
             getLogger().info("Bedrock Voice Chat using embedded server (QUIC port: $quicPort)")
         } else {
-            val handler = HttpRequestHandler(config.bvcServer!!, config.accessToken!!)
+            // Requests go through the native library's client
+            val link = ExternalServerLink.open(
+                config.bvcServer!!,
+                config.accessToken!!,
+                error = { getLogger().critical(it) },
+                warn = { getLogger().warning(it) }
+            ) ?: return
+            externalLink = link
+            val handler = link.handler
             httpHandler = handler
             positionSender = PositionSender(handler, null)
             controlSender = ControlSender(handler, null)
@@ -201,20 +212,18 @@ class PnxPlugin : PluginBase(), Listener {
             }
             FfiChatTransport(embedded, worlds.first(), worldName, worlds, onSay)
         } else {
-            val serverUrl = config.bvcServer
-            val token = config.accessToken
-            if (serverUrl == null || token == null) {
+            val link = externalLink
+            if (link == null) {
                 getLogger().info("Bedrock Voice Chat chat relay not started (no server configured)")
                 return
             }
             val socket = ChatChannel(
-                serverUrl = serverUrl,
-                accessToken = token,
+                dialer = NativeChatSocket.Dialer(link.transport),
+                reporter = link.reporter,
                 worldUuid = worlds.first(),
                 worldName = worldName,
                 worlds = worlds,
-                onSay = onSay,
-                send = { body -> chatSocket?.sendOverSocket(body) }
+                onSay = onSay
             )
             chatSocket = socket
             socket
@@ -244,6 +253,9 @@ class PnxPlugin : PluginBase(), Listener {
         jukeboxPlayback = null
         embeddedServer?.stop()
         embeddedServer = null
+        // After the chat channel: its socket lives on this link's native client.
+        externalLink?.close()
+        externalLink = null
         getLogger().info("Bedrock Voice Chat disabled")
     }
 

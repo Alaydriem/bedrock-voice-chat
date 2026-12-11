@@ -31,7 +31,7 @@ pub(crate) async fn server_login(
         state.family_preference().get()
     };
     // The one lookup of this login, made before its first request and kept for the client.
-    let endpoint = endpoints.refresh(&server).await?;
+    let endpoint = endpoints.refresh(&server).await.map_err(|e| e.to_string())?;
 
     let response = AuthClient::server_login(endpoint.base_url(), code, redirect, preference)
         .await
@@ -108,7 +108,7 @@ pub(crate) async fn code_login(
         state.family_preference().get()
     };
     // The one lookup of this login, made before its first request and kept for the client.
-    let endpoint = endpoints.refresh(&server).await?;
+    let endpoint = endpoints.refresh(&server).await.map_err(|e| e.to_string())?;
 
     let login_result = AuthClient::code_login(endpoint.base_url(), code, preference)
         .await
@@ -172,7 +172,7 @@ pub(crate) async fn refresh_server_state(
 
         if let Some((ca_cert, pem)) = rebuild {
             // Resolved before the state lock is taken: a lookup can run for seconds.
-            let endpoint = endpoints.resolve(server_url).await?;
+            let endpoint = endpoints.resolve(server_url).await.map_err(|e| e.to_string())?;
             let mut state = app_state.lock().await;
             state
                 .initialize_api_client(server_url.clone(), endpoint, ca_cert, pem)

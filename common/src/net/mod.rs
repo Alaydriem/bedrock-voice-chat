@@ -1,4 +1,6 @@
 pub mod candidate;
+#[cfg(feature = "srv")]
+pub mod endpoint;
 mod error_chain;
 mod position_cadence;
 mod preference_cell;
