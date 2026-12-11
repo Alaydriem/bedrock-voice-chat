@@ -177,6 +177,165 @@ header.header {
   color: var(--dim);
 }
 
+/* ---- platform picker tiles (/wiki/server/) ------------------------------ */
+
+/* Raw HTML in server/index.md. `.not-content` opts the block out of
+   Starlight's markdown spacing, so the tiles own their layout. The feature
+   tile (Nodecraft) is the one loud element; platform tiles stay quiet. The
+   only colour in a platform tile is the warning on "Domain required". */
+/* Two columns, never three: four Bedrock tiles then sit 2 x 2 with no orphan. */
+.bvc-tiles {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.875rem;
+  margin-block: 1.25rem 0.5rem;
+}
+
+@media (min-width: 40rem) {
+  .bvc-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Two classes deep, so the wiki's `.sl-markdown-content a` link colour does
+   not win over the tile's own colours. */
+.bvc-tiles .bvc-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.1rem 1.25rem 1.05rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--void-2);
+  color: var(--dim);
+  text-decoration: none;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.bvc-tiles .bvc-tile:hover {
+  border-color: var(--line-2);
+  background: var(--panel);
+}
+
+.bvc-tiles .bvc-tile:focus-visible {
+  outline: 2px solid var(--brand-lift);
+  outline-offset: 3px;
+}
+
+.bvc-tile__name {
+  color: var(--tx);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
+}
+
+.bvc-tile__text {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.bvc-tile__fact {
+  margin-top: auto;
+  padding-top: 0.35rem;
+  color: var(--faint);
+  font-size: var(--fs-small);
+}
+
+.bvc-tile__fact--warn {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.bvc-tiles .bvc-tile--feature {
+  grid-column: 1 / -1;
+  padding: 1.4rem 1.5rem;
+  border-color: color-mix(in srgb, var(--brand-lift) 55%, transparent);
+  background: color-mix(in srgb, var(--brand) 18%, var(--void-2));
+}
+
+.bvc-tiles .bvc-tile--feature:hover {
+  border-color: var(--brand-lift);
+  background: color-mix(in srgb, var(--brand) 26%, var(--void-2));
+}
+
+.bvc-tile--feature .bvc-tile__name {
+  font-size: 1.5rem;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+.bvc-tile--feature .bvc-tile__text {
+  font-size: var(--fs-body);
+  max-width: 60ch;
+}
+
+.bvc-tile--feature .bvc-tile__fact {
+  color: var(--brand-lift);
+  font-weight: 600;
+}
+
+/* The two doors on /wiki/: play, or run a server. Same quiet tile, larger. */
+.bvc-tiles .bvc-tile--lead {
+  min-height: 11rem;
+  padding: 1.5rem 1.6rem 1.35rem;
+}
+
+.bvc-tile--lead .bvc-tile__name {
+  font-size: 1.65rem;
+  font-weight: 300;
+  letter-spacing: -0.022em;
+}
+
+.bvc-tile--lead .bvc-tile__text {
+  font-size: var(--fs-body);
+}
+
+/* Numbered steps inside a lead tile. The numbers are a real sequence. */
+/* Stacked, so both lead tiles line up whatever the step labels' length. */
+.bvc-tile__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  color: var(--tx);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.bvc-tile__steps > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.bvc-tile__steps b {
+  display: inline-grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border: 1px solid var(--brand-lift);
+  border-radius: 50%;
+  color: var(--brand-lift);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* Three across for a group of three (Windows, macOS, Linux), so none is left
+   alone on a row. */
+@media (min-width: 40rem) {
+  .bvc-tiles--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bvc-tile {
+    transition: none;
+  }
+}
+
 /* ---- app window frame -------------------------------------------------- */
 
 /* The client's title bar, taken from the store-screen design (Paper: desktop-01

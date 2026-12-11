@@ -1,104 +1,96 @@
 ---
 title: PowerNukkitX
-description: Install and configure the BVC plugin on a PowerNukkitX server.
+description: Install Bedrock Voice Chat on a PowerNukkitX server. BVC server runs inside the game server.
 sidebar:
   label: PowerNukkitX
   order: 4
 ---
 
-The Bedrock Voice Chat PowerNukkitX plugin reads its configuration from `plugins/BedrockVoiceChat/config.yml`. Bedrock players join a PowerNukkitX server directly, without Geyser or Floodgate.
+:::tip[Need hosting?]
+Follow the [Nodecraft guide](/wiki/platforms/nodecraft/powernukkitx/). Nodecraft runs the game server and BVC together.
+:::
+
+The Bedrock Voice Chat plugin for PowerNukkitX runs BVC server inside your Bedrock server. Bedrock players join directly, without Geyser.
+
+## What you need
+
+- A PowerNukkitX server that runs all the time, with a public IP address.
+- `bedrock-voice-chat-powernukkitx-<version>-bundled.jar` from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases).
+- `--add-opens java.base/java.lang=ALL-UNNAMED` in the server's Java options. The PowerNukkitX Docker image already sets it.
+- TCP and UDP port `28280` open in the firewall. On a home network, forward both on the router.
+
+:::caution[Reachability]
+The BVC registry connects to your server on TCP `28280` before it gives the server an address. If it cannot connect, your server gets no address.
+:::
 
 ## Install
 
-1. Download `bedrock-voice-chat-powernukkitx-<version>-bundled.jar` from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases).
-2. Put the plugin JAR in the server's `plugins` directory.
-3. Add `--add-opens java.base/java.lang=ALL-UNNAMED` to the server's Java options.
-4. Start the server once. The plugin writes `plugins/BedrockVoiceChat/config.yml`, with comments.
-5. Stop the server, edit the file, and start the server again.
-
-```
-java --add-opens java.base/java.lang=ALL-UNNAMED -jar powernukkitx.jar
-```
-
-:::caution
-Without `--add-opens java.base/java.lang=ALL-UNNAMED`, the plugin does not enable. The error does not name Bedrock Voice Chat. The PowerNukkitX Docker image already sets this option.
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
 :::
 
-## External mode
+1. Put the plugin `.jar` in the server's `plugins` directory.
+2. Create `plugins/BedrockVoiceChat/config.yml`:
 
-The plugin sends player positions to a standalone [BVC server](/wiki/server/installation/).
+   ```yaml
+   use-embedded-server: true
+   embedded-config:
+     server:
+       port: 28280
+       quic_port: 28280
+       tls:
+         play: {}
+   ```
 
-```yaml
-bvc-server: "https://bvc.example.com"
-access-token: "<server.minecraft.access_token from config.hcl>"
-```
+   :::caution
+   Write `play: {}` with the braces. `play:` alone does nothing.
+   :::
 
-Both keys are required. `access-token` must be the same as `server.minecraft.access_token` in the BVC server's `config.hcl`. If the values are different, the BVC server rejects each position update.
+3. Start the server:
 
-:::caution
-External mode cannot connect to a BVC server that uses a [play name](/wiki/server/tls/#play-name). Give that server a domain, or use embedded mode.
-:::
-
-## Embedded mode
-
-The plugin runs the BVC server inside the PowerNukkitX JVM. The embedded server needs a TLS certificate. Choose one [certificate source](/wiki/server/tls/).
-
-`embedded-config` uses the same keys and the same nesting as the BVC server's `config.hcl`. A key that is not set uses the server default. See the [configuration reference](/wiki/reference/configuration/) for all keys.
-
-The plugin keeps its certificate authority (the key that signs player certificates) in `plugins/BedrockVoiceChat/`. Back up this directory. If you delete it, all client certificates that the server issued become invalid.
-
-:::caution
-Do not set `quic_port` to `19132`. PowerNukkitX uses that port for the game.
-:::
-
-### Without a domain
-
-BVC gives the server a [play name](/wiki/server/tls/#play-name) and its certificate:
-
-```yaml
-use-embedded-server: true
-embedded-config:
-  server:
-    port: 8444
-    quic_port: 8443
-    tls:
-      play: {}
-```
-
-Look in the server log for `Play name assigned` to get the name that your players use.
+   ```
+   java --add-opens java.base/java.lang=ALL-UNNAMED -jar powernukkitx.jar
+   ```
 
 :::caution
-Write `play: {}` with the braces. `play:` alone leaves play mode off.
+Back up `plugins/BedrockVoiceChat/`.
 :::
 
-### With a domain
+## Find your server address
 
-```yaml
-use-embedded-server: true
-embedded-config:
-  server:
-    port: 8444
-    quic_port: 8443
-    tls:
-      names:
-        - "bvc.example.com"
-      acme:
-        email: "you@example.com"
-        provider: "cloudflare"
-        api_token: "<Cloudflare API token>"
+Your server address will appear in the log line next to `Play name assigned`, and should be shared with Bedrock players to connect to your voice chat server.
+
+## Make yourself an admin
+
+Run this in the server console. Put the gamertag in quotes if it has a space.
+
+```
+bvc admin grant <Gamertag>
 ```
 
-Replace `bvc.example.com` with your domain. Set `api_token` to a Cloudflare API token with DNS edit permission on that zone. BVC gets and renews the TLS certificate automatically. See [TLS](/wiki/server/tls/) to make the token, or to use acme-dns or your own certificate files.
+See [in-game commands](/wiki/player/in-game-commands/java/#admin).
 
-### Environment variables
+## Let players in
 
-The embedded server reads the `BVC_*` [environment variables](/wiki/reference/environment-variables/). They take precedence over `embedded-config`. You can set the certificate source with variables only, for example `BVC_PLAY=true`, and leave `tls` out of `config.yml`.
+<!-- shared:let-players-in -->
+A player can sign in after they join your game server once, or after you [add them](/wiki/server/players-and-permissions/). Send your players to [Downloads](/wiki/start/downloads/). They sign in with your server's address.
+<!-- /shared:let-players-in -->
 
-## Chat sync
+## Something wrong?
 
-The plugin sends in-game [chat](/wiki/player/chat/) to the BVC app, and messages from the app to the game. No server setting is needed.
+| Symptom | Fix |
+|---|---|
+| The plugin does not enable | Add `--add-opens java.base/java.lang=ALL-UNNAMED` to the Java options. |
+| No `Play name assigned` line | Check that `play: {}` has its braces. Open TCP `28280` from the internet. |
+| The log says the address is private or wrong | Set `address` in the `play` block to the server's public IP address. Behind carrier-grade NAT, use a host with a public IP address. See [reachability](/wiki/server/tls/#reachability). |
+| Players sign in, but nobody hears audio | Open UDP `28280`. |
+| Audio gets worse as players join | Move BVC to a [standalone server](/wiki/server/installation/). |
 
-## Next steps
+See [server troubleshooting](/wiki/server/troubleshooting/).
 
-1. Let your players in. A player can sign in after they join your game server once, or after you [add them](/wiki/server/players-and-permissions/).
-2. Send your players to [Downloads](/wiki/start/downloads/).
+## Other options
+
+- Every plugin setting: [Java mod and plugin reference](/wiki/reference/java-mod/).
+- Run BVC on a separate machine: [external mode](/wiki/reference/java-mod/#external-mode) and a [standalone server](/wiki/server/installation/).
+- Use your own domain and certificate: [Domains and certificates](/wiki/server/tls/#your-own-domain).
+- In-game chat in the app needs no setting on PowerNukkitX. See [chat](/wiki/player/chat/).

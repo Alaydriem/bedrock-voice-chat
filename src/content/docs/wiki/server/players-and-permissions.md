@@ -45,7 +45,7 @@ The output shows the active identity, the server URL, the certificate expiry, an
 
 ### On an embedded Java server
 
-A Fabric or PaperMC server that runs the [embedded server](/wiki/server/java-mod/#external-or-embedded-server) has no `bvc` executable. Run this command from the game server console:
+A Fabric or PaperMC server that runs the [embedded server](/wiki/reference/java-mod/#embedded-mode) has no `bvc` executable. Run this command from the game server console:
 
 ```
 /bvc admin grant <Gamertag>
