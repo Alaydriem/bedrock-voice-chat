@@ -199,6 +199,9 @@ jobs:
 
       - name: Install system dependencies
         run: |
+          # The packages.microsoft.com source on the ubuntu-26.04 image answers 403, which fails
+          # apt-get update. Nothing below installs from it.
+          { sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d || true; } | xargs -r sudo rm -f
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             pkg-config \
