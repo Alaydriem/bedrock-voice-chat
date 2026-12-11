@@ -85,7 +85,8 @@ impl Connector {
         let endpoint = handle
             .state::<Arc<crate::network::ServerEndpointService>>()
             .resolve(server)
-            .await?;
+            .await
+            .map_err(|e| e.to_string())?;
         handle
             .state::<Mutex<AppState>>()
             .lock()
@@ -247,7 +248,8 @@ impl Connector {
         let endpoint = handle
             .state::<Arc<crate::network::ServerEndpointService>>()
             .refresh(&config.server)
-            .await?;
+            .await
+            .map_err(|e| e.to_string())?;
 
         let login = crate::auth::AuthClient::code_login(
             endpoint.base_url(),

@@ -1,7 +1,7 @@
 use std::net::TcpListener;
 use std::time::{Duration, Instant};
 
-use bvc_client_lib::network::DefaultPortProbe;
+use common::net::endpoint::DefaultPortProbe;
 
 const HOST: &str = "127.0.0.1";
 

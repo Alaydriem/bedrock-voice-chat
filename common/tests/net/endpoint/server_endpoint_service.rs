@@ -1,14 +1,14 @@
 use std::net::TcpListener;
 use std::time::{Duration, Instant};
 
-use bvc_client_lib::network::{
+use common::net::endpoint::{
     CachedEndpoint, DefaultPortProbe, ServerEndpointExpiry, ServerEndpointService,
 };
-use moka::Expiry;
 use common::net::srv::{SrvFallback, SrvResolution, SrvResolver, SrvResolverConfig};
 use common::structs::network::{EndpointSource, ServerAddress, ServerEndpoint};
+use moka::Expiry;
 
-use super::{DnsResponder, DnsScript};
+use crate::net::srv::{DnsResponder, DnsScript};
 
 const PLAY_SERVER: &str = "https://brave-otter.play.bedrockvc.stream";
 
@@ -175,6 +175,7 @@ async fn an_srv_port_is_not_replaced_by_the_probe() {
     let responder = DnsResponder::start(DnsScript::Answer {
         port: 30001,
         ttl: 60,
+        target: None,
     })
     .await;
     let (_listener, open) = Fixture::open_port();
@@ -191,6 +192,7 @@ async fn resolve_within_the_ttl_uses_the_cache() {
     let responder = DnsResponder::start(DnsScript::Answer {
         port: 30001,
         ttl: 60,
+        target: None,
     })
     .await;
     let service = Fixture::service(&responder);
@@ -199,6 +201,7 @@ async fn resolve_within_the_ttl_uses_the_cache() {
     responder.answer_with(DnsScript::Answer {
         port: 30002,
         ttl: 60,
+        target: None,
     });
     let second = service.resolve(PLAY_SERVER).await.expect("an endpoint");
 
@@ -212,6 +215,7 @@ async fn refresh_sees_a_changed_port() {
     let responder = DnsResponder::start(DnsScript::Answer {
         port: 30001,
         ttl: 60,
+        target: None,
     })
     .await;
     let service = Fixture::service(&responder);
@@ -220,6 +224,7 @@ async fn refresh_sees_a_changed_port() {
     responder.answer_with(DnsScript::Answer {
         port: 30002,
         ttl: 60,
+        target: None,
     });
     let refreshed = service.refresh(PLAY_SERVER).await.expect("an endpoint");
     let after = service.resolve(PLAY_SERVER).await.expect("an endpoint");
@@ -285,6 +290,7 @@ async fn an_explicit_port_does_no_lookup() {
     let responder = DnsResponder::start(DnsScript::Answer {
         port: 30001,
         ttl: 60,
+        target: None,
     })
     .await;
     let service = Fixture::service(&responder);

@@ -5,6 +5,7 @@ import com.alaydriem.bedrockvoicechat.chat.AsyncChatTransport
 import com.alaydriem.bedrockvoicechat.chat.ChatChannel
 import com.alaydriem.bedrockvoicechat.chat.ChatTransport
 import com.alaydriem.bedrockvoicechat.chat.FfiChatTransport
+import com.alaydriem.bedrockvoicechat.chat.NativeChatSocket
 import com.alaydriem.bedrockvoicechat.control.ControlSender
 import com.alaydriem.bedrockvoicechat.control.GroupLinkApi
 import com.alaydriem.bedrockvoicechat.control.GroupLinkClient
@@ -43,6 +44,7 @@ import com.alaydriem.bedrockvoicechat.svc.SvcAvailability
 import com.alaydriem.bedrockvoicechat.svc.SvcBridgeHost
 import net.minecraft.server.MinecraftServer
 import uniffi.bvc_relay_sdk.BvcDimensionCodec
+import com.alaydriem.bedrockvoicechat.network.ExternalServerLink
 import com.alaydriem.bedrockvoicechat.network.HttpRequestHandler
 import com.alaydriem.bedrockvoicechat.server.BvcServerManager
 import net.fabricmc.api.ModInitializer
@@ -63,6 +65,7 @@ class FabricMod : ModInitializer {
     private lateinit var playerDataProvider: FabricPlayerDataProvider
 
     private var embeddedServer: BvcServerManager? = null
+    private var externalLink: ExternalServerLink? = null
     private var relayWorld: RelayWorld? = null
 
     // Held so `/bvc peer` and the bridge's own peerlink lookup share one answer, and one
@@ -211,7 +214,7 @@ class FabricMod : ModInitializer {
             return LiveClients.direct(embedded::hasLiveClient)
         }
 
-        val handler = HttpRequestHandler(config.bvcServer!!, config.accessToken!!)
+        val handler = externalLink?.handler ?: return LiveClients.polled { null }
         return LiveClients.polled(handler::liveClients)
     }
 
@@ -298,7 +301,15 @@ class FabricMod : ModInitializer {
             val quicPort = embeddedServer?.effectiveConfig()?.server?.quicPort
             logger.info("Bedrock Voice Chat using embedded server (QUIC port: {})", quicPort)
         } else {
-            httpHandler = HttpRequestHandler(config.bvcServer!!, config.accessToken!!)
+            // Requests go through the native library's client
+            val link = ExternalServerLink.open(
+                config.bvcServer!!,
+                config.accessToken!!,
+                error = { logger.error(it) },
+                warn = { logger.warn(it) }
+            ) ?: return
+            externalLink = link
+            httpHandler = link.handler
             pairingEligibility = PeeringEligibility(httpHandler!!::serverPeerLink)
             positionSender = PositionSender(httpHandler, null)
             val audioEventSender = AudioEventSender(httpHandler, null)
@@ -382,6 +393,9 @@ class FabricMod : ModInitializer {
             svcBridgeHost = null
             FabricSvcPlugin.detach()
             embeddedServer?.stop()
+            // After the chat channel: its socket lives on this link's native client.
+            externalLink?.close()
+            externalLink = null
         }
     }
 
@@ -417,20 +431,18 @@ class FabricMod : ModInitializer {
             }
             FfiChatTransport(embedded, worlds.first(), worldName, worlds, onSay)
         } else {
-            val serverUrl = config.bvcServer
-            val token = config.accessToken
-            if (serverUrl == null || token == null) {
+            val link = externalLink
+            if (link == null) {
                 logger.info("Bedrock Voice Chat chat relay not started (no server configured)")
                 return
             }
             val socket = ChatChannel(
-                serverUrl = serverUrl,
-                accessToken = token,
+                dialer = NativeChatSocket.Dialer(link.transport),
+                reporter = link.reporter,
                 worldUuid = worlds.first(),
                 worldName = worldName,
                 worlds = worlds,
-                onSay = onSay,
-                send = { body -> chatSocket?.sendOverSocket(body) }
+                onSay = onSay
             )
             chatSocket = socket
             socket

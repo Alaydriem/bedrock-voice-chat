@@ -368,25 +368,4 @@ class BvcServerManager(
         val h = handle ?: return false
         return BvcNative.chatUnregister(h)
     }
-
-    /**
-     * Where the embedded server's HTTP listener can be reached, for the chat channel.
-     *
-     * The name comes from the TLS names rather than an address, because the listener always
-     * serves TLS — `get_rocket_config` refuses to start without a certificate — and a
-     * certificate is issued for a name. Dialling `127.0.0.1` would present an address the
-     * certificate does not cover and fail verification.
-     *
-     * Whether that name resolves to this machine is a DNS question rather than a code one.
-     * It normally does; a hosts entry makes it literally loopback.
-     *
-     * The values come from the server's resolved configuration, so a name or port the
-     * operator never set is the one the server actually chose.
-     */
-    fun chatEndpoint(): String? {
-        val server = effectiveConfig?.server ?: return null
-        val host = server.tls?.names?.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
-        val port = server.port ?: return null
-        return "https://$host:$port"
-    }
 }

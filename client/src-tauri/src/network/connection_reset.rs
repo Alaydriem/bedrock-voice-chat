@@ -20,6 +20,10 @@ impl ConnectionReset {
         });
 
         EndpointBreaker::reset(server);
-        endpoints.reresolve(server).await.map(|_| ())
+        endpoints
+            .reresolve(server)
+            .await
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     }
 }

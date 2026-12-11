@@ -17,6 +17,7 @@ pub mod i18n;
 pub mod iap;
 pub mod keybinds;
 pub mod metrics;
+pub mod mod_client;
 pub mod network;
 pub mod packet;
 pub mod permission;

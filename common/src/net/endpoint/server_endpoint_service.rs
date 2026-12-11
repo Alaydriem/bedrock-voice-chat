@@ -1,12 +1,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use common::net::srv::{SrvResolution, SrvResolver};
-use common::structs::network::{EndpointSource, ServerAddress, ServerEndpoint};
 use moka::future::Cache;
-use tauri_plugin_curia::curia;
 
 use super::{CachedEndpoint, DefaultPortProbe, ServerEndpointExpiry};
+use crate::curia;
+use crate::errors::EndpointError;
+use crate::net::srv::{SrvResolution, SrvResolver};
+use crate::structs::network::{EndpointSource, ServerAddress, ServerEndpoint};
 
 /// Finds the port a saved server listens on, and remembers it for a short while.
 ///
@@ -46,7 +47,7 @@ impl ServerEndpointService {
     }
 
     /// The endpoint for a saved server, from the cache while the entry lives.
-    pub async fn resolve(&self, identity: &str) -> Result<ServerEndpoint, String> {
+    pub async fn resolve(&self, identity: &str) -> Result<ServerEndpoint, EndpointError> {
         if let Some(cached) = self.cache.get(identity).await {
             return Ok(cached.endpoint);
         }
@@ -70,17 +71,16 @@ impl ServerEndpointService {
     /// A reset runs while the client cannot reach the server, and in an outage DNS and the
     /// probe both come back empty. Taking that as the answer would trade a known port for a
     /// guess at 443, so the cached entries stay and the error says why.
-    pub async fn reresolve(&self, identity: &str) -> Result<ServerEndpoint, String> {
-        let address = ServerAddress::parse(identity).map_err(|e| e.to_string())?;
+    pub async fn reresolve(&self, identity: &str) -> Result<ServerEndpoint, EndpointError> {
+        let address = ServerAddress::parse(identity)
+            .map_err(|e| EndpointError::InvalidAddress(e.to_string()))?;
         let resolution = self.resolver.resolve(&address).await;
         let lifetime = Self::lifetime(&resolution);
         let endpoint = match resolution.endpoint.source() {
             EndpointSource::Default => {
                 let host = address.host().to_string();
                 let Some(port) = self.probe.pick(&host).await else {
-                    return Err(format!(
-                        "no default port answered on {host}; kept the cached endpoint"
-                    ));
+                    return Err(EndpointError::NoDefaultPort { host });
                 };
                 self.probed.insert(host, port).await;
                 ServerEndpoint::new(address, port, EndpointSource::Default)
@@ -100,8 +100,9 @@ impl ServerEndpointService {
     }
 
     /// Resolves again and replaces the cache entry. Called at the start of a session.
-    pub async fn refresh(&self, identity: &str) -> Result<ServerEndpoint, String> {
-        let address = ServerAddress::parse(identity).map_err(|e| e.to_string())?;
+    pub async fn refresh(&self, identity: &str) -> Result<ServerEndpoint, EndpointError> {
+        let address = ServerAddress::parse(identity)
+            .map_err(|e| EndpointError::InvalidAddress(e.to_string()))?;
         let resolution = self.resolver.resolve(&address).await;
         let lifetime = Self::lifetime(&resolution);
         let endpoint = self.probe_default(resolution.endpoint).await;

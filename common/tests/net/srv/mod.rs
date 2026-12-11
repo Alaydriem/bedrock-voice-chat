@@ -8,6 +8,6 @@ mod record_choice;
 mod srv_resolver;
 
 use dns_answer_builder::DnsAnswerBuilder;
-use dns_responder::DnsResponder;
-use dns_script::DnsScript;
+pub(crate) use dns_responder::DnsResponder;
+pub(crate) use dns_script::DnsScript;
 use doh_responder::DohResponder;
