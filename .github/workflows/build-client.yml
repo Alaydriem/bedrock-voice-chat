@@ -193,6 +193,13 @@ jobs:
       #
       # Through mise rather than open-coded: the task owns the prune that deletes bindings ts-rs
       # no longer emits, and a second copy of that logic in YAML is a second thing to drift.
+      # mise-action extracts mise with `unzip`, which the windows-2022 image no longer puts on
+      # PATH. Git's usr\bin has it, but that directory also holds a link.exe that would shadow
+      # the MSVC linker, so install unzip on its own instead.
+      - name: Install unzip
+        shell: powershell
+        run: choco install unzip -y --no-progress
+
       - name: Install mise
         uses: jdx/mise-action@v4
         with:
