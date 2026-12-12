@@ -253,16 +253,16 @@ embedded-config:
     level: "info"
 ```
 
-A key that you do not set uses the server default. See the [Java mod](/wiki/server/java-mod/) pages.
+A key that you do not set uses the server default. See the [Java mod reference](/wiki/reference/java-mod/).
 
 ## Bedrock Addon
 
-Each entry in `server.bedrock.servers` must set `addon_mode`. It selects how position, state and chat events for the world reach the BVC server.
+Each entry in `server.bedrock.servers` must set `addon_mode`. It selects how position, state and chat events for the world reach BVC server.
 
 | Value | Use for |
 |---|---|
-| `net` | A world that runs the standard Bedrock Addon or the Java mod. The Addon or the mod sends events to the BVC server over HTTP. |
-| `no_net` | A Realms or other hosted world that runs the [no-net Addon](/wiki/server/nonet-addon/). The BVC client reads the events from the game traffic and sends them. |
+| `net` | A world that runs the standard Bedrock Addon or the Java mod. The Addon or the mod sends events to BVC server over HTTP. |
+| `no_net` | A Realms or other hosted world that runs the [no-net Addon](/wiki/reference/bedrock-addon/#no-net-addon). The BVC client reads the events from the game traffic and sends them. |
 
 The `BVC_BEDROCK_SERVERS` environment variable accepts an optional last token, `@net` or `@no_net`:
 

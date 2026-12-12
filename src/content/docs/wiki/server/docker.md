@@ -16,21 +16,21 @@ services:
     image: ghcr.io/alaydriem/bedrock-voice-chat/server:<VERSION>
     restart: always
     ports:
-      - "443:443/tcp"
+      - "28280:28280/tcp"
       - "28280:28280/udp"
       - "28284:28284/udp"
     user: "100:101"
-    cap_add:
-      - NET_BIND_SERVICE
     volumes:
       - ./:/data
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "https://localhost/health/readiness"]
+      test: ["CMD", "curl", "-fsS", "https://localhost:28280/health/readiness"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 30s
 ```
+
+Put the configuration from the [setup guides](/wiki/server/installation/) in `/data/config.hcl`: `server { port = 28280 tls { play {} } }`. See [default configuration](/wiki/server/tls/#play-name). This needs Bedrock Voice Chat 1.0.0-beta.30 or later.
 
 ## What to persist
 
@@ -67,10 +67,10 @@ Kubernetes:
 
 ```yaml
 livenessProbe:
-  httpGet: { path: /health/liveness, port: 443, scheme: HTTPS }
+  httpGet: { path: /health/liveness, port: 28280, scheme: HTTPS }
   initialDelaySeconds: 30
 readinessProbe:
-  httpGet: { path: /health/readiness, port: 443, scheme: HTTPS }
+  httpGet: { path: /health/readiness, port: 28280, scheme: HTTPS }
   periodSeconds: 10
 ```
 

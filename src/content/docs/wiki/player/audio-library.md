@@ -6,7 +6,7 @@ sidebar:
   order: 7
 ---
 
-The audio library of Bedrock Voice Chat keeps audio clips on the BVC server. Any player can put a clip on a disc and play it in a [jukebox](/wiki/player/using-the-jukebox/).
+The audio library of Bedrock Voice Chat keeps audio clips on BVC server. Any player can put a clip on a disc and play it in a [jukebox](/wiki/player/using-the-jukebox/).
 
 Open **Settings → Audio library**.
 

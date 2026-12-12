@@ -34,7 +34,7 @@ Available since beta.11.
 
 | Command | Result |
 |---|---|
-| `server` | Starts the BVC server (HTTP and QUIC). Reads `--config-file`. |
+| `server` | Starts BVC server (HTTP and QUIC). Reads `--config-file`. |
 
 ## Bootstrap
 

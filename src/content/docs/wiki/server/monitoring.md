@@ -27,7 +27,7 @@ scrape_configs:
   - job_name: bvc
     scheme: https
     static_configs:
-      - targets: ['example.bedrockvc.stream:443']
+      - targets: ['bvc.example.com:28280']
 ```
 
 ## Logging
@@ -64,7 +64,7 @@ RUST_LOG=info,bvc_server_lib::stream=debug,hyper=off
 
 ## What to watch
 
-**Voice fails while HTTP works.** HTTP uses TCP/443. Voice uses QUIC on UDP/28280. If UDP is blocked, players can sign in but hear nothing, and HTTP checks still pass. Alert on the QUIC connection count.
+**Voice fails while HTTP works.** HTTP uses TCP/28280. Voice uses QUIC on UDP/28280. If UDP is blocked, players can sign in but hear nothing, and HTTP checks still pass. Alert on the QUIC connection count.
 
 **UDP reachability.** In most broken deployments, the UDP port is closed. Test it with a probe from outside your network. Do not rely on the firewall configuration.
 
@@ -75,7 +75,7 @@ RUST_LOG=info,bvc_server_lib::stream=debug,hyper=off
 ## Checking a deployment from outside
 
 ```bash
-curl https://example.bedrockvc.stream/api/config
+curl https://bvc.example.com:28280/api/config
 ```
 
-A JSON response shows that HTTP, TLS and TCP/443 work. It does not show that voice works. Voice uses QUIC over UDP, and a closed UDP port is the most common fault. Test voice with a real client.
+A JSON response shows that HTTP, TLS and TCP/28280 work. It does not show that voice works. Voice uses QUIC over UDP, and a closed UDP port is the most common fault. Test voice with a real client.

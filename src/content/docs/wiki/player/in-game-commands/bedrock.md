@@ -8,7 +8,7 @@ sidebar:
 
 On Bedrock, all BVC commands start with `/bvc:`. Type `/bvc:` and the game shows the list of commands.
 
-These commands need the [Bedrock Addon](/wiki/server/bedrock-addon/) on the server. The BVC app must be open and signed in.
+These commands need the [Bedrock Addon](/wiki/reference/bedrock-addon/) on the server. The BVC app must be open and signed in.
 
 ## The panel
 

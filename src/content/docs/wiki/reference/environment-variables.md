@@ -52,16 +52,22 @@ Only the Java mod's embedded server reads these variables. A standalone server i
 | `BVC_TLS_NAMES` | `server.tls.names`. Comma-separated. |
 | `BVC_TLS_IPS` | `server.tls.ips`. Comma-separated. |
 
-## Play name
+<a id="play-name"></a>
 
-With these variables, you can turn on [play mode](/wiki/server/tls/#play-name) without a config file. Use them on a hosting panel, in a container, or for a Java mod's embedded server.
+## Default configuration
+
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+`BVC_PLAY` needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
+With these variables, you can turn on the [default configuration](/wiki/server/tls/#play-name) (`play {}`) without a config file. Use them on a hosting panel, in a container, or for a Java mod's embedded server.
 
 | Variable | Sets |
 |---|---|
 | `BVC_PLAY` | `server.tls.play`. `true` or `false`. `true` adds an empty play block. `false` removes a play block that the config file has. |
 | `BVC_PLAY_ADDRESS` | `server.tls.play.address`. The public IP address that the registry publishes for the name. Use an IP address, not a hostname. |
 
-`BVC_PLAY_ADDRESS` needs play mode. Set `BVC_PLAY=true`, or add a `play` block to the config file. If you set `BVC_PLAY_ADDRESS` with play mode off, the server does not start, and the error names the variable.
+`BVC_PLAY_ADDRESS` needs `play`. Set `BVC_PLAY=true`, or add a `play` block to the config file. If you set `BVC_PLAY_ADDRESS` without `play`, the server does not start, and the error names the variable.
 
 ```
 BVC_PLAY=true
@@ -77,7 +83,7 @@ In a container, set the enrollment token with these variables. See [assigned hos
 | `BVC_ENROLLMENT_TOKEN` | `server.enrollment.token` |
 | `BVC_ENROLLMENT_ADDRESS` | `server.enrollment.address` |
 
-Use only one certificate source: a play name, an enrollment token, ACME, or a TLS certificate and key. If you set more than one, the server does not start.
+Use only one certificate source: `play`, an enrollment token, ACME, or a TLS certificate and key. If you set more than one, the server does not start.
 
 ## Java mod embedded server
 
@@ -92,7 +98,7 @@ The BVC launcher reads these variables only when `config/bvc.hcl` does not exist
 | `BVC_PORT` | `server.port` in the new file. If it is not set, empty, or not a valid port, the launcher uses `443`. An invalid value also writes a warning. |
 | `BVC_PUBLIC_ADDRESS` | `server.tls.play.address` in the new file. If it is not set or empty, the file has no address. |
 
-If `BVC_ENROLLMENT_TOKEN` is set and `config/bvc.hcl` does not exist, the launcher does not write a file. It stops and tells you to create `config/bvc.hcl`. Play mode and enrollment cannot be used together.
+If `BVC_ENROLLMENT_TOKEN` is set and `config/bvc.hcl` does not exist, the launcher does not write a file. It stops and tells you to create `config/bvc.hcl`. `play` and enrollment cannot be used together.
 
 `BVC_REGISTRY_PEERLINK` has no effect on a running server. It is read only when the binary is compiled.
 

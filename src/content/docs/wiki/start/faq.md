@@ -8,11 +8,15 @@ sidebar:
 
 ## Does it work on Realms?
 
-Yes. The BVC app connects to the Realm for you, with a feature called Bedrock Voice Chat Connect. After each Minecraft update, BVC can stop working on Realms until a matching BVC version is available. See [Realms](/wiki/platforms/realms/).
+Yes. The BVC app connects to the Realm for you, with a feature called Bedrock Voice Chat Connect. After each Minecraft update, BVC can stop working on Realms until a matching BVC version is available. BVC server for a Realm needs no domain. See [Realms](/wiki/server/realms/).
 
 ## Does it work on Aternos?
 
-Yes. Aternos allows `@minecraft/server-net`, so you install the standard Bedrock Addon. See [Aternos](/wiki/platforms/aternos/).
+Yes. Install the standard Bedrock Addon on Aternos. BVC server runs on your own machine and needs a domain. See [Aternos](/wiki/server/aternos/).
+
+## Do I need a domain?
+
+Usually not. With Bedrock Voice Chat 1.0.0-beta.30 or later, BVC gives your server an address and a certificate. Only Aternos, and a Bedrock Addon on a different machine from BVC server, need a domain. See [Domains and certificates](/wiki/server/tls/).
 
 ## Does it work on a LAN or single-player world?
 
@@ -30,7 +34,7 @@ Yes. Install the Java mod. The mod detects Floodgate automatically. See [Geyser 
 
 Yes. The BVC Java mod connects to Simple Voice Chat. Java players on Simple Voice Chat and players on the BVC app can then hear each other. See [Simple Voice Chat](/wiki/server/java-mod/integrations/simple-voice-chat/).
 
-You do not need Simple Voice Chat. With only the [Java mod](/wiki/server/java-mod/), your Java and Bedrock players hear each other through the BVC app.
+You do not need Simple Voice Chat. With only the [Java mod](/wiki/reference/java-mod/), your Java and Bedrock players hear each other through the BVC app.
 
 ## Is there a public server I can join?
 
@@ -40,15 +44,15 @@ If you already play on a server that you like, ask the owner to install BVC. Sen
 
 ## What is my server URL?
 
-Use the address of the BVC server. Your server operator sets up the BVC server and gives you the address. See [Signing in](/wiki/player/signing-in/).
+Use the address of BVC server. Your server operator sets up BVC server and gives you the address. It often looks like `quiet-otter-harbor-0420.play.bedrockvc.stream`. See [Signing in](/wiki/player/signing-in/).
 
 :::danger
 Bedrock Voice Chat **will not work** if you enter your Aternos server address, an IP address, or your Bedrock Dedicated Server address in the server URL field. You **MUST** use the address of the **Bedrock Voice Chat server**.
 :::
 
-## Do I need the BVC server if I use the Java mod?
+## Do I need BVC server if I use the Java mod?
 
-Not always. The Java mod can run the BVC server inside your Minecraft server. Use this on small servers that are always on. Do not use it on low-end hosts. See [Java mod](/wiki/server/java-mod/).
+Not always. The Java mod can run BVC server inside your Minecraft server. The [Fabric](/wiki/server/fabric/), [Paper](/wiki/server/paper/) and [PowerNukkitX](/wiki/server/powernukkitx/) guides set it up this way. Do not use it on low-end hosts.
 
 ## Can I record?
 

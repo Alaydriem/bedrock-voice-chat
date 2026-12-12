@@ -14,14 +14,20 @@ Worlds that the Minecraft game client hosts are **not** supported. These are LAN
 
 ## Compatibility
 
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+With Bedrock Voice Chat 1.0.0-beta.30 or later, BVC gives the server an address and a certificate. No domain is needed, except on Aternos.
+:::
+
 | Setup | Supported | Requirements |
 |---|---|---|
-| **Bedrock Dedicated Server** | Yes | The [Addon](/wiki/server/bedrock-addon/). No delay after Minecraft updates. |
-| **Java: Fabric or Paper** | Yes | The [Java mod](/wiki/server/java-mod/), external or embedded. |
+| **Bedrock Dedicated Server** | Yes | BVC on the same machine. No delay after Minecraft updates. [Guide](/wiki/server/bds/). |
+| **Fabric** | Yes | The Java mod. [Guide](/wiki/server/fabric/). |
+| **Paper** | Yes | The Java plugin. [Guide](/wiki/server/paper/). |
+| **PowerNukkitX** | Yes | The plugin. [Guide](/wiki/server/powernukkitx/). |
 | **Geyser / Floodgate** | Yes | The Java mod. The mod detects Floodgate automatically. No BVC settings for Geyser. [Details](/wiki/server/java-mod/integrations/geyser-and-floodgate/). |
-| **Realms** | Yes | The [no-net Addon](/wiki/server/nonet-addon/) and Bedrock Voice Chat Connect in the app. [Details](/wiki/platforms/realms/). |
-| **Nodecraft** | Yes | A Pro server. [Details](/wiki/platforms/nodecraft/). |
-| **Aternos** | Yes | The [Addon](/wiki/server/bedrock-addon/). [Details](/wiki/platforms/aternos/). |
+| **Realms** | Yes | The no-net Addon, Bedrock Voice Chat Connect in the app, and a BVC server on your own machine. [Guide](/wiki/server/realms/). |
+| **Nodecraft** | Yes | A Pro server. No domain needed. [Guide](/wiki/platforms/nodecraft/). |
+| **Aternos** | Yes | The standard Addon, and a BVC server on your own machine. **Domain required.** [Guide](/wiki/server/aternos/). |
 | **Other hosts without `@minecraft/server-net`** | Yes | The no-net Addon and Bedrock Voice Chat Connect. [Details](/wiki/platforms/no-net-hosts/). |
 | **Consoles** | Yes | The mobile app on a phone or tablet. [Details](/wiki/platforms/console-and-mobile/). |
 | **LAN worlds** | No | There is no server to install the Addon on. See [LAN and local worlds](/wiki/platforms/lan-and-local-worlds/). |

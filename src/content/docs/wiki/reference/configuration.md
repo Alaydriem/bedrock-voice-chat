@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-The Bedrock Voice Chat server reads these blocks and keys from `config.hcl`. Almost no key is required. For a working example, see [Installing the BVC server](/wiki/server/installation/).
+The Bedrock Voice Chat server reads these blocks and keys from `config.hcl`. Almost no key is required. For a working example, see [Standalone BVC server](/wiki/server/installation/).
 
 Most keys also have an environment variable. See [environment variables](/wiki/reference/environment-variables/). Precedence: **environment, then config file, then default**.
 
@@ -51,11 +51,15 @@ With the default `::`, QUIC uses one socket for IPv4 and IPv6. On Linux, this de
 | `ips` | `["127.0.0.1"]` | IP addresses that clients use to reach the server. The server puts them in the certificate. |
 | `certs_path` | `./certificates` | Directory for the mTLS CA (`ca.crt`) that authenticates clients. The server manages this directory. |
 | `acme` | None | Automatic certificates. Do not use with `certificate` and `key`. |
-| `play` | None | A play name and its certificate from the BVC registry. See [`server.tls.play`](#servertlsplay). |
+| `play` | None | The default configuration: an address and a certificate from BVC. See [`server.tls.play`](#servertlsplay). |
 
 ## `server.tls.play`
 
-Gets a `*.play.bedrockvc.stream` name and a 15-day certificate from the BVC registry, and renews the certificate. The block turns on play mode even when it is empty: `play {}`. See [play name](/wiki/server/tls/#play-name).
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+`play` needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
+Gets a `*.play.bedrockvc.stream` address and a 15-day certificate from BVC, and renews the certificate. The block works even when it is empty: `play {}`. See [default configuration](/wiki/server/tls/#play-name).
 
 | Key | Default | Description |
 |---|---|---|
@@ -242,18 +246,18 @@ bedrock {
 | `host` | None | Hostname of the Bedrock server. |
 | `port` | `19132` | Port of the Bedrock server. |
 | `protocol_version` | None | The protocol version that the BVC client shows to Minecraft. If you omit it, the client uses the version of the Bedrock server (Auto). See [version support](/wiki/platforms/version-support/). |
-| `addon_mode` | None | `net` or `no_net`. **Required.** Selects how events for this world reach the BVC server. |
+| `addon_mode` | None | `net` or `no_net`. **Required.** Selects how events for this world reach BVC server. |
 
-`addon_mode` selects how position, state and chat events for the world reach the BVC server.
+`addon_mode` selects how position, state and chat events for the world reach BVC server.
 
 | Value | Delivery |
 |---|---|
-| `net` | The world's BVC Addon sends events to the BVC server over HTTP. Connect only forwards game traffic. |
+| `net` | The world's BVC Addon sends events to BVC server over HTTP. Connect only forwards game traffic. |
 | `no_net` | The world has no HTTP connection. Connect reads the events from the game traffic and sends them. |
 
 You must set `addon_mode`. The server cannot detect it. The server identifies a running Addon by the UUID of its world, and it cannot match that UUID to an entry in `servers`.
 
-`addon_mode` does not change how a client connects to the BVC server.
+`addon_mode` does not change how a client connects to BVC server.
 
 `addon_mode` has no default. Each entry must set it. If one entry does not set it, the server cannot read the `servers` list.
 

@@ -1,29 +1,26 @@
 ---
-title: TLS certificates
-description: A play name, an assigned hostname, automatic certificates over ACME DNS-01, or bring your own.
+title: Domains and certificates
+description: The default configuration needs no domain. Use your own domain and certificate when your setup needs one.
 sidebar:
-  label: TLS certificates
+  label: Domains and certificates
   order: 3
 ---
 
-Bedrock Voice Chat requires a valid TLS certificate. The client apps check it the same way a browser does.
+Bedrock Voice Chat needs an address and a valid TLS certificate. The configuration in each [setup guide](/wiki/server/) gets both for you.
+
+Use your own domain only when your setup needs one. See [when you need a domain](#when-you-need-a-domain).
 
 :::danger
 Self-signed certificates **will not work**. The app refuses the connection, and you cannot turn this check off.
 :::
 
-There are four options. Use only one. If you configure more than one, the server does not start.
+<a id="play-name"></a>
 
-| Option | When to use |
-|---|---|
-| **A play name** | You have no domain. BVC gives the server a `*.play.bedrockvc.stream` name and renews its certificate. Nothing to set up. See [play name](#play-name). |
-| **An assigned hostname** | You have no domain. BVC gives you a name and renews its certificate. In development, and available only to some Patreon and YouTube members. See [assigned hostnames](/wiki/server/enrollment/). |
-| **ACME** | You have a domain and a supported DNS provider. BVC gets and renews the certificate. |
-| **Your own PEM files** | You already have a certificate, or your DNS provider is not supported. |
+## Default configuration
 
-## Play name
-
-Bedrock Voice Chat play names give a server a name and a TLS certificate with no domain. The BVC registry assigns a name in the form `adjective-noun-place-NNNN.play.bedrockvc.stream` and a certificate for that name. The certificate is valid for 15 days. The server renews it automatically, without a restart. You do not need a domain, a DNS provider, or an open port 80.
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later on the server and on the Java mod or plugin.
+:::
 
 ```hcl
 server {
@@ -33,17 +30,22 @@ server {
 }
 ```
 
-The empty block is a complete configuration.
+The empty block is a complete configuration. BVC gives the server an address, for example `quiet-otter-harbor-0420.play.bedrockvc.stream`, and a certificate for it. The certificate renews without a restart. You do not need a domain, a DNS provider, or an open port 80.
 
 :::caution
-In a YAML config, write `play: {}` with the braces. `play:` with nothing after it is empty, and play mode stays off.
+In a YAML config, write `play: {}` with the braces. `play:` with nothing after it does nothing.
 :::
 
-To find the server's name, look in the server log for `Play name assigned`. The server keeps the same name after a restart. Players sign in with `https://<name>:<port>`, for example `https://quiet-otter-harbor-0420.play.bedrockvc.stream:28280`. If `server.port` is `443`, leave out the port.
+To find the address, look in the server log for the line `Play name assigned`. The server keeps the same address after a restart. Players type the address. They do not need a port.
 
-### Address
+### Reachability
 
-The registry publishes the server's IP address as the name's DNS record. By default, it uses the address that it sees the server connect from. If players reach the server at a different address, set it:
+Before BVC gives an address, it connects to the server at its public IP address and TCP port. The port must be open from the internet.
+
+- On a home network, forward the server's TCP port (`server.port`) and UDP voice port (`server.quic_port`) on the router.
+- Behind carrier-grade NAT (`100.64.x.x`), BVC cannot connect and gives no address. Use a host with a public IP address.
+
+If players reach the server at a different IP address from the one BVC sees, set it:
 
 ```hcl
 server {
@@ -55,28 +57,21 @@ server {
 }
 ```
 
-- Use an IP address. Do not use a hostname. If the value is not an IP address, the server does not start.
-- Use a public address. The registry refuses a private address, such as `192.168.x.x` or `10.x.x.x`.
+Use a public IP address. Do not use a hostname or a private address such as `192.168.x.x`. The server does not start with either.
 
-### Registry check-in
+### Address changes
 
-- The server checks in with the registry every hour.
-- If the registry is not available, the server continues to run with the certificate that it has.
-- If the registry releases the name, the server claims a new name. The log says so. Give your players the new name.
-
-### Limits
-
-- Use only one certificate source. Do not use `play` with `certificate` and `key`, with `acme`, or with `server.enrollment.token`.
-- A Java mod in external mode cannot connect to a server that uses a play name. Use embedded mode, or give the external server a domain.
-- You cannot change the name. To use a name that you choose, use [ACME](#acme) with your own domain.
+- The server checks in every hour. If BVC is not available, the server continues to run with the certificate that it has.
+- If the address is released, the server gets a new one. The log says so. Give your players the new address.
+- You cannot choose the address. To use a name that you choose, use [your own domain](#your-own-domain).
 
 ### Environment variables
 
-`BVC_PLAY=true` turns on play mode. `BVC_PLAY_ADDRESS` sets the address. See [environment variables](/wiki/reference/environment-variables/#play-name).
+`BVC_PLAY=true` turns on the default configuration. `BVC_PLAY_ADDRESS` sets the IP address. See [environment variables](/wiki/reference/environment-variables/#play-name).
 
-### Bedrock Addon on the same host
+### Bedrock Addon on the same machine
 
-When the Bedrock Addon runs on the same host as the server, set `server.mod_loopback = true`. The Addon then connects to `http://127.0.0.1:<port>` and needs no certificate. See [`mod_loopback`](/wiki/reference/configuration/#server).
+When the Bedrock Addon runs on the same machine as BVC server, set `server.mod_loopback = true`. The Addon then connects to `http://127.0.0.1:<port>` and needs no certificate. See [Bedrock Dedicated Server](/wiki/server/bds/).
 
 ```hcl
 server {
@@ -88,18 +83,34 @@ server {
 }
 ```
 
-## ACME
+## When you need a domain
 
-BVC uses a DNS record to prove that you control the domain (ACME DNS-01). You do not need to open port 80 or run an HTTP service. Renewal is automatic.
+| Setup | Default works | Use instead |
+|---|---|---|
+| Bedrock Addon on a different machine from BVC server | No | [Your own domain](#your-own-domain) |
+| [Aternos](/wiki/server/aternos/) | No | [Your own domain](#your-own-domain) |
+| You want a name that you choose | No | [Your own domain](#your-own-domain) |
+| The server has no public IP address | No | [Your own domain](#your-own-domain), or [your own certificate](#your-own-certificate) |
+| You already have a certificate | Not needed | [Your own certificate](#your-own-certificate) |
 
-BVC supports two DNS providers.
+The Bedrock Addon sends positions through `@minecraft/server-net`. That module trusts only public certificate authorities, such as Let's Encrypt. The default certificate is trusted by the BVC apps and mods only.
 
-### Cloudflare
+## Your own domain
+
+Use only one certificate source. If you configure more than one, the server does not start.
+
+Point an `A` record for your BVC name at the server's IP address. In Cloudflare, set the record's proxy status to **DNS only**.
+
+### ACME
+
+BVC gets and renews a Let's Encrypt certificate. It uses a DNS record to prove that you control the domain (ACME DNS-01). You do not need to open port 80. BVC supports two DNS providers.
+
+#### Cloudflare
 
 ```hcl
 server {
     tls {
-        names = ["example.bedrockvc.stream"]
+        names = ["bvc.example.com"]
 
         acme {
             email     = "you@example.com"
@@ -114,7 +125,7 @@ server {
 Create an API token on Cloudflare's **API Tokens** page. Limit it to one zone, with **DNS edit** permission. Do not use the global API key. It gives BVC control of your whole Cloudflare account.
 :::
 
-### acme-dns
+#### acme-dns
 
 Use acme-dns when your DNS provider has no supported API, or when you do not want to give BVC credentials for your main DNS zone.
 
@@ -123,7 +134,7 @@ Add a CNAME that points your `_acme-challenge` record to the acme-dns server. BV
 ```hcl
 server {
     tls {
-        names = ["example.bedrockvc.stream"]
+        names = ["bvc.example.com"]
 
         acme {
             email      = "you@example.com"
@@ -139,12 +150,12 @@ server {
 
 Register with the acme-dns server first. Registration gives you the username, the password, the subdomain, and the CNAME to add.
 
-## Your own certificate
+### Your own certificate
 
 ```hcl
 server {
     tls {
-        names       = ["example.bedrockvc.stream"]
+        names       = ["bvc.example.com"]
         certificate = "/etc/bvc/fullchain.pem"
         key         = "/etc/bvc/privkey.pem"
     }
@@ -156,3 +167,7 @@ Use `fullchain.pem`. A certificate without the intermediate certificate works on
 :::
 
 If you use your own certificate files, replace them before they expire.
+
+## Assigned hostname
+
+Assigned hostnames give a server a name under `bedrockvc.stream` through a membership enrollment. They are in development. See [assigned hostnames](/wiki/server/enrollment/).

@@ -5,11 +5,11 @@ sidebar:
   label: No-net hosts
 ---
 
-Some hosts do not allow the `@minecraft/server-net` module. On these hosts, the standard Addon cannot send player positions to the BVC server. Use the no-net Addon and Bedrock Voice Chat Connect. Supported since 1.0.0-beta.15.
+Some hosts do not allow the `@minecraft/server-net` module. On these hosts, the standard Addon cannot send player positions to BVC server. Use the no-net Addon and Bedrock Voice Chat Connect. Supported since 1.0.0-beta.15.
 
 The BVC app runs a local Bedrock server. Minecraft connects to the app, and the app connects to your host.
 
-If your host allows `@minecraft/server-net`, use the standard [Bedrock Addon](/wiki/server/bedrock-addon/) and skip this page. [Aternos](/wiki/platforms/aternos/) allows it. For a Realm, see [Realms](/wiki/platforms/realms/).
+If your host allows `@minecraft/server-net`, use the standard Bedrock Addon instead. [Aternos](/wiki/server/aternos/) allows it. For a Realm, see [Realms](/wiki/server/realms/).
 
 :::caution
 Support for each Minecraft release comes after the release. If your host updates Minecraft automatically, voice chat **stops** on the day of the update. Check [version support](/wiki/platforms/version-support/) before you move your server to a no-net host.
@@ -17,9 +17,9 @@ Support for each Minecraft release comes after the release. If your host updates
 
 ## Before you start
 
-1. Install and configure the [BVC server](/wiki/server/installation/).
+1. Run a [standalone BVC server](/wiki/server/installation/). This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
 2. Install the [BVC app](/wiki/start/downloads/).
-3. Build the no-net world with the [no-net Addon](/wiki/server/nonet-addon/) guide.
+3. Build the no-net world. Follow [Build the world](/wiki/server/realms/#build-the-world) on the Realms page.
 
 ## Upload the world
 
@@ -31,7 +31,7 @@ Check [version support](/wiki/platforms/version-support/) for the version to sel
 
 ## Connect
 
-1. Sign in to the BVC app with the BVC server from [Before you start](#before-you-start).
+1. Sign in to the BVC app with the address of BVC server from [Before you start](#before-you-start).
 2. Select the Settings cog at the bottom left. Then select **Voice Chat Connect** in the sidebar. The first time, the app asks you to sign in again.
 3. Select the add button at the top. Enter your server's domain and port.
 
