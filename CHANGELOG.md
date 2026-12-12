@@ -1,3 +1,10 @@
+# [1.0.0-beta.31](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.30...v1.0.0-beta.31) (2026-12-12)
+
+
+### Bug Fixes
+
+* AVX/AVX2 regression from ubuntu 26.04 runner changes (fixed [#306](https://github.com/Alaydriem/bedrock-voice-chat/issues/306)) ([882eb40](https://github.com/Alaydriem/bedrock-voice-chat/commit/882eb405cd34f13a145b3da2d48d12c94014c3e1))
+
 # [1.0.0-beta.30](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.29...v1.0.0-beta.30) (2026-12-12)
 
 
