@@ -1,3 +1,16 @@
+# [1.0.0-beta.30](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.29...v1.0.0-beta.30) (2026-12-12)
+
+
+### Bug Fixes
+
+* add play-ca support for Java mods in external mod ([0194538](https://github.com/Alaydriem/bedrock-voice-chat/commit/01945383c488e89b17ceb63d986f810b4ee1931b))
+* version mismatch on join ([398b966](https://github.com/Alaydriem/bedrock-voice-chat/commit/398b96633559ec5ae1eb745113cb4af7a3ad3336))
+
+
+### Features
+
+* iOS 18 support ([#303](https://github.com/Alaydriem/bedrock-voice-chat/issues/303)) ([19455d3](https://github.com/Alaydriem/bedrock-voice-chat/commit/19455d3a16d1ec053f51613d5e981a2b428c4326)), closes [#302](https://github.com/Alaydriem/bedrock-voice-chat/issues/302)
+
 # [1.0.0-beta.29](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.28...v1.0.0-beta.29) (2026-12-10)
 
 
