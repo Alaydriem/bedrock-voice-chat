@@ -29,7 +29,7 @@ class ControlSender(
     ) {
         val json = action.toClientActionJson(actorId, actorUuid)
         when {
-            embeddedServer != null && embeddedServer.isRunning -> {
+            embeddedServer != null && embeddedServer.isReady -> {
                 val result = embeddedServer.clientAction(json)
                 if (!result.ok) {
                     logger.warn("Failed to send control action via FFI")
@@ -39,6 +39,8 @@ class ControlSender(
             httpHandler != null -> httpHandler.controlAsync(json) { result ->
                 onResult?.invoke(result)
             }
+            // Embedded and still starting: nothing to report until it is ready.
+            embeddedServer != null -> onResult?.invoke(ControlSendResult(false))
             else -> {
                 logger.warn("No control sender available (neither embedded nor HTTP configured)")
                 onResult?.invoke(ControlSendResult(false))

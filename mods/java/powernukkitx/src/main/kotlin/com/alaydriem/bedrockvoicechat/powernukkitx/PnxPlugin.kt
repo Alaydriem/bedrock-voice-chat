@@ -210,7 +210,11 @@ class PnxPlugin : PluginBase(), Listener {
                 getLogger().warning("Bedrock Voice Chat chat relay not started (embedded server not running)")
                 return
             }
-            FfiChatTransport(embedded, worlds.first(), worldName, worlds, onSay)
+            FfiChatTransport(
+                embedded, worlds.first(), worldName, worlds, onSay,
+                ready = { embedded.isReady },
+                alive = { embedded.isRunning }
+            )
         } else {
             val link = externalLink
             if (link == null) {

@@ -58,3 +58,21 @@ fn an_oversized_peerlink_is_printed_in_full() {
 
     assert!(line.contains(&format!("peerlink={peerlink}")), "got: {line:?}");
 }
+
+// An error is the line an operator acts on. Naming its length instead of printing it
+// leaves them a failure with no cause, which is how a failed certificate request read.
+#[test]
+fn an_oversized_error_is_printed_in_full() {
+    let error = format!(
+        "could not reach the certificate authority at http://127.0.0.1:1/directory: {}",
+        "client error (Connect)".repeat(3)
+    );
+    let mut fields = Fields::new();
+    fields.insert("error", error.clone());
+    let mut e = event("ACME issuance failed; retrying");
+    e.fields = fields;
+
+    let line = HumanFormatter::new(false).formatter()(&e);
+
+    assert!(line.contains(&format!("error={error}")), "got: {line:?}");
+}

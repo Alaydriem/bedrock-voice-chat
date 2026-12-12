@@ -1,5 +1,6 @@
 use super::Cli;
 use bvc_server_lib::BvcServer;
+use bvc_server_lib::runtime::StartupFailureReport;
 use bvc_server_lib::services::HostKind;
 
 use clap::Parser;
@@ -19,10 +20,11 @@ impl Config {
             }
         };
 
-        runtime.set_host_kind(HostKind::from_env());
+        let host = HostKind::from_env();
+        runtime.set_host_kind(host);
 
         if let Err(e) = runtime.start().await {
-            eprintln!("Server error: {}", e);
+            eprintln!("{}", StartupFailureReport::render(&e, host));
             exit(1);
         }
     }

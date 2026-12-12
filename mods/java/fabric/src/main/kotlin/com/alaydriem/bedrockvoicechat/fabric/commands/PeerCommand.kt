@@ -13,9 +13,10 @@ import net.minecraft.network.chat.Component
  *
  * `request` is a supplier rather than a value because the bridge is not built until Simple
  * Voice Chat hands over its server API, which happens after commands are registered.
+ * `embedded` says why there may be no request: an embedded server pairs itself.
  */
 object PeerCommand {
-    fun register(request: () -> PairingRequest?) {
+    fun register(embedded: Boolean, request: () -> PairingRequest?) {
         CommandRegistrationCallback.EVENT.register { dispatcher, _, _ ->
             // Brigadier merges children into the existing "bvc" root registered by
             // DiscCommand, so this becomes a subcommand alongside /bvc disc.
@@ -35,7 +36,11 @@ object PeerCommand {
                                         if (pairing == null) {
                                             ctx.source.sendSystemMessage(
                                                 Component.literal(
-                                                    "Simple Voice Chat peering is not available on this server."
+                                                    if (embedded) {
+                                                        message(PairingOutcome.EmbeddedMode)
+                                                    } else {
+                                                        "Simple Voice Chat peering is not available on this server."
+                                                    }
                                                 )
                                             )
                                             return@executes Command.SINGLE_SUCCESS

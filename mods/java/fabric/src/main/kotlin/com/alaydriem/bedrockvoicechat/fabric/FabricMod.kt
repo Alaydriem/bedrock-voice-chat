@@ -35,7 +35,10 @@ import com.alaydriem.bedrockvoicechat.native.PositionSender
 import com.alaydriem.bedrockvoicechat.svc.BridgePeering
 import com.alaydriem.bedrockvoicechat.fabric.commands.PeerCommand
 import com.alaydriem.bedrockvoicechat.svc.EmbeddedGrant
+import com.alaydriem.bedrockvoicechat.svc.EmbeddedPeerlinkSource
+import com.alaydriem.bedrockvoicechat.svc.ExternalPeerlinkSource
 import com.alaydriem.bedrockvoicechat.svc.PairingRequest
+import com.alaydriem.bedrockvoicechat.svc.PeerlinkSource
 import com.alaydriem.bedrockvoicechat.svc.PeeringEligibility
 import com.alaydriem.bedrockvoicechat.svc.SvcPairing
 import com.alaydriem.bedrockvoicechat.svc.LiveClients
@@ -193,14 +196,21 @@ class FabricMod : ModInitializer {
         )
         svcBridgeHost = host
 
-        FabricSvcPlugin.attach(
-            host.bridge {
-                // Embedded asks the server it started. External asks the server over
-                // `/api/config`, which is what removes the hand-copied peerlink.
-                embeddedServer?.serverPeerlink() ?: pairingEligibility?.resolve()
-            }
-        )
+        FabricSvcPlugin.attach(host.bridge(svcPeerlinkSource(config)))
     }
+
+    // Embedded asks the server it started, and waits for it to boot. External asks the
+    // server over `/api/config`, which is what removes the hand-copied peerlink.
+    private fun svcPeerlinkSource(config: ModConfig): PeerlinkSource =
+        if (config.useEmbeddedServer) {
+            EmbeddedPeerlinkSource(
+                { embeddedServer?.serverPeerlink() },
+                { embeddedServer?.isReady == true },
+                { embeddedServer?.isRunning == true }
+            )
+        } else {
+            ExternalPeerlinkSource { pairingEligibility?.resolve() }
+        }
 
     /**
      * Who already hears this server's audio through a BVC client.
@@ -325,7 +335,7 @@ class FabricMod : ModInitializer {
         JukeboxListener(audioPlayerManager!!, mainThreadScheduler, playerDataProvider::getWorldUuid).register()
         DiscCommand.register()
         ControlCommands.register(controlSender, playerDataProvider::resolveCanonicalName)
-        PeerCommand.register(::svcPairingRequest)
+        PeerCommand.register(config.useEmbeddedServer, ::svcPairingRequest)
         AdminCommand.register(AdminConsole(playerDataProvider.getGameType()) { embeddedServer })
 
         ServerPlayConnectionEvents.JOIN.register { handler, _, _ ->
@@ -429,7 +439,11 @@ class FabricMod : ModInitializer {
                 logger.warn("Bedrock Voice Chat chat relay not started (embedded server not running)")
                 return
             }
-            FfiChatTransport(embedded, worlds.first(), worldName, worlds, onSay)
+            FfiChatTransport(
+                embedded, worlds.first(), worldName, worlds, onSay,
+                ready = { embedded.isReady },
+                alive = { embedded.isRunning }
+            )
         } else {
             val link = externalLink
             if (link == null) {

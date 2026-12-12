@@ -1,6 +1,53 @@
-use bvc_server_lib::services::acme::AcmeDnsProvider;
+use bvc_server_lib::config::AcmeProviderKind;
+use bvc_server_lib::services::acme::{AcmeDnsProvider, AcmeError, DnsFailure};
 
 use super::stub::StubServer;
+
+async fn publish_with_status(code: u16) -> AcmeError {
+    let stub = StubServer::launch().await;
+    stub.state
+        .statuses
+        .lock()
+        .unwrap()
+        .push(("/update".to_string(), code));
+    let provider = AcmeDnsProvider::new(&stub.base_url, "the-user", "the-password", "sub");
+    provider
+        .publish_txt("voice.example.com", "txt-value")
+        .await
+        .expect_err("a refused update must fail")
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unauthorized_is_credentials() {
+    let error = publish_with_status(401).await;
+    assert!(
+        matches!(
+            error,
+            AcmeError::Dns {
+                provider: AcmeProviderKind::AcmeDns,
+                failure: DnsFailure::Credentials,
+                ..
+            }
+        ),
+        "{error:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn bad_request_is_record() {
+    let error = publish_with_status(400).await;
+    assert!(
+        matches!(
+            error,
+            AcmeError::Dns {
+                provider: AcmeProviderKind::AcmeDns,
+                failure: DnsFailure::Record,
+                ..
+            }
+        ),
+        "{error:?}"
+    );
+}
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn publish_posts_update_with_credentials() {

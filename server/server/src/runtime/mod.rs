@@ -8,6 +8,7 @@ pub mod readiness;
 pub mod runtime_error;
 pub mod secret_store;
 pub mod position_updater;
+pub mod startup_failure_report;
 pub mod state;
 use crate::config::ApplicationConfig;
 use crate::http::manager::{RocketListener, RocketManager};
@@ -23,6 +24,7 @@ pub use node_key::NodeKeyStore;
 pub use secret_store::{SecretName, SecretStore};
 pub use readiness::ReadinessState;
 pub use runtime_error::RuntimeError;
+pub use startup_failure_report::StartupFailureReport;
 pub use state::RuntimeState;
 
 use common::curia;
@@ -62,6 +64,9 @@ pub struct ServerRuntime {
     relay_enrollment: Arc<RwLock<Option<Arc<crate::services::RelayEnrollmentClient>>>>,
     /// What process hosts this server, stamped on every telemetry event.
     host_kind: HostKind,
+    /// Set once every component an embedder calls into exists. An embedded mod reads it
+    /// to wait out the boot, which can take minutes while a certificate is issued.
+    ready: Arc<AtomicBool>,
 }
 
 impl ServerRuntime {
@@ -83,6 +88,7 @@ impl ServerRuntime {
             db_conn: Arc::new(RwLock::new(None)),
             relay_enrollment: Arc::new(RwLock::new(None)),
             host_kind: HostKind::Standalone,
+            ready: Arc::new(AtomicBool::new(false)),
         })
     }
 
@@ -288,7 +294,7 @@ impl ServerRuntime {
             if let Err(problem) = crate::services::play::PlayAddressCheck::check(configured) {
                 crate::services::play::PlayPreflightReport::log_problem(&problem);
                 self.state = RuntimeState::Stopped;
-                return Ok(());
+                return Err(RuntimeError::PlayPreflightStopped.into());
             }
             if let Some(problem) = crate::services::play::PlayAddressCheck::advisory(
                 configured,
@@ -870,6 +876,7 @@ impl ServerRuntime {
         rocket_manager.set_ca_rotation(ca_rotation.clone());
 
         self.state = RuntimeState::Running;
+        self.ready.store(true, Ordering::SeqCst);
 
         for entry in &self.config.server.bedrock.servers {
             curia::info!(
@@ -1232,6 +1239,11 @@ impl ServerRuntime {
     /// Get a clone of the cache manager Arc for external use (FFI control plane)
     pub fn get_cache_manager(&self) -> Arc<RwLock<Option<crate::stream::quic::CacheManager>>> {
         self.cache_manager.clone()
+    }
+
+    /// The flag that is set once the server has finished booting, for the FFI.
+    pub fn ready_flag(&self) -> Arc<AtomicBool> {
+        self.ready.clone()
     }
 
     /// The chat hub, for the FFI.

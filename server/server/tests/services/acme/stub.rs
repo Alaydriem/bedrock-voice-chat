@@ -22,8 +22,10 @@ pub struct RecordedRequest {
 #[derive(Clone, Default)]
 pub struct StubState {
     pub requests: Arc<Mutex<Vec<RecordedRequest>>>,
-    // path-prefix -> canned JSON body returned with 200; first match wins
+    // path-prefix -> canned JSON body; first match wins
     pub responses: Arc<Mutex<Vec<(String, serde_json::Value)>>>,
+    // path-prefix -> HTTP status for the reply; first match wins, 200 when none matches
+    pub statuses: Arc<Mutex<Vec<(String, u16)>>>,
 }
 
 // Credential headers the providers under test are expected to send.
@@ -90,13 +92,21 @@ fn respond(
         api_key: headers.api_key,
         body: body.and_then(|b| serde_json::from_str(&b).ok()),
     });
+    let status = state
+        .statuses
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|(prefix, _)| path.starts_with(prefix.as_str()))
+        .map(|(_, code)| Status::new(*code))
+        .unwrap_or(Status::Ok);
     let responses = state.responses.lock().unwrap();
     for (prefix, json) in responses.iter() {
         if path.starts_with(prefix.as_str()) {
-            return (Status::Ok, json.to_string());
+            return (status, json.to_string());
         }
     }
-    (Status::Ok, "{}".to_string())
+    (status, "{}".to_string())
 }
 
 pub struct StubServer {

@@ -29,7 +29,7 @@ class AudioEventSender(
     override fun play(json: String, callback: (String?) -> Unit) {
         when {
             // Embedded mode: send directly via FFI
-            embeddedServer != null && embeddedServer.isRunning -> {
+            embeddedServer != null && embeddedServer.isReady -> {
                 val result = embeddedServer.audioPlay(json)
                 if (result != null) {
                     callback(result)
@@ -42,6 +42,8 @@ class AudioEventSender(
             httpHandler != null -> {
                 httpHandler.audioPlayAsync(json, callback)
             }
+            // Embedded and still starting: nothing to report until it is ready.
+            embeddedServer != null -> callback(null)
             else -> {
                 logger.warn("No audio event sender available (neither embedded nor HTTP configured)")
                 callback(null)
@@ -59,7 +61,7 @@ class AudioEventSender(
     override fun stop(eventId: String) {
         when {
             // Embedded mode: send directly via FFI
-            embeddedServer != null && embeddedServer.isRunning -> {
+            embeddedServer != null && embeddedServer.isReady -> {
                 if (!embeddedServer.audioStop(eventId)) {
                     logger.warn("Failed to stop audio playback via FFI for event: {}", eventId)
                 }
@@ -68,6 +70,8 @@ class AudioEventSender(
             httpHandler != null -> {
                 httpHandler.audioStopAsync(eventId)
             }
+            // Embedded and still starting: nothing to report until it is ready.
+            embeddedServer != null -> Unit
             else -> {
                 logger.warn("No audio event sender available (neither embedded nor HTTP configured)")
             }
@@ -80,6 +84,6 @@ class AudioEventSender(
      * @return true if embedded server is running or HTTP handler is configured
      */
     fun isAvailable(): Boolean {
-        return (embeddedServer?.isRunning == true) || httpHandler != null
+        return (embeddedServer?.isReady == true) || httpHandler != null
     }
 }

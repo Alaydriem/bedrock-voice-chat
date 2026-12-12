@@ -38,4 +38,6 @@ pub enum RuntimeError {
     WebhookReceiverUnavailable,
     #[error("the baked-in BVC_REGISTRY_PEERLINK is not a peer link: {0}")]
     BakedPeerLink(PeerTicketError),
+    #[error("play mode did not start; the play preflight error above says why")]
+    PlayPreflightStopped,
 }

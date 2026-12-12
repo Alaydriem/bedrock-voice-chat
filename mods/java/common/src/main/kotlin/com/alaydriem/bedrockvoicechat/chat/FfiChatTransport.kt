@@ -19,17 +19,19 @@ import java.util.concurrent.TimeUnit
  * Server to mod is a poll rather than a push, because the FFI has no callback mechanism. At
  * [POLL_INTERVAL_MS] the added latency is invisible for chat.
  *
- * Registration is retried on that same poll. The embedded server returns a handle as soon as it
- * is created, but its chat hub does not exist until startup has connected the database, run
- * migrations and built the QUIC manager — seconds later. A single attempt at mod startup is
- * always refused, which is why this cannot be a one-shot.
+ * Registration waits on that same poll until the server reports it has finished booting, which
+ * can take minutes when it has to obtain a certificate first. Asking earlier is always refused.
+ * `alive` going false means the server stopped or failed to start; the relay then stops asking,
+ * because the failure has already been reported where the operator will read it.
  */
 class FfiChatTransport(
     private val server: ChatFfi,
     private val worldUuid: String,
     private val worldName: String,
     private val worlds: List<String>,
-    private val onSay: (String, String) -> Unit
+    private val onSay: (String, String) -> Unit,
+    private val ready: () -> Boolean = { true },
+    private val alive: () -> Boolean = { true },
 ) : ChatTransport {
     companion object {
         private val LOGGER = LoggerFactory.getLogger("BVC Chat")
@@ -93,7 +95,13 @@ class FfiChatTransport(
     private fun poll() {
         if (registered) {
             drain()
-        } else {
+            return
+        }
+        if (!alive()) {
+            poller?.shutdown()
+            return
+        }
+        if (ready()) {
             register()
         }
     }

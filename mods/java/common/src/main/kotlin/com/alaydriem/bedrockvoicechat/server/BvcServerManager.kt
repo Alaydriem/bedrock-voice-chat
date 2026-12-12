@@ -71,6 +71,16 @@ class BvcServerManager(
         get() = handle != null && serverThread?.isAlive == true
 
     /**
+     * Whether the server finished booting and accepts calls. Until then every call into
+     * it fails, so callers skip their work rather than report each failure.
+     */
+    val isReady: Boolean
+        get() {
+            val h = handle ?: return false
+            return serverThread?.isAlive == true && BvcNative.serverIsReady(h)
+        }
+
+    /**
      * Whether the embedded server resolved telemetry as enabled.
      *
      * A behavioural accessor rather than exposing the resolved config: the value is
@@ -179,7 +189,8 @@ class BvcServerManager(
             logger.info("BVC server thread starting...")
             val result = BvcNative.startServer(serverHandle)
             if (result != 0) {
-                logger.error("BVC server exited with error: {} - {}", result, BvcNative.getLastError())
+                // Read on this thread: the native last error is kept per thread.
+                StartupFailureLog.lines(BvcNative.getLastError()).forEach { logger.error(it) }
             } else {
                 logger.info("BVC server thread exited cleanly")
             }
@@ -190,7 +201,7 @@ class BvcServerManager(
         Thread.sleep(100)
 
         logger.info(
-            "Embedded BVC server started (HTTP:{}, QUIC:{})",
+            "Starting the embedded voice server (HTTPS {}, QUIC {})",
             effectiveConfig?.server?.port,
             effectiveConfig?.server?.quicPort
         )

@@ -10,8 +10,9 @@ const MAX_INLINE_VALUE: usize = 96;
 
 // Exempt from the length limit. A peer link is the one string the far side's `peer`
 // block requires and the startup log is where an operator reads it; naming its length
-// instead of printing it leaves them with nothing to copy.
-const VERBATIM_KEYS: &[&str] = &["peerlink"];
+// instead of printing it leaves them with nothing to copy. An error is what an operator
+// acts on, and its length tells them nothing about the cause.
+const VERBATIM_KEYS: &[&str] = &["peerlink", "error"];
 
 const RESET: &str = "\x1b[0m";
 const DIM: &str = "\x1b[2m";

@@ -1,14 +1,21 @@
 mod acme_dns;
 mod bvc_relay;
 mod cloudflare;
+mod dns_advice;
+mod dns_failure;
+mod guidance;
 
 pub use acme_dns::AcmeDnsProvider;
 pub use bvc_relay::BvcRelayProvider;
 pub use cloudflare::CloudflareProvider;
+pub use dns_advice::DnsAdvice;
+pub use dns_failure::DnsFailure;
+pub use guidance::DnsProviderGuidance;
 
 use anyhow::{Result, anyhow};
 
 use crate::config::{Acme, AcmeProviderKind};
+use crate::services::acme::AcmeError;
 
 /// The DNS backends that can fulfill a DNS-01 challenge. Enum delegation —
 /// never trait objects.
@@ -66,7 +73,15 @@ impl DnsProvider {
         Self::BvcRelay(BvcRelayProvider::new(client, name))
     }
 
-    pub async fn publish_txt(&self, domain: &str, value: &str) -> Result<()> {
+    pub fn kind(&self) -> AcmeProviderKind {
+        match self {
+            Self::Cloudflare(_) => AcmeProviderKind::Cloudflare,
+            Self::AcmeDns(_) => AcmeProviderKind::AcmeDns,
+            Self::BvcRelay(_) => AcmeProviderKind::BvcRelay,
+        }
+    }
+
+    pub async fn publish_txt(&self, domain: &str, value: &str) -> Result<(), AcmeError> {
         match self {
             Self::Cloudflare(p) => p.publish_txt(domain, value).await,
             Self::AcmeDns(p) => p.publish_txt(domain, value).await,
@@ -74,7 +89,7 @@ impl DnsProvider {
         }
     }
 
-    pub async fn cleanup_txt(&self, domain: &str) -> Result<()> {
+    pub async fn cleanup_txt(&self, domain: &str) -> Result<(), AcmeError> {
         match self {
             Self::Cloudflare(p) => p.cleanup_txt(domain).await,
             Self::AcmeDns(p) => p.cleanup_txt(domain).await,

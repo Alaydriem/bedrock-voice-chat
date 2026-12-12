@@ -20,10 +20,11 @@ async fn returns_once_txt_value_is_visible() {
         Duration::from_millis(50),
         Duration::from_secs(5),
     );
-    checker
-        .wait_for_txt("_acme-challenge.voice.example.com", "expected-token")
-        .await
-        .unwrap();
+    assert!(
+        checker
+            .wait_for_txt("_acme-challenge.voice.example.com", "expected-token")
+            .await
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -39,9 +40,9 @@ async fn times_out_when_value_never_appears() {
         Duration::from_millis(50),
         Duration::from_millis(300),
     );
-    let err = checker
-        .wait_for_txt("_acme-challenge.voice.example.com", "expected-token")
-        .await
-        .unwrap_err();
-    assert!(format!("{err}").to_lowercase().contains("propagat"));
+    assert!(
+        !checker
+            .wait_for_txt("_acme-challenge.voice.example.com", "expected-token")
+            .await
+    );
 }

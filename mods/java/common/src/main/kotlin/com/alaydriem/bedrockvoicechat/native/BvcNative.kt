@@ -27,6 +27,7 @@ object BvcNative {
         fun bvc_server_set_host(handle: Pointer, kind: String): Int
         fun bvc_server_start(handle: Pointer): Int
         fun bvc_server_stop(handle: Pointer): Int
+        fun bvc_server_is_ready(handle: Pointer): Int
         fun bvc_server_destroy(handle: Pointer): Int
         fun bvc_update_positions(handle: Pointer, gameDataJson: String): Int
         fun bvc_audio_play(handle: Pointer, playJson: String): Pointer?
@@ -150,6 +151,14 @@ object BvcNative {
      */
     fun stopServer(handle: Pointer): Int {
         return getLib().bvc_server_stop(handle)
+    }
+
+    /**
+     * Whether the server has finished booting. False while it is still starting, which
+     * includes waiting on a TLS certificate, and after it has stopped or failed.
+     */
+    fun serverIsReady(handle: Pointer): Boolean {
+        return getLib().bvc_server_is_ready(handle) == 1
     }
 
     /**

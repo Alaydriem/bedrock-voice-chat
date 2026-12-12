@@ -28,7 +28,10 @@ import com.alaydriem.bedrockvoicechat.admin.AdminConsole
 import com.alaydriem.bedrockvoicechat.paper.commands.AdminCommand
 import com.alaydriem.bedrockvoicechat.paper.commands.PeerCommand
 import com.alaydriem.bedrockvoicechat.svc.EmbeddedGrant
+import com.alaydriem.bedrockvoicechat.svc.EmbeddedPeerlinkSource
+import com.alaydriem.bedrockvoicechat.svc.ExternalPeerlinkSource
 import com.alaydriem.bedrockvoicechat.svc.PairingRequest
+import com.alaydriem.bedrockvoicechat.svc.PeerlinkSource
 import com.alaydriem.bedrockvoicechat.svc.PeeringEligibility
 import com.alaydriem.bedrockvoicechat.svc.SvcPairing
 import com.alaydriem.bedrockvoicechat.svc.LiveClients
@@ -179,7 +182,7 @@ class PaperPlugin : JavaPlugin(), Listener {
         )
         svcBridgeHost = host
 
-        service.registerPlugin(host.bridge { svcServerPeerlink(config) })
+        service.registerPlugin(host.bridge(svcPeerlinkSource(config)))
     }
 
     /**
@@ -201,13 +204,20 @@ class PaperPlugin : JavaPlugin(), Listener {
     /**
      * The BVC server this bridge dials.
      *
-     * Embedded reads the server's own link back over FFI once it is running;
-     * external takes the operator's configured value.
+     * Embedded asks the server it started, and waits for it to boot. External asks the
+     * server over `/api/config`, which is unauthenticated and is what removes the
+     * hand-copied peerlink.
      */
-    // Embedded asks the server it started. External asks the server over `/api/config`,
-    // which is unauthenticated and is what removes the hand-copied peerlink.
-    private fun svcServerPeerlink(config: ModConfig): String? =
-        embeddedServer?.serverPeerlink() ?: pairingEligibility?.resolve()
+    private fun svcPeerlinkSource(config: ModConfig): PeerlinkSource =
+        if (config.useEmbeddedServer) {
+            EmbeddedPeerlinkSource(
+                { embeddedServer?.serverPeerlink() },
+                { embeddedServer?.isReady == true },
+                { embeddedServer?.isRunning == true }
+            )
+        } else {
+            ExternalPeerlinkSource { pairingEligibility?.resolve() }
+        }
 
     // `null` in embedded mode, where the mod grants itself and no code exists to redeem.
     private fun svcPairingRequest(): PairingRequest? {
@@ -348,7 +358,7 @@ class PaperPlugin : JavaPlugin(), Listener {
             val bvc = Commands.literal("bvc")
             discCommands.addTo(bvc)
             ctlCommands?.addTo(bvc)
-            PeerCommand(::svcPairingRequest).addTo(bvc)
+            PeerCommand(config.useEmbeddedServer, ::svcPairingRequest).addTo(bvc)
             adminCommand.addTo(bvc)
             event.registrar().register(bvc.build(), "Bedrock Voice Chat commands")
         }
@@ -387,7 +397,11 @@ class PaperPlugin : JavaPlugin(), Listener {
                 logger.warning("Bedrock Voice Chat chat relay not started (embedded server not running)")
                 return
             }
-            FfiChatTransport(embedded, worlds.first(), worldName, worlds, onSay)
+            FfiChatTransport(
+                embedded, worlds.first(), worldName, worlds, onSay,
+                ready = { embedded.isReady },
+                alive = { embedded.isRunning }
+            )
         } else {
             val link = externalLink
             if (link == null) {

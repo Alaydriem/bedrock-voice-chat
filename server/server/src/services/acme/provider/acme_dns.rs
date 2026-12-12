@@ -1,5 +1,9 @@
-use anyhow::{Result, anyhow};
 use serde_json::json;
+
+use crate::config::AcmeProviderKind;
+use crate::services::acme::AcmeError;
+
+use super::DnsFailure;
 
 /// acme-dns (joohoi/acme-dns) integration: the operator pre-registers an
 /// account and CNAMEs `_acme-challenge.<domain>` at the delegated subdomain,
@@ -23,7 +27,7 @@ impl AcmeDnsProvider {
         }
     }
 
-    pub async fn publish_txt(&self, _domain: &str, value: &str) -> Result<()> {
+    pub async fn publish_txt(&self, domain: &str, value: &str) -> Result<(), AcmeError> {
         let response = self
             .client
             .post(format!("{}/update", self.server_url))
@@ -34,18 +38,36 @@ impl AcmeDnsProvider {
                 "txt": value,
             }))
             .send()
-            .await?;
-        if !response.status().is_success() {
-            let status = response.status();
-            let body = response.text().await.unwrap_or_default();
-            return Err(anyhow!("acme-dns update failed ({status}): {body}"));
+            .await
+            .map_err(|e| Self::error(DnsFailure::Unreachable, domain, e.to_string()))?;
+
+        let status = response.status();
+        if status.is_success() {
+            return Ok(());
         }
-        Ok(())
+
+        let body = response.text().await.unwrap_or_default();
+        let detail = format!("{status} {}", body.trim()).trim().to_string();
+        let failure = match status.as_u16() {
+            401 | 403 => DnsFailure::Credentials,
+            400..=499 => DnsFailure::Record,
+            _ => DnsFailure::Unreachable,
+        };
+        Err(Self::error(failure, domain, detail))
     }
 
     /// acme-dns keeps a two-value rotation internally; there is nothing to
     /// delete.
-    pub async fn cleanup_txt(&self, _domain: &str) -> Result<()> {
+    pub async fn cleanup_txt(&self, _domain: &str) -> Result<(), AcmeError> {
         Ok(())
+    }
+
+    fn error(failure: DnsFailure, domain: &str, detail: String) -> AcmeError {
+        AcmeError::Dns {
+            provider: AcmeProviderKind::AcmeDns,
+            failure,
+            domain: domain.to_string(),
+            detail,
+        }
     }
 }

@@ -20,8 +20,10 @@ class HostCapabilitySender(
     fun send(report: HostCapabilityReport) {
         val json = Gson().toJson(report)
         when {
-            embeddedServer != null && embeddedServer.isRunning -> embeddedServer.hostCapability(json)
+            embeddedServer != null && embeddedServer.isReady -> embeddedServer.hostCapability(json)
             httpHandler != null -> httpHandler.hostCapabilityAsync(json)
+            // Embedded and still starting: nothing to report until it is ready.
+            embeddedServer != null -> Unit
             else -> logger.debug("No sender available for the host capability report")
         }
     }

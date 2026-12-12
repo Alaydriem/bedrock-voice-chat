@@ -29,7 +29,7 @@ class PositionSender(
     fun send(payload: Payload) {
         when {
             // Embedded mode: send directly via FFI (no HTTP overhead)
-            embeddedServer != null && embeddedServer.isRunning -> {
+            embeddedServer != null && embeddedServer.isReady -> {
                 val json = GSON.toJson(payload)
                 if (!embeddedServer.updatePositions(json)) {
                     logger.warn("Failed to send positions via FFI")
@@ -39,6 +39,8 @@ class PositionSender(
             httpHandler != null -> {
                 httpHandler.sendAsync(payload)
             }
+            // Embedded and still starting: nothing to report until it is ready.
+            embeddedServer != null -> Unit
             else -> {
                 logger.warn("No position sender available (neither embedded nor HTTP configured)")
             }
@@ -49,6 +51,6 @@ class PositionSender(
      * Check if a position sender is available and ready.
      */
     fun isAvailable(): Boolean {
-        return (embeddedServer?.isRunning == true) || httpHandler != null
+        return (embeddedServer?.isReady == true) || httpHandler != null
     }
 }

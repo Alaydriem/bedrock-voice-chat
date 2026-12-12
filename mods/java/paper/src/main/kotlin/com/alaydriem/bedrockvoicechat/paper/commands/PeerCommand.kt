@@ -15,9 +15,13 @@ import org.bukkit.command.ConsoleCommandSender
  *
  * `request` is a supplier rather than a value because the bridge is not built until Simple
  * Voice Chat hands over its server API, which happens after commands are registered.
+ * `embedded` says why there may be no request: an embedded server pairs itself.
  */
 @Suppress("UnstableApiUsage")
-class PeerCommand(private val request: () -> PairingRequest?) {
+class PeerCommand(
+    private val embedded: Boolean,
+    private val request: () -> PairingRequest?,
+) {
 
     // Contributed to the shared "bvc" root so there is exactly one registration of it.
     fun addTo(bvc: LiteralArgumentBuilder<CommandSourceStack>) {
@@ -33,7 +37,11 @@ class PeerCommand(private val request: () -> PairingRequest?) {
                         if (pairing == null) {
                             ctx.source.sender.sendMessage(
                                 Component.text(
-                                    "Simple Voice Chat peering is not available on this server."
+                                    if (embedded) {
+                                        message(PairingOutcome.EmbeddedMode)
+                                    } else {
+                                        "Simple Voice Chat peering is not available on this server."
+                                    }
                                 )
                             )
                             return@executes Command.SINGLE_SUCCESS

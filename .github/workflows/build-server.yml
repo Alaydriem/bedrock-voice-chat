@@ -37,6 +37,14 @@ jobs:
       # Baked in by server/server/build.rs. Unset builds a server with no registry,
       # which keeps a fork building without this repository's secrets.
       BVC_REGISTRY_PEERLINK: ${{ secrets.BVC_REGISTRY_PEERLINK }}
+      # Pins C/C++ dependencies (bundled SQLite, aws-lc, ...) to the x86-64 baseline, which rustc
+      # already targets. A published build carried unguarded AVX in the bundled SQLite and died
+      # with SIGILL on CPUs without AVX (GH-306). cc appends these after any plain CFLAGS, so
+      # this -march wins over one set there; an explicit -mavx* elsewhere would not be undone.
+      CFLAGS_x86_64_unknown_linux_musl: -march=x86-64 -mtune=generic
+      CXXFLAGS_x86_64_unknown_linux_musl: -march=x86-64 -mtune=generic
+      CFLAGS_x86_64_unknown_linux_gnu: -march=x86-64 -mtune=generic
+      CXXFLAGS_x86_64_unknown_linux_gnu: -march=x86-64 -mtune=generic
     strategy:
       fail-fast: false
       matrix:
@@ -199,6 +207,33 @@ jobs:
             cargo build --target ${{ matrix.target }}
           fi
         shell: bash
+
+      # Starts the server on an emulated baseline x86-64 CPU (no SSE4, no AVX) and fails on
+      # SIGILL. The server stops later on the missing certificate; the database initialisation
+      # and the migrations it must pass first are where unguarded AVX crashed it (GH-306).
+      - name: Smoke test on a baseline x86-64 CPU
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        shell: bash
+        run: |
+          BUILD_MODE="${{ github.event_name == 'pull_request' && 'debug' || startsWith(github.ref, 'refs/tags/') && 'release' || inputs.build_mode || 'debug' }}"
+          BIN="$PWD/server/target/${{ matrix.target }}/$BUILD_MODE/bvc-server"
+          sudo apt-get install -y qemu-user
+          WORK=$(mktemp -d)
+          cd "$WORK"
+          printf 'server {\n    listen = "127.0.0.1"\n    tls {\n        names = ["localhost"]\n    }\n}\n' > config.hcl
+          set +e
+          BVC_TELEMETRY=false timeout 300 qemu-x86_64 -cpu qemu64 "$BIN" server -c config.hcl > smoke.log 2>&1
+          STATUS=$?
+          set -e
+          cat smoke.log
+          if [ "$STATUS" -eq 132 ] || grep -q 'uncaught target signal 4' smoke.log; then
+            echo "::error::bvc-server hit an illegal instruction on a baseline x86-64 CPU"
+            exit 1
+          fi
+          if ! grep -q 'has been applied' smoke.log; then
+            echo "::error::bvc-server did not reach the database migrations (exit $STATUS)"
+            exit 1
+          fi
 
       - name: Prepare artifacts
         if: matrix.build_server

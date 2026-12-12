@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 class FfiChatTransportTest {
@@ -59,6 +60,50 @@ class FfiChatTransportTest {
             Thread.sleep(25)
         }
         return condition()
+    }
+
+    // A first boot can spend minutes obtaining a certificate. Registering in that time only
+    // produces refusals, and the warning they raise points the operator at chat.
+    @Test
+    fun `nothing is registered while the server is still booting`() {
+        val ffi = FakeFfi(readyAfter = 1)
+        val ready = AtomicBoolean(false)
+        val transport = FfiChatTransport(
+            ffi, "world-1", "Test Server", listOf("world-1"), { _, _ -> },
+            ready = { ready.get() },
+            alive = { true }
+        )
+
+        try {
+            transport.start()
+            Thread.sleep(600)
+            assertEquals(0, ffi.attempts.get(), "register was called before the server was ready")
+
+            ready.set(true)
+            assertTrue(awaitTrue { ffi.registered }, "registration never followed readiness")
+        } finally {
+            transport.stop()
+        }
+    }
+
+    // A server that failed to start never accepts a registration, so asking forever only
+    // repeats a warning below the failure the operator needs to read.
+    @Test
+    fun `a dead server stops the relay without registering`() {
+        val ffi = FakeFfi(readyAfter = 1)
+        val transport = FfiChatTransport(
+            ffi, "world-1", "Test Server", listOf("world-1"), { _, _ -> },
+            ready = { false },
+            alive = { false }
+        )
+
+        try {
+            transport.start()
+            Thread.sleep(600)
+            assertEquals(0, ffi.attempts.get())
+        } finally {
+            transport.stop()
+        }
     }
 
     @Test

@@ -64,7 +64,7 @@ class GroupLinkClient(
     }
 
     private val embedded: BvcServerManager?
-        get() = embeddedServer?.takeIf { it.isRunning }
+        get() = embeddedServer?.takeIf { it.isReady }
 
     override fun createLinked(creator: String, name: String, membersOnly: Boolean): String? =
         action(createLinkedJson(creator, name, membersOnly))?.groupCode
@@ -86,6 +86,8 @@ class GroupLinkClient(
         val result = when {
             embedded != null -> embedded.clientAction(json)
             httpHandler != null -> httpHandler.controlBlocking(json)
+            // Embedded and still starting: nothing to report until it is ready.
+            embeddedServer != null -> return false
             else -> {
                 logger.warn("No group link transport available (neither embedded nor HTTP configured)")
                 return false
@@ -119,6 +121,8 @@ class GroupLinkClient(
         return when {
             embedded != null -> embedded.groupLinkAction(json)
             httpHandler != null -> httpHandler.groupLinkAction(json)
+            // Embedded and still starting: nothing to report until it is ready.
+            embeddedServer != null -> null
             else -> {
                 logger.warn("No group link transport available (neither embedded nor HTTP configured)")
                 null

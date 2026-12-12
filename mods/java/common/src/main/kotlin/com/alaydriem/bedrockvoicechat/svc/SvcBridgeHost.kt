@@ -59,7 +59,7 @@ class SvcBridgeHost(
     // Held so a later attempt can ask again. The first one runs while the bridge may still
     // be unpaired, and the answer it gets then is not the answer it gets after a redemption.
     @Volatile
-    private var peerlinkSource: (() -> String?)? = null
+    private var peerlinkSource: PeerlinkSource? = null
 
     // Admits one connect attempt at a time. It stays held for the life of the session,
     // because `openSession` blocks in the inbound loop until the session ends, so it also
@@ -112,20 +112,19 @@ class SvcBridgeHost(
     /**
      * Builds the plugin SVC will register.
      *
-     * `serverPeerlink` is the BVC server this bridge dials. Null means the operator has
-     * not paired this bridge yet, in which case the bridge still registers — so SVC keeps
-     * working — and logs the command that pairs it. It is asked again rather than read
-     * once, because [onPaired] answers it a second time on a server that pairs while it is
-     * running.
+     * `source` names the BVC server this bridge dials. When it has no link yet the bridge
+     * still registers, so SVC keeps working, and logs what the source says to do. It is
+     * asked again rather than read once, because [onPaired] asks it a second time on a
+     * server that pairs while it is running.
      */
-    fun bridge(serverPeerlink: () -> String?): SvcBridge {
+    fun bridge(source: PeerlinkSource): SvcBridge {
         val outbound = OutboundTranslator(relayWorld, speakers)
 
         return SvcBridge(
             outbound = outbound,
             gate = SvcGroupGate(linkTable),
             onFrame = { frame -> send(frame) },
-            onServerApi = { api -> onServerApi(api, serverPeerlink) },
+            onServerApi = { api -> onServerApi(api, source) },
             hasLiveBvcClient = ::hasLiveBvcClient,
             linkEvents = linkEvents
         )
@@ -186,14 +185,12 @@ class SvcBridgeHost(
      * Runs on SVC's event thread, so it does no blocking work itself.
      *
      * The peerlink is resolved on the background thread rather than here, because an
-     * embedded server binds its peer endpoint asynchronously: `BvcServerManager.start`
-     * spawns the server thread and waits 100 ms, which is not a guarantee the plane
-     * exists. Reading it eagerly would usually succeed on a fast machine and return
-     * null on a loaded one, leaving the bridge silently unpeered.
+     * embedded server may still be starting, which takes minutes when it has to obtain a
+     * certificate first.
      */
-    private fun onServerApi(api: VoicechatServerApi, serverPeerlink: () -> String?) {
+    private fun onServerApi(api: VoicechatServerApi, source: PeerlinkSource) {
         serverApi = api
-        peerlinkSource = serverPeerlink
+        peerlinkSource = source
         SvcCategories.register(api)
 
         connect()
@@ -203,7 +200,7 @@ class SvcBridgeHost(
      * Opens the session a redeemed pairing code has just made possible.
      *
      * Simple Voice Chat hands over its API once, at startup, and the connect attempt that
-     * follows ends within fifteen seconds on a server that has not been granted yet. That
+     * follows ends at once on an external server that has not been granted yet. That
      * attempt is what starts both halves of the bridge — the frame pump and the presence
      * sweep — so without this an operator who pairs on a running server gets neither: no
      * audio crosses, and every player on a BVC client keeps the disconnected mark Simple
@@ -217,7 +214,7 @@ class SvcBridgeHost(
 
     private fun connect() {
         val api = serverApi ?: return
-        val serverPeerlink = peerlinkSource ?: return
+        val source = peerlinkSource ?: return
 
         if (!connecting.compareAndSet(false, true)) {
             return
@@ -225,7 +222,7 @@ class SvcBridgeHost(
 
         Thread({
             try {
-                openSession(api, serverPeerlink)
+                openSession(api, source)
             } finally {
                 connecting.set(false)
             }
@@ -235,16 +232,14 @@ class SvcBridgeHost(
         }
     }
 
-    private fun openSession(api: VoicechatServerApi, serverPeerlink: () -> String?) {
-        val link = awaitPeerlink(serverPeerlink)
-        if (link == null) {
-            logger.info(
-                "Simple Voice Chat is present but this bridge is not paired. " +
-                    "Run `bvc-server relay pair` on the BVC server, then " +
-                    "/bvc peer <code> at this server's console."
-            )
-            return
-        }
+    private fun openSession(api: VoicechatServerApi, source: PeerlinkSource) {
+        // The wait has already said why when there is no link.
+        val link = PeerlinkWait(
+            source,
+            { ms -> Thread.sleep(ms) },
+            { message -> logger.info(message) },
+            { message -> logger.warn(message) }
+        ).await() ?: return
 
         // Resolved per delivery rather than per channel, so a player who opens or
         // closes their BVC client mid-session is handled without reopening anything.
@@ -318,29 +313,6 @@ class SvcBridgeHost(
             }
         }
         return session.isConnected()
-    }
-
-    /**
-     * Waits for the far side to have a link to give.
-     *
-     * An external server's link is configuration and is either there or not, so this
-     * returns on the first attempt. An embedded one is minted from a live endpoint
-     * that may still be binding, which is what the retries are for.
-     */
-    private fun awaitPeerlink(serverPeerlink: () -> String?): String? {
-        repeat(PEERLINK_ATTEMPTS) { attempt ->
-            serverPeerlink()?.takeIf { it.isNotBlank() }?.let { return it }
-
-            if (attempt < PEERLINK_ATTEMPTS - 1) {
-                try {
-                    Thread.sleep(PEERLINK_RETRY_MS)
-                } catch (e: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                    return null
-                }
-            }
-        }
-        return null
     }
 
     /**
@@ -511,13 +483,6 @@ class SvcBridgeHost(
 
         // How often the link thread drains BVC's channel events and refreshes its SVC snapshot.
         private const val LINK_TICK_MS: Long = 250
-
-        // Fifteen seconds in total. An embedded server that has not bound a peer
-        // endpoint by then is not slow, it is misconfigured — and the warning that
-        // follows tells the operator what to add.
-        private const val PEERLINK_ATTEMPTS: Int = 15
-
-        private const val PEERLINK_RETRY_MS: Long = 1000
 
         // One dial budget. `PeerSession` gives a dial fifteen seconds before it gives
         // up on that attempt and backs off, so this waits exactly as long as the first

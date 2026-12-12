@@ -89,6 +89,8 @@ pub struct RuntimeHandle {
     recording_enabled: AtomicBool,
     /// Host kind reported by the embedding mod, accessible without locking runtime mutex
     host_kind: HostKindSlot,
+    /// Whether the server has finished booting, readable while `bvc_server_start` holds the runtime
+    ready: Arc<AtomicBool>,
 }
 
 
@@ -176,6 +178,7 @@ pub unsafe extern "C" fn bvc_server_create(config_json: *const c_char) -> *mut R
     let shutdown_notify = runtime.shutdown_notify();
     let webhook_receiver = runtime.get_webhook_receiver();
     let cache_manager = runtime.get_cache_manager();
+    let ready = runtime.ready_flag();
     let player_registrar = runtime.get_player_registrar();
     let admin_permission_service = runtime.get_admin_permission_service();
     let identity_service = runtime.get_identity_service();
@@ -230,6 +233,7 @@ pub unsafe extern "C" fn bvc_server_create(config_json: *const c_char) -> *mut R
         resolved_config,
         recording_enabled: AtomicBool::new(recording_enabled),
         host_kind: HostKindSlot::new(),
+        ready,
     });
 
     Box::into_raw(handle)
@@ -288,18 +292,43 @@ pub unsafe extern "C" fn bvc_server_start(handle: *mut RuntimeHandle) -> c_int {
     };
 
     // Seal before start so a late bvc_server_set_host is refused
-    runtime.set_host_kind(handle_ref.host_kind.seal());
+    let host = handle_ref.host_kind.seal();
+    runtime.set_host_kind(host);
 
     // Run the server on the tokio runtime (blocks until shutdown)
     let result = tokio_rt.block_on(async { runtime.start_async().await });
+    // Cleared on every exit, so a server that stopped or failed after booting no longer
+    // reads as ready.
+    handle_ref.ready.store(false, Ordering::SeqCst);
 
     match result {
         Ok(_) => 0,
         Err(e) => {
-            FfiError::set_last_error(&format!("Server error: {}", e));
+            FfiError::set_last_error(&crate::runtime::StartupFailureReport::render(&e, host));
             -1
         }
     }
+    })
+}
+
+/// Whether the server has finished booting and every other entry point can be called.
+///
+/// # Returns
+/// * 1 when ready
+/// * 0 while it is still starting, and after it has stopped or failed
+/// * -1 when `handle` is null
+///
+/// # Safety
+/// * `handle` must be a valid pointer from `bvc_server_create()`, or null
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn bvc_server_is_ready(handle: *mut RuntimeHandle) -> c_int {
+    ffi_guard!("bvc_server_is_ready", -1, {
+        if handle.is_null() {
+            FfiError::set_last_error("handle is null");
+            return -1;
+        }
+        let handle_ref = unsafe { &*handle };
+        c_int::from(handle_ref.ready.load(Ordering::SeqCst))
     })
 }
 

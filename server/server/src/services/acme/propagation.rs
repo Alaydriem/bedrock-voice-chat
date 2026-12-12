@@ -1,7 +1,5 @@
 use std::time::Duration;
 
-use anyhow::{Result, anyhow};
-
 const DEFAULT_DOH_URL: &str = "https://cloudflare-dns.com/dns-query";
 const DEFAULT_POLL_INTERVAL: Duration = Duration::from_secs(10);
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(300);
@@ -32,22 +30,28 @@ impl PropagationChecker {
         }
     }
 
-    pub async fn wait_for_txt(&self, fqdn: &str, expected_value: &str) -> Result<()> {
+    pub fn timeout(&self) -> Duration {
+        self.timeout
+    }
+
+    /// True once the value is visible; false when the timeout passes first.
+    ///
+    /// A failed lookup counts as not visible yet, because a resolver hiccup during the
+    /// wait is not a reason to abandon the order.
+    pub async fn wait_for_txt(&self, fqdn: &str, expected_value: &str) -> bool {
         let deadline = tokio::time::Instant::now() + self.timeout;
         loop {
             if self.txt_visible(fqdn, expected_value).await.unwrap_or(false) {
-                return Ok(());
+                return true;
             }
             if tokio::time::Instant::now() >= deadline {
-                return Err(anyhow!(
-                    "DNS propagation timed out: TXT {fqdn} never showed the challenge value"
-                ));
+                return false;
             }
             tokio::time::sleep(self.poll_interval).await;
         }
     }
 
-    async fn txt_visible(&self, fqdn: &str, expected_value: &str) -> Result<bool> {
+    async fn txt_visible(&self, fqdn: &str, expected_value: &str) -> Result<bool, reqwest::Error> {
         let response: serde_json::Value = self
             .client
             .get(&self.doh_url)
