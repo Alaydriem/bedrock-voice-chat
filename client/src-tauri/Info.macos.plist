@@ -20,6 +20,6 @@
     <key>LSMinimumSystemVersion</key>
     <string>26.0</string>
     <key>ITSAppUsesNonExemptEncryption</key>
-    <true/>
+    <false/>
 </dict>
 </plist>
