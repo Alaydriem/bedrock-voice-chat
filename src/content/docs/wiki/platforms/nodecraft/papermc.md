@@ -37,7 +37,7 @@ This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
    <div class="window"><img src="/assets/wiki/nodecraft-paper-plugins.jpg" alt="Nodecraft File Manager showing the plugins directory with the Bedrock Voice Chat, Geyser, Floodgate, and Simple Voice Chat jars" /></div>
 
 4. In the Pro Panel, select **Overview**. Copy the **Dedicated IP**.
-5. Create `plugins/BedrockVoiceChat/config.yml`. Replace `203.0.113.10` with your Dedicated IP:
+5. Create `plugins/BedrockVoiceChat/config.yml`. Replace `<REPLACE_WITH_YOUR_IP>` with your Dedicated IP:
 
    ```yaml
    minimum-players: 1
@@ -48,7 +48,7 @@ This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
        quic_port: 28280
        tls:
          play:
-           address: "203.0.113.10"
+           address: "<REPLACE_WITH_YOUR_IP>"
    ```
 
 6. Restart the server.

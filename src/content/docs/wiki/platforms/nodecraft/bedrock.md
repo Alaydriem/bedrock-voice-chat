@@ -39,7 +39,7 @@ This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
    <div class="shot"><span>Nodecraft File Manager with bedrock_server and bedrock_server_vanilla</span></div>
 
 4. In the Pro Panel, select **Overview**. Copy the **Dedicated IP**.
-5. Create `config/bvc.hcl`. Replace `203.0.113.10` with your Dedicated IP:
+5. Create `config/bvc.hcl`. Replace `<REPLACE_WITH_YOUR_IP>` with your Dedicated IP:
 
    ```hcl
    server {
@@ -49,7 +49,7 @@ This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
 
        tls {
            play {
-               address = "203.0.113.10"
+               address = "<REPLACE_WITH_YOUR_IP>"
            }
        }
    }

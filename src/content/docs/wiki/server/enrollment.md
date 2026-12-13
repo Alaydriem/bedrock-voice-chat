@@ -60,7 +60,7 @@ If the server has a name and no address, it writes a warning at startup.
 server {
     enrollment {
         token   = "bvcenroll..."
-        address = "203.0.113.10"
+        address = "<REPLACE_WITH_YOUR_IP>"
     }
 }
 ```

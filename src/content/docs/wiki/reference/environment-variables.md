@@ -71,7 +71,7 @@ With these variables, you can turn on the [default configuration](/wiki/server/t
 
 ```
 BVC_PLAY=true
-BVC_PLAY_ADDRESS=203.0.113.10
+BVC_PLAY_ADDRESS=<REPLACE_WITH_YOUR_IP>
 ```
 
 ## Enrollment

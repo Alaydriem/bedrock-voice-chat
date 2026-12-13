@@ -51,7 +51,7 @@ If players reach the server at a different IP address from the one BVC sees, set
 server {
     tls {
         play {
-            address = "203.0.113.10"
+            address = "<REPLACE_WITH_YOUR_IP>"
         }
     }
 }

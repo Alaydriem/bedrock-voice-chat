@@ -37,7 +37,7 @@ This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
    <div class="shot"><span>Nodecraft File Manager, mods directory with the BVC jar</span></div>
 
 4. In the Pro Panel, select **Overview**. Copy the **Dedicated IP**.
-5. Create `config/bedrock-voice-chat.json`. Replace `203.0.113.10` with your Dedicated IP:
+5. Create `config/bedrock-voice-chat.json`. Replace `<REPLACE_WITH_YOUR_IP>` with your Dedicated IP:
 
    ```json
    {
@@ -49,7 +49,7 @@ This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
          "quic_port": 28280,
          "tls": {
            "play": {
-             "address": "203.0.113.10"
+             "address": "<REPLACE_WITH_YOUR_IP>"
            }
          }
        }
