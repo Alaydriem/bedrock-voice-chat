@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Bedrock Voice Chat",
-  "version": "1.0.531",
+  "version": "1.0.534",
   "identifier": "com.alaydriem.bvc.client",
   "build": {
     "beforeDevCommand": "yarn dev",
@@ -25,15 +25,15 @@
   "bundle": {
     "android": {
       "minSdkVersion": 30,
-      "versionCode": 1000531
+      "versionCode": 1000534
     },
     "iOS": {
       "minimumSystemVersion": "18.0",
-      "bundleVersion": "1000531",
+      "bundleVersion": "1000534",
       "infoPlist": "./Info.ios.plist"
     },
     "macOS": {
-      "bundleVersion": "1000531",
+      "bundleVersion": "1000534",
       "minimumSystemVersion": "26.0",
       "infoPlist": "./Info.macos.plist",
       "hardenedRuntime": true

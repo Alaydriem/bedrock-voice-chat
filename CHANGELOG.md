@@ -1,3 +1,14 @@
+# [1.0.0-beta.34](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.33...v1.0.0-beta.34) (2026-12-14)
+
+# [1.0.0-beta.33](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.32...v1.0.0-beta.33) (2026-12-13)
+
+
+### Features
+
+* beta.30x release force ([848172e](https://github.com/Alaydriem/bedrock-voice-chat/commit/848172e9fbc76cf18cb9686e1ba1fc01f8d5fb72))
+
+# [1.0.0-beta.32](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.31...v1.0.0-beta.32) (2026-12-13)
+
 # [1.0.0-beta.31](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.30...v1.0.0-beta.31) (2026-12-12)
 
 

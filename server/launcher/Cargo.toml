@@ -25,7 +25,7 @@ serde_json = { version = "^1", features = ["preserve_order"] }
 hcl-rs = { version = "^0.19" }
 common = { path = "../../common", default-features = false }
 reqwest = { version = "^0.12", default-features = false, features = ["blocking", "rustls-tls-no-provider", "json", "http2"] }
-zip = { version = "^4", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "^9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 zuri_nbt = { version = "^0.5" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
