@@ -1,6 +1,16 @@
 {
   "builds": [
     {
+      "build_number": 1001247,
+      "sha": "984b689e7392795eab8a30eeaa16e335a57052ba",
+      "branch": "beta",
+      "ref": "refs/heads/beta",
+      "version": "",
+      "track": "Beta Early Access",
+      "run": "https://github.com/Alaydriem/bedrock-voice-chat/actions/runs/49199423078",
+      "ts": "2026-12-14T02:35:32Z"
+    },
+    {
       "build_number": 1001246,
       "sha": "8048b3aa55872b4077f070db383bf10a808b7751",
       "branch": "beta",
