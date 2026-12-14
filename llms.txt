@@ -9,14 +9,15 @@ URL. `/llms-full.txt` contains the entire wiki in one document.
 
 ## Start here
 
-- [Downloads](https://www.bedrockvoicechat.com/wiki/start/downloads.md): Every BVC download — client apps, the server, Addons, and companion tools.
+- [Get the app](https://www.bedrockvoicechat.com/wiki/start/downloads.md): Download the Bedrock Voice Chat app for Android, iPhone, iPad, Windows, macOS or Linux.
 - [FAQ](https://www.bedrockvoicechat.com/wiki/start/faq.md): Short answers to the questions that come up most.
+- [How Bedrock Voice Chat works](https://www.bedrockvoicechat.com/wiki/start/how-it-works.md): The three parts of Bedrock Voice Chat, and who installs each one.
 - [Reporting an issue](https://www.bedrockvoicechat.com/wiki/start/report-an-issue.md): Where to report a bug or ask a question, and what to include.
 - [Supporting BVC](https://www.bedrockvoicechat.com/wiki/start/supporting-bvc.md): How to support development, financially or otherwise.
 
 ## For players
 
-- [For players](https://www.bedrockvoicechat.com/wiki/player.md): Install BVC, sign in, and use proximity voice chat on a server that already has it.
+- [Player guides](https://www.bedrockvoicechat.com/wiki/player.md): Everything a player can do with Bedrock Voice Chat after signing in.
 - [Audio library](https://www.bedrockvoicechat.com/wiki/player/audio-library.md): Upload and manage the audio clips that BVC discs play.
 - [Chat](https://www.bedrockvoicechat.com/wiki/player/chat.md): Read and send in-game chat from the BVC app, without leaving what you are doing.
 - [Groups](https://www.bedrockvoicechat.com/wiki/player/groups.md): Talk to your party at full volume regardless of distance, and keep a group private.
@@ -32,30 +33,29 @@ URL. `/llms-full.txt` contains the entire wiki in one document.
 
 ## Running a server
 
-- [Running a server](https://www.bedrockvoicechat.com/wiki/server.md): What you need to add BVC to your Minecraft server, and the order to do it in.
-- [Bedrock Dedicated Server Addon](https://www.bedrockvoicechat.com/wiki/server/bedrock-addon.md): Install and configure the BVC Addon on a Bedrock Dedicated Server.
+- [Running a server](https://www.bedrockvoicechat.com/wiki/server.md): Pick your platform. Each guide has every step to add Bedrock Voice Chat to your server.
+- [Aternos](https://www.bedrockvoicechat.com/wiki/server/aternos.md): Install Bedrock Voice Chat on an Aternos server. BVC server runs on your own machine, with a domain.
+- [Bedrock Dedicated Server](https://www.bedrockvoicechat.com/wiki/server/bds.md): Install Bedrock Voice Chat on a Bedrock Dedicated Server. BVC runs on the same machine as BDS.
 - [Enabling Beta APIs](https://www.bedrockvoicechat.com/wiki/server/beta-apis.md): Turning on the Beta APIs experiment for a Bedrock server world.
 - [Docker and Kubernetes](https://www.bedrockvoicechat.com/wiki/server/docker.md): Compose, volumes, health checks, and running BVC entirely from environment variables.
 - [Assigned hostnames](https://www.bedrockvoicechat.com/wiki/server/enrollment.md): Getting a hostname and a certificate for a server that has no domain.
-- [Installing Bedrock Voice Chat Server](https://www.bedrockvoicechat.com/wiki/server/installation.md): Install the standalone BVC server with Docker, a configuration file, and automatic TLS.
-- [Java mod](https://www.bedrockvoicechat.com/wiki/server/java-mod.md): BVC on Fabric and PaperMC, in external or embedded mode.
-- [Fabric](https://www.bedrockvoicechat.com/wiki/server/java-mod/fabric.md): Install and configure the BVC mod on a Fabric server.
+- [Fabric](https://www.bedrockvoicechat.com/wiki/server/fabric.md): Install Bedrock Voice Chat on a Fabric server, with Geyser, Floodgate and Simple Voice Chat.
+- [Standalone BVC server](https://www.bedrockvoicechat.com/wiki/server/installation.md): Run BVC server on its own machine with Docker.
 - [Integrations](https://www.bedrockvoicechat.com/wiki/server/java-mod/integrations.md): Other mods and plugins the BVC Java mod works with.
-- [Geyser and Floodgate](https://www.bedrockvoicechat.com/wiki/server/java-mod/integrations/geyser-and-floodgate.md): BVC on Geyser and Floodgate cross-platform servers.
-- [Simple Voice Chat](https://www.bedrockvoicechat.com/wiki/server/java-mod/integrations/simple-voice-chat.md): Bridge Simple Voice Chat and Bedrock Voice Chat on one Minecraft server.
-- [PaperMC](https://www.bedrockvoicechat.com/wiki/server/java-mod/papermc.md): Install and configure the BVC plugin on a PaperMC server.
+- [Geyser and Floodgate](https://www.bedrockvoicechat.com/wiki/server/java-mod/integrations/geyser-and-floodgate.md): Let Bedrock players join your Fabric or Paper server and use Bedrock Voice Chat.
+- [Simple Voice Chat](https://www.bedrockvoicechat.com/wiki/server/java-mod/integrations/simple-voice-chat.md): Connect Simple Voice Chat and Bedrock Voice Chat on a Fabric or Paper server.
 - [Monitoring](https://www.bedrockvoicechat.com/wiki/server/monitoring.md): Prometheus metrics, health endpoints, and logging.
-- [No-net Addon](https://www.bedrockvoicechat.com/wiki/server/nonet-addon.md): Build and install the Addon for Realms and hosts without @minecraft/server-net.
+- [Paper](https://www.bedrockvoicechat.com/wiki/server/paper.md): Install Bedrock Voice Chat on a Paper server, with Geyser, Floodgate and Simple Voice Chat.
 - [Players and permissions](https://www.bedrockvoicechat.com/wiki/server/players-and-permissions.md): Whitelisting, the three permissions, and bootstrapping your first admin.
-- [PowerNukkitX](https://www.bedrockvoicechat.com/wiki/server/powernukkitx.md): Install and configure the BVC plugin on a PowerNukkitX server.
+- [PowerNukkitX](https://www.bedrockvoicechat.com/wiki/server/powernukkitx.md): Install Bedrock Voice Chat on a PowerNukkitX server. BVC server runs inside the game server.
 - [Privacy and telemetry](https://www.bedrockvoicechat.com/wiki/server/privacy-and-telemetry.md): What BVC collects, how to turn it off, and setting a minimum age for your community.
-- [TLS certificates](https://www.bedrockvoicechat.com/wiki/server/tls.md): A play name, an assigned hostname, automatic certificates over ACME DNS-01, or bring your own.
+- [Realms](https://www.bedrockvoicechat.com/wiki/server/realms.md): Install Bedrock Voice Chat on a Minecraft Realm with the no-net Addon, Bedrock Voice Chat Connect, and a BVC server.
+- [Domains and certificates](https://www.bedrockvoicechat.com/wiki/server/tls.md): The default configuration needs no domain. Use your own domain and certificate when your setup needs one.
 - [Troubleshooting](https://www.bedrockvoicechat.com/wiki/server/troubleshooting.md): Diagnosing a BVC deployment from the operator side.
 
 ## Where BVC works
 
 - [Where BVC works](https://www.bedrockvoicechat.com/wiki/platforms.md): Compatibility across Bedrock Dedicated Server, Java, Realms, Aternos, Geyser, consoles, and LAN.
-- [Aternos](https://www.bedrockvoicechat.com/wiki/platforms/aternos.md): Run BVC on Aternos with the standard Bedrock Addon.
 - [Console and mobile](https://www.bedrockvoicechat.com/wiki/platforms/console-and-mobile.md): Using BVC on Xbox, PlayStation, Switch, and mobile devices.
 - [LAN and local worlds](https://www.bedrockvoicechat.com/wiki/platforms/lan-and-local-worlds.md): Why BVC does not work on LAN, locally hosted, or single-player worlds.
 - [Hosts without server-net](https://www.bedrockvoicechat.com/wiki/platforms/no-net-hosts.md): Run BVC on hosts that do not allow @minecraft/server-net, with the no-net Addon and Bedrock Voice Chat Connect.
@@ -64,7 +64,6 @@ URL. `/llms-full.txt` contains the entire wiki in one document.
 - [Fabric on Nodecraft](https://www.bedrockvoicechat.com/wiki/platforms/nodecraft/fabric.md): Run Bedrock Voice Chat on a Nodecraft Fabric server with the embedded BVC server.
 - [PaperMC on Nodecraft](https://www.bedrockvoicechat.com/wiki/platforms/nodecraft/papermc.md): Run Bedrock Voice Chat on a Nodecraft PaperMC server with the embedded BVC server.
 - [PowerNukkitX on Nodecraft](https://www.bedrockvoicechat.com/wiki/platforms/nodecraft/powernukkitx.md): Run Bedrock Voice Chat on a Nodecraft PowerNukkitX server with the embedded BVC server.
-- [Realms](https://www.bedrockvoicechat.com/wiki/platforms/realms.md): Run BVC on a Minecraft Realm using the no-net Addon and Bedrock Voice Chat Connect.
 - [Bedrock version support](https://www.bedrockvoicechat.com/wiki/platforms/version-support.md): The Bedrock versions that Bedrock Voice Chat Connect supports, and why support comes after each release.
 
 ## Streaming and recording
@@ -77,12 +76,15 @@ URL. `/llms-full.txt` contains the entire wiki in one document.
 
 ## Reference
 
-- [Reference](https://www.bedrockvoicechat.com/wiki/reference.md): Configuration, environment variables, CLI, and the HTTP API.
+- [Reference](https://www.bedrockvoicechat.com/wiki/reference.md): How BVC works, the FAQ, downloads, configuration, environment variables, CLI, and the HTTP API.
+- [Bedrock Addon](https://www.bedrockvoicechat.com/wiki/reference/bedrock-addon.md): Every setting of the Bedrock Voice Chat Addon for Bedrock Dedicated Server, and the no-net Addon for Realms.
 - [CLI](https://www.bedrockvoicechat.com/wiki/reference/cli.md): Command-line reference for the server executable: identities, users, permissions, and bootstrapping.
 - [Configuration reference](https://www.bedrockvoicechat.com/wiki/reference/configuration.md): Every block and key in config.hcl, with defaults.
 - [Environment variables](https://www.bedrockvoicechat.com/wiki/reference/environment-variables.md): Every BVC_* override, and how precedence works.
-- [HTTP API](https://www.bedrockvoicechat.com/wiki/reference/http-api.md): Location of the BVC server API reference, and its authentication schemes.
+- [HTTP API](https://www.bedrockvoicechat.com/wiki/reference/http-api.md): Location of the API reference for BVC server, and its authentication schemes.
+- [Java mod and PowerNukkitX plugin](https://www.bedrockvoicechat.com/wiki/reference/java-mod.md): Every setting of the Bedrock Voice Chat mod for Fabric and Paper, and the plugin for PowerNukkitX.
 - [Peering](https://www.bedrockvoicechat.com/wiki/reference/peering.md): Linking two BVC servers so voice carries across both. Work in progress.
+- [Server downloads](https://www.bedrockvoicechat.com/wiki/reference/server-downloads.md): BVC server, the Bedrock Addons, the Fabric and Paper mod, and the Stream Deck plugin.
 
 ## Other resources
 

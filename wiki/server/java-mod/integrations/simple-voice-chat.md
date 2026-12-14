@@ -1,32 +1,43 @@
 ---
 title: "Simple Voice Chat"
-description: "Bridge Simple Voice Chat and Bedrock Voice Chat on one Minecraft server."
+description: "Connect Simple Voice Chat and Bedrock Voice Chat on a Fabric or Paper server."
 source: https://www.bedrockvoicechat.com/wiki/server/java-mod/integrations/simple-voice-chat/
 ---
-Bedrock Voice Chat connects to [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) (SVC). Java players on Simple Voice Chat and players on the BVC app can then hear each other in the same world.
+For [Fabric](/wiki/server/fabric/) and [Paper](/wiki/server/paper/) servers.
 
-## Requirements
+[Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) (SVC) is a voice mod for Java players. Bedrock Voice Chat connects to it. Java players on Simple Voice Chat and players in the BVC app hear each other in the same world.
 
-| Component | Where |
+1. Download Simple Voice Chat from [Modrinth](https://modrinth.com/plugin/simple-voice-chat) for your platform.
+2. Put it in the same directory as Bedrock Voice Chat: `mods` on Fabric, `plugins` on Paper.
+3. Restart the server.
+
+When BVC server runs inside the game server, BVC connects to Simple Voice Chat by itself.
+
+### Groups
+
+Groups in Simple Voice Chat and in BVC are linked. A linked pair is one group: Java players in Simple Voice Chat and players in the BVC app hear each other in it at full volume.
+
+| Group | On the other side |
 |---|---|
-| Bedrock Voice Chat Java mod | Fabric or PaperMC. See [Java mod](/wiki/server/java-mod/). |
-| Simple Voice Chat | [The server plugin or mod](https://modrinth.com/plugin/simple-voice-chat). |
-| A BVC server | Embedded in the game server, or external. |
+| Open group made in Simple Voice Chat | An open BVC group with the same name |
+| Normal or isolated group made in Simple Voice Chat | A BVC group with the same name. Players near its members cannot hear them. |
+| Simple Voice Chat group with a password, or hidden | Not linked |
+| Group made in the BVC app | An open Simple Voice Chat group with the same name |
+| BVC [Private Group](/wiki/player/groups/#private-groups) | Not linked |
 
-## Setup with an embedded server
+When a player joins or leaves a linked group on one side, BVC moves them on the other side. Every 10 seconds, BVC compares both sides and corrects any difference.
 
-When you use the embedded server, BVC configures the bridge automatically.
+:::caution
+A Java player who also runs the BVC app must join groups in the BVC app. A group joined from the Simple Voice Chat menu is undone within 10 seconds.
+:::
 
-1. Install the BVC mod and Simple Voice Chat on your PaperMC or Fabric server.
-2. Enable the embedded server. See [Fabric](/wiki/server/java-mod/fabric/#embedded-mode) or [PaperMC](/wiki/server/java-mod/papermc/#embedded-mode).
+In an isolated group, Simple Voice Chat members hear only the group. Members in the BVC app also hear players near them.
 
-## Setup with an external server
+### With a separate BVC server
 
-With an external BVC server, connect the game server and the BVC server with peer links. A peer link is a code that lets two servers trust each other. Add the game server's peer link to the BVC server, and the BVC server's peer link to the game server.
+When the mod uses a BVC server on another machine ([external mode](/wiki/reference/java-mod/#external-mode)), connect the two servers with peer links. A peer link is a code that lets two servers trust each other.
 
-1. Install the BVC mod and Simple Voice Chat on your PaperMC or Fabric server.
-2. Configure the BVC mod to use an [external server](/wiki/server/java-mod/#external-or-embedded-server).
-3. Start the game server. The console shows a `peers` block with the game server's peer link:
+1. Start the game server. The console shows a `peers` block with the game server's peer link:
 
    ```
    peers "svc-bridge" {
@@ -34,41 +45,26 @@ With an external BVC server, connect the game server and the BVC server with pee
    }
    ```
 
-4. Add this block inside the `server` block of the BVC server's `config.hcl`. Restart the BVC server.
+2. Add this block inside the `server` block of `config.hcl` on BVC server. Restart BVC server.
 
    ```hcl
    server {
-      tls {}
-      bedrock {}
-
       peers "svc-bridge" {
          peerlink = "bvcpeer..."
       }
    }
    ```
 
-5. When the BVC server starts, it logs its own peer link:
-
-   ```
-   INFO bvc_server_lib::runtime: this server's peer link peerlink=bvcpeer....
-   ```
-
-   :::tip[Get the peer link]
-   To show the peer link at any time, run:
+3. Get the peer link of BVC server. It is in the BVC server log at startup (`this server's peer link`), or run:
 
    ```
    bvc-server relay peerlink
    ```
-   :::
 
-6. Set `svc-bridge-peerlink` to the BVC server's peer link in the mod configuration. This is `config/bedrock-voice-chat.json` on Fabric, or `plugins/BedrockVoiceChat/config.yml` on PaperMC. Restart the game server.
+4. Set `svc-bridge-peerlink` to that peer link in the mod's configuration file, and restart the game server:
 
    ```
-   svc-bridge-peerlink: "bvcpeer...the-link-from-the-bvc-server-log"
+   svc-bridge-peerlink: "bvcpeer...the-link-from-the-bvc-server"
    ```
 
-## Settings
-
-| Key | Default | Description |
-|---|---|---|
-| `svc-bridge-peerlink` | None | The BVC server's peer link. Required in external mode. Ignored in embedded mode. |
+`svc-bridge-peerlink` is ignored when BVC server runs inside the game server.

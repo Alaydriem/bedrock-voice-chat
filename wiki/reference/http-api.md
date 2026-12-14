@@ -1,6 +1,6 @@
 ---
 title: "HTTP API"
-description: "Location of the BVC server API reference, and its authentication schemes."
+description: "Location of the API reference for BVC server, and its authentication schemes."
 source: https://www.bedrockvoicechat.com/wiki/reference/http-api/
 ---
 The Bedrock Voice Chat server has an HTTP API for authentication, configuration, player positions, and administration.
@@ -31,5 +31,5 @@ server {
 | Scheme | Used by |
 |---|---|
 | **mTLS** | Player and admin endpoints. The server issues the client certificate at login. |
-| **`Authorization: Bearer`** | Endpoints that the Addon or the Java mod calls to send player positions. The token is the value of `server.minecraft.access_token`. |
+| **`Authorization: Bearer`** | Endpoints that the Addon or the Java mod calls to send player positions. The token is the value of `server.minecraft.access_token`. See [`server.minecraft`](/wiki/reference/configuration/). |
 | **None** | Health, config, and the login endpoints. |

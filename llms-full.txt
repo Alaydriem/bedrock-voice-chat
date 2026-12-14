@@ -7,56 +7,35 @@ Individual pages: https://www.bedrockvoicechat.com/llms.txt
 
 ---
 
-# Downloads
+# Get the app
 
-> Every BVC download — client apps, the server, Addons, and companion tools.
+> Download the Bedrock Voice Chat app for Android, iPhone, iPad, Windows, macOS or Linux.
 
 Source: https://www.bedrockvoicechat.com/wiki/start/downloads
 
-## Client app
+Pick your device. When the app is installed, [sign in](/wiki/player/signing-in/).
 
-The Bedrock Voice Chat app lets you talk to other players in Minecraft Bedrock and Java Edition. It uses your microphone and speakers.
+## Phone and tablet
 
-| Platform | Where |
-|---|---|
-| **Windows** | [Microsoft Store](https://apps.microsoft.com/detail/9npxjk015fvt?hl=en-US&gl=US), or [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases). |
-| **Linux** | `.deb` and AppImage on [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases). |
-| **macOS** | [TestFlight](https://testflight.apple.com/join/JSG7bVqC). One build is for macOS and iOS. |
-| **iOS / iPadOS** | [TestFlight](https://testflight.apple.com/join/JSG7bVqC). |
-| **Android** | [Google Play Beta](https://play.google.com/store/apps/details?id=com.alaydriem.bvc.client). |
+<div class="bvc-tiles not-content">
+<a class="bvc-tile" href="https://play.google.com/store/apps/details?id=com.alaydriem.bvc.client"><span class="bvc-tile__name">Android</span><span class="bvc-tile__fact">Google Play Beta</span></a>
+<a class="bvc-tile" href="https://testflight.apple.com/join/JSG7bVqC"><span class="bvc-tile__name">iPhone and iPad</span><span class="bvc-tile__fact">TestFlight</span></a>
+<a class="bvc-tile bvc-tile--feature" href="/wiki/platforms/console-and-mobile/"><span class="bvc-tile__name">Playing on Xbox, PlayStation or Switch?</span><span class="bvc-tile__text">Use the app on a phone or tablet next to the console. It is your microphone and speaker.</span><span class="bvc-tile__fact">Console and mobile</span></a>
+</div>
 
-:::tip
-Console players on Xbox, PlayStation and Switch use the mobile app on a phone or tablet. The phone or tablet is the microphone and speaker. See [console and mobile](/wiki/platforms/console-and-mobile/).
+## Computer
 
-There is no Bedrock Voice Chat app for consoles. To help fund a console app, support Bedrock Voice Chat on Patreon or as a YouTube member.
-:::
+<div class="bvc-tiles bvc-tiles--three not-content">
+<a class="bvc-tile" href="https://apps.microsoft.com/detail/9npxjk015fvt?hl=en-US&gl=US"><span class="bvc-tile__name">Windows</span><span class="bvc-tile__fact">Microsoft Store</span></a>
+<a class="bvc-tile" href="https://testflight.apple.com/join/JSG7bVqC"><span class="bvc-tile__name">macOS</span><span class="bvc-tile__fact">TestFlight</span></a>
+<a class="bvc-tile" href="https://github.com/Alaydriem/bedrock-voice-chat/releases"><span class="bvc-tile__name">Linux</span><span class="bvc-tile__fact">GitHub Releases</span></a>
+</div>
 
-## Server
+Linux builds are `.deb` and AppImage. Windows builds are also on [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases).
 
-| Download | Where |
-|---|---|
-| BVC server | [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) |
-| Container image | `ghcr.io/alaydriem/bedrock-voice-chat/server` |
+## Next: sign in
 
-See [Installing the BVC server](/wiki/server/installation/).
-
-## Server Addons and mods
-
-| Type | Where |
-|---|---|
-| Bedrock Addon | For Bedrock Dedicated Server and Aternos. [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) (releases with a tag that starts with `mods-`) or [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/bedrock-voice-chat). |
-| Realms / no-net Addon | For Realms and other hosts that do not allow the `@minecraft/server-net` module. [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) (releases with a tag that starts with `mods-`) or [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/bedrock-voice-chat-for-realms). |
-| Fabric and PaperMC | [Modrinth](https://modrinth.com/mod/bedrock-voice-chat). |
-
-:::tip
-To find the Addon that your host needs, see [Where BVC works](/wiki/platforms/).
-:::
-
-## Companion apps
-
-| App | Where |
-|---|---|
-| Stream Deck plugin | [Elgato Marketplace](https://marketplace.elgato.com/product/bedrock-voice-chat-c5a151d6-3669-487f-9548-bfe689e50203) |
+[Sign in](/wiki/player/signing-in/) with your Xbox account and the address of your server's BVC server.
 
 ---
 
@@ -68,11 +47,15 @@ Source: https://www.bedrockvoicechat.com/wiki/start/faq
 
 ## Does it work on Realms?
 
-Yes. The BVC app connects to the Realm for you, with a feature called Bedrock Voice Chat Connect. After each Minecraft update, BVC can stop working on Realms until a matching BVC version is available. See [Realms](/wiki/platforms/realms/).
+Yes. The BVC app connects to the Realm for you, with a feature called Bedrock Voice Chat Connect. After each Minecraft update, BVC can stop working on Realms until a matching BVC version is available. BVC server for a Realm needs no domain. See [Realms](/wiki/server/realms/).
 
 ## Does it work on Aternos?
 
-Yes. Aternos allows `@minecraft/server-net`, so you install the standard Bedrock Addon. See [Aternos](/wiki/platforms/aternos/).
+Yes. Install the standard Bedrock Addon on Aternos. BVC server runs on your own machine and needs a domain. See [Aternos](/wiki/server/aternos/).
+
+## Do I need a domain?
+
+Usually not. With Bedrock Voice Chat 1.0.0-beta.30 or later, BVC gives your server an address and a certificate. Only Aternos, and a Bedrock Addon on a different machine from BVC server, need a domain. See [Domains and certificates](/wiki/server/tls/).
 
 ## Does it work on a LAN or single-player world?
 
@@ -90,7 +73,7 @@ Yes. Install the Java mod. The mod detects Floodgate automatically. See [Geyser 
 
 Yes. The BVC Java mod connects to Simple Voice Chat. Java players on Simple Voice Chat and players on the BVC app can then hear each other. See [Simple Voice Chat](/wiki/server/java-mod/integrations/simple-voice-chat/).
 
-You do not need Simple Voice Chat. With only the [Java mod](/wiki/server/java-mod/), your Java and Bedrock players hear each other through the BVC app.
+You do not need Simple Voice Chat. With only the [Java mod](/wiki/reference/java-mod/), your Java and Bedrock players hear each other through the BVC app.
 
 ## Is there a public server I can join?
 
@@ -100,15 +83,15 @@ If you already play on a server that you like, ask the owner to install BVC. Sen
 
 ## What is my server URL?
 
-Use the address of the BVC server. Your server operator sets up the BVC server and gives you the address. See [Signing in](/wiki/player/signing-in/).
+Use the address of BVC server. Your server operator sets up BVC server and gives you the address. It often looks like `quiet-otter-harbor-0420.play.bedrockvc.stream`. See [Signing in](/wiki/player/signing-in/).
 
 :::danger
 Bedrock Voice Chat **will not work** if you enter your Aternos server address, an IP address, or your Bedrock Dedicated Server address in the server URL field. You **MUST** use the address of the **Bedrock Voice Chat server**.
 :::
 
-## Do I need the BVC server if I use the Java mod?
+## Do I need BVC server if I use the Java mod?
 
-Not always. The Java mod can run the BVC server inside your Minecraft server. Use this on small servers that are always on. Do not use it on low-end hosts. See [Java mod](/wiki/server/java-mod/).
+Not always. The Java mod can run BVC server inside your Minecraft server. The [Fabric](/wiki/server/fabric/), [Paper](/wiki/server/paper/) and [PowerNukkitX](/wiki/server/powernukkitx/) guides set it up this way. Do not use it on low-end hosts.
 
 ## Can I record?
 
@@ -127,6 +110,27 @@ Yes. [Supporting the project](/wiki/start/supporting-bvc/) funds development. Su
 On Realms and other hosts that use the no-net Addon, Bedrock Voice Chat can stop working after a Minecraft update. Each update can change the Bedrock network protocol, and BVC must be updated to match. Mojang does not document this protocol. The BVC developers can start this work only after Mojang releases the update. See [Version support](/wiki/platforms/version-support/).
 
 A Bedrock Dedicated Server is not affected. Use one to keep voice chat working on the day of an update.
+
+---
+
+# How Bedrock Voice Chat works
+
+> The three parts of Bedrock Voice Chat, and who installs each one.
+
+Source: https://www.bedrockvoicechat.com/wiki/start/how-it-works
+
+Bedrock Voice Chat (BVC) is proximity voice chat for Minecraft Bedrock and Minecraft Java. Players hear each other based on their distance in the game, on PC, mobile and console.
+
+Bedrock Voice Chat has three parts. All three are **mandatory**.
+
+| Part | Installed by | Purpose |
+|---|---|---|
+| **Addon or mod** | Server operator | The Bedrock Addon (Bedrock Dedicated Server and Aternos), the no-net Addon (Realms and other hosts that do not allow Addons to use the network), or the Fabric, Paper or PowerNukkitX mod. It sends player positions to BVC server. |
+| **BVC server** | Server operator | Sends voice between players. On Fabric, Paper, PowerNukkitX and Bedrock Dedicated Server, it runs on the same machine as the game. For Aternos and Realms, it runs on your own machine. |
+| **BVC app** | Every player | The app for Windows, macOS, Linux, iOS and Android. Players use it to join BVC server and talk. |
+
+- Players: [get the app](/wiki/start/downloads/).
+- Server operators: [add BVC to your server](/wiki/server/).
 
 ---
 
@@ -156,9 +160,9 @@ The troubleshooting pages have fixes for the most common problems.
 **If you run a server:**
 
 - The output of `curl https://<your-server>/api/config`.
-- If the UDP voice port is open, as well as TCP/443. A closed UDP port is the most common cause of missing audio.
+- If the UDP voice port is open, as well as TCP/28280. A closed UDP port is the most common cause of missing audio.
 - If `curl -H "Authorization: Bearer <token>" https://<your-server>/api/position` returns data. `<token>` is the value of `server.minecraft.access_token`.
-- How you run the BVC server: Docker, directly on the host, or inside the Java mod.
+- How you run BVC server: Docker, directly on the host, or inside the Java mod.
 
 **If the app crashed:** tell us what you were doing, and if the crash happens again. Attach the log file if you have it.
 
@@ -221,30 +225,13 @@ Your support pays for server costs, app improvements and new platform releases. 
 
 ---
 
-# For players
+# Player guides
 
-> Install BVC, sign in, and use proximity voice chat on a server that already has it.
+> Everything a player can do with Bedrock Voice Chat after signing in.
 
 Source: https://www.bedrockvoicechat.com/wiki/player
 
-This page is for players who want to join a server that already has Bedrock Voice Chat (BVC) set up.
-
-## Getting Started
-
-1. [Install the app](/wiki/start/downloads/) on your device.
-2. Join the Minecraft server in game one time.
-3. [Sign in](/wiki/player/signing-in/) with the Xbox account that you play on. Use the server URL that your server operator gave you.
-4. Put on your headphones and play.
-
-:::caution
-Bedrock Voice Chat lets you sign in only after the server knows you. If you cannot sign in, join the Minecraft server in game one time, then try again. If you still cannot sign in, ask your server operator to add you.
-:::
-
-If nothing works, the server may not have BVC set up. Send your server operator the [Running a server](/wiki/server/) page.
-
-## Player guides
-
-| Page | Contents |
+| Guide | Contents |
 |---|---|
 | [Using voice chat](/wiki/player/using-voice-chat/) | Voice range, mute and deafen, volume for each player. |
 | [Groups](/wiki/player/groups/) | Talk to your friends at any distance. |
@@ -264,7 +251,7 @@ If nothing works, the server may not have BVC set up. Send your server operator 
 
 Source: https://www.bedrockvoicechat.com/wiki/player/audio-library
 
-The audio library of Bedrock Voice Chat keeps audio clips on the BVC server. Any player can put a clip on a disc and play it in a [jukebox](/wiki/player/using-the-jukebox/).
+The audio library of Bedrock Voice Chat keeps audio clips on BVC server. Any player can put a clip on a disc and play it in a [jukebox](/wiki/player/using-the-jukebox/).
 
 Open **Settings → Audio library**.
 
@@ -346,11 +333,11 @@ The message box shows the reason:
 
 ## For server operators
 
-Chat needs no setup on the BVC server. To turn chat off, see [`server.features`](/wiki/reference/configuration/#serverfeatures). For the game server setup, see the [Bedrock Addon](/wiki/server/bedrock-addon/), [Fabric](/wiki/server/java-mod/fabric/#chat-sync) or [PaperMC](/wiki/server/java-mod/papermc/#chat-sync) page.
+Chat needs no setup on BVC server. To turn chat off, see [`server.features`](/wiki/reference/configuration/#serverfeatures). For the game server setup, see the [Bedrock Addon](/wiki/reference/bedrock-addon/) or [Java mod](/wiki/reference/java-mod/#chat-sync) reference.
 
 ## Privacy
 
-The BVC server sends chat messages and does not store them. It stores a list of the worlds where it saw each player. Each entry has the player, the world, and the time. BVC uses this list to show the world list.
+BVC server sends chat messages and does not store them. It stores a list of the worlds where it saw each player. Each entry has the player, the world, and the time. BVC uses this list to show the world list.
 
 All players in the world can read your messages.
 
@@ -398,9 +385,19 @@ In a group, you hear all group members at full volume. You also hear players nea
 
 In a Private Group, players near you cannot hear you. You still hear them.
 
+## Simple Voice Chat groups
+
+On a Java server with Simple Voice Chat, groups in the BVC app and in Simple Voice Chat are linked. A group you create in the app also shows in Simple Voice Chat, and Java players there can join it. A group made in Simple Voice Chat shows in the app.
+
+- A Private Group never shows in Simple Voice Chat.
+- A Simple Voice Chat group with a password, or a hidden one, never shows in the app.
+- If you play Java with the BVC app open, join groups in the app, not in the Simple Voice Chat menu.
+
+See [Simple Voice Chat groups](/wiki/server/java-mod/integrations/simple-voice-chat/#groups).
+
 ## Private Groups
 
-A Private Group is end-to-end encrypted. The BVC server cannot hear what its members say.
+A Private Group is end-to-end encrypted. BVC server cannot hear what its members say.
 
 A player cannot join a Private Group alone. A member who is online must admit each new player. The new player and the member both see the same 8-digit code in the BVC app, and both confirm that it matches.
 
@@ -543,7 +540,7 @@ Source: https://www.bedrockvoicechat.com/wiki/player/in-game-commands/bedrock
 
 On Bedrock, all BVC commands start with `/bvc:`. Type `/bvc:` and the game shows the list of commands.
 
-These commands need the [Bedrock Addon](/wiki/server/bedrock-addon/) on the server. The BVC app must be open and signed in.
+These commands need the [Bedrock Addon](/wiki/reference/bedrock-addon/) on the server. The BVC app must be open and signed in.
 
 ## The panel
 
@@ -619,7 +616,7 @@ Source: https://www.bedrockvoicechat.com/wiki/player/in-game-commands/java
 
 On Java, all BVC commands start with `/bvc` and a space. Type `/bvc ` and press Tab to complete the rest.
 
-These commands need the [Java mod](/wiki/server/java-mod/) on a Fabric or PaperMC server, or the [PowerNukkitX plugin](/wiki/server/powernukkitx/). The BVC app must be open and signed in. The commands are the same on all three. On PowerNukkitX, players type them in the Bedrock chat.
+These commands need the [Java mod](/wiki/reference/java-mod/) on a Fabric or PaperMC server, or the [PowerNukkitX plugin](/wiki/server/powernukkitx/). The BVC app must be open and signed in. The commands are the same on all three. On PowerNukkitX, players type them in the Bedrock chat.
 
 ## Your own audio
 
@@ -679,7 +676,7 @@ Only a player can run `/bvc disc`. To give a disc from the server console, use t
 
 These commands are for server operators. You can run them only from the server console. Players and command blocks cannot run or see them.
 
-They need the [embedded server](/wiki/server/java-mod/#external-or-embedded-server). With an external server, run [`admin bootstrap`](/wiki/server/players-and-permissions/#bootstrapping-the-first-admin) on the BVC host.
+They need the [embedded server](/wiki/reference/java-mod/#embedded-mode). With an external server, run [`admin bootstrap`](/wiki/server/players-and-permissions/#bootstrapping-the-first-admin) on the BVC host.
 
 | Command | Result |
 |---|---|
@@ -900,7 +897,7 @@ Under **Minecraft Bedrock**:
 
 | Page | Contents |
 |---|---|
-| Voice Chat Connect | Connect to a Realm, or to another host that uses the no-net Addon. Select the world from the list. See [Realms](/wiki/platforms/realms/) and [hosts without server-net](/wiki/platforms/no-net-hosts/). |
+| Voice Chat Connect | Connect to a Realm, or to another host that uses the no-net Addon. Select the world from the list. See [Realms](/wiki/server/realms/) and [hosts without server-net](/wiki/platforms/no-net-hosts/). |
 
 Recordings and Keybinds are available only on desktop.
 
@@ -923,7 +920,7 @@ The servers that you connect to store your gamertag and profile picture. Bedrock
 Join your Minecraft server in game before you sign in to Bedrock Voice Chat. BVC lets you sign in after the Minecraft server sends you to BVC.
 
 :::caution
-If you play on a Realm, or on another host with the no-net Addon, your server operator **MUST** add you on the BVC server **FIRST**. Then you can sign in.
+If you play on a Realm, or on another host with the no-net Addon, your server operator **MUST** add you on BVC server **FIRST**. Then you can sign in.
 :::
 
 ## Your server URL
@@ -950,6 +947,10 @@ BVC shows the dashboard. Put on your headphones and play.
 
 <div class="window"><img src="/assets/wiki/signing-in-dashboard.jpg" alt="BVC dashboard immediately after a successful sign-in" /></div>
 
+## Next
+
+See the [player guides](/wiki/player/): voice range, groups, chat, settings and troubleshooting.
+
 ---
 
 # Troubleshooting
@@ -964,7 +965,7 @@ Source: https://www.bedrockvoicechat.com/wiki/player/troubleshooting
 
 **BVC does not accept the URL.** You are probably using the Minecraft server address. The server URL is the address of the **BVC server**. See [signing in](/wiki/player/signing-in/).
 
-**Sign-in does not finish.** The BVC server may be down. Ask your server operator to check that the BVC server is running.
+**Sign-in does not finish.** BVC server may be down. Ask your server operator to check that BVC server is running.
 
 ## I signed in but hear nobody
 
@@ -1197,93 +1198,282 @@ Your changes stay after the player walks away or leaves the game. To find a play
 
 # Running a server
 
-> What you need to add BVC to your Minecraft server, and the order to do it in.
+> Pick your platform. Each guide has every step to add Bedrock Voice Chat to your server.
 
 Source: https://www.bedrockvoicechat.com/wiki/server
 
-To add Bedrock Voice Chat to your Minecraft server, run the BVC server and install one Addon or mod.
+Bedrock Voice Chat needs three things: BVC server, an Addon or mod on your game server, and the app on each player's device. Pick your platform. Its guide sets up the first two.
 
-## BVC server
+<div class="bvc-tiles not-content">
+<a class="bvc-tile bvc-tile--feature" href="/wiki/platforms/nodecraft/"><span class="bvc-tile__name">Don't have a server yet?</span><span class="bvc-tile__text">Nodecraft runs your Minecraft server and BVC together, for Bedrock and Java.</span><span class="bvc-tile__fact">Follow the Nodecraft guide</span></a>
+</div>
 
-The BVC server is a standalone Rust program. Run it in Docker, or run the native binary. It is not a Minecraft plugin and does not run inside your game server. Most commercial Minecraft hosts do not let you run it next to the game server. Run it on a VPS, a dedicated server, or a cluster.
+## Bedrock Edition
 
-On Bedrock Dedicated Server, the game server side is an Addon. On Java, it is a Fabric or Paper mod. On PowerNukkitX, it is a plugin. The Addon, the mod or the plugin sends player positions to the BVC server over HTTP.
+<div class="bvc-tiles not-content">
+<a class="bvc-tile" href="/wiki/server/bds/"><span class="bvc-tile__name">Bedrock Dedicated Server</span><span class="bvc-tile__text">The Addon. BVC runs next to BDS on the same machine.</span><span class="bvc-tile__fact">No domain needed</span></a>
+<a class="bvc-tile" href="/wiki/server/aternos/"><span class="bvc-tile__name">Aternos</span><span class="bvc-tile__text">The Addon on Aternos. BVC runs on your own machine.</span><span class="bvc-tile__fact bvc-tile__fact--warn">Domain required</span></a>
+<a class="bvc-tile" href="/wiki/server/realms/"><span class="bvc-tile__name">Realms</span><span class="bvc-tile__text">The no-net Addon and the BVC app. BVC runs on your own machine.</span><span class="bvc-tile__fact">No domain needed</span></a>
+<a class="bvc-tile" href="/wiki/server/powernukkitx/"><span class="bvc-tile__name">PowerNukkitX</span><span class="bvc-tile__text">A plugin. BVC runs inside your server.</span><span class="bvc-tile__fact">No domain needed</span></a>
+</div>
 
-The Java mod and the PowerNukkitX plugin can also run BVC inside the game server's JVM. You then do not need a separate BVC service. Use this for small servers that run all the time. Do not use it on low-end hosts or on hosts that suspend idle servers.
+## Java Edition
 
-## Installation order
+<div class="bvc-tiles not-content">
+<a class="bvc-tile" href="/wiki/server/fabric/"><span class="bvc-tile__name">Fabric</span><span class="bvc-tile__text">A mod. BVC runs inside your server. Geyser, Floodgate and Simple Voice Chat included.</span><span class="bvc-tile__fact">No domain needed</span></a>
+<a class="bvc-tile" href="/wiki/server/paper/"><span class="bvc-tile__name">Paper</span><span class="bvc-tile__text">A plugin. BVC runs inside your server. Geyser, Floodgate and Simple Voice Chat included.</span><span class="bvc-tile__fact">No domain needed</span></a>
+</div>
 
-Do these steps in order. If you do them out of order, a new installation can appear to do nothing.
+## Not listed?
 
-1. [Install the BVC server](/wiki/server/installation/). You need a host that clients can reach, and a TLS certificate. BVC can get and renew the certificate itself. See [TLS](/wiki/server/tls/).
-2. Install the [Bedrock Addon](/wiki/server/bedrock-addon/), the [Java mod](/wiki/server/java-mod/), or the [PowerNukkitX plugin](/wiki/server/powernukkitx/). Set it to the address of the BVC server.
-3. Let your players in. A player can sign in after they join your game server once, or after you [add them](/wiki/server/players-and-permissions/).
-4. Send your players to [Downloads](/wiki/start/downloads/).
-
-## References
-
-| Page | Contents |
-|---|---|
-| [BDS Addon](/wiki/server/bedrock-addon/) | The pack for Bedrock Dedicated Servers and Aternos. |
-| [No-net Addon](/wiki/server/nonet-addon/) | The pack for Realms and hosts without `@minecraft/server-net`. |
-| [PowerNukkitX](/wiki/server/powernukkitx/) | The plugin for PowerNukkitX servers. |
-| [Docker](/wiki/server/docker/) | Compose, volumes, health checks, configuration from environment variables. |
-| [Monitoring](/wiki/server/monitoring/) | Prometheus metrics, health endpoints, logs. |
-| [Troubleshooting](/wiki/server/troubleshooting/) | Problems seen from the operator side. |
-
-Realms, hosts without `@minecraft/server-net` and consoles need more setup. Start at [Where BVC works](/wiki/platforms/).
+- Other hosts and setups: [Where BVC works](/wiki/platforms/).
+- Your own domain or certificate: [Domains and certificates](/wiki/server/tls/).
+- Questions: [FAQ](/wiki/start/faq/). Every setting: [reference](/wiki/reference/).
+- Updating from an older release: [Upgrading](/wiki/upgrading/).
+- Every download in one place: [Server downloads](/wiki/reference/server-downloads/).
 
 ---
 
-# Bedrock Dedicated Server Addon
+# Aternos
 
-> Install and configure the BVC Addon on a Bedrock Dedicated Server.
+> Install Bedrock Voice Chat on an Aternos server. BVC server runs on your own machine, with a domain.
 
-Source: https://www.bedrockvoicechat.com/wiki/server/bedrock-addon
+Source: https://www.bedrockvoicechat.com/wiki/server/aternos
 
-The Bedrock Addon sends player positions from your Bedrock Dedicated Server (BDS) to the Bedrock Voice Chat server. Proximity voice chat needs these positions.
-
-:::caution
-The Addon is **mandatory**. Without it, Bedrock Voice Chat does not receive player positions, and players cannot hear each other.
+:::tip[Need hosting?]
+Follow the [Nodecraft Bedrock guide](/wiki/platforms/nodecraft/bedrock/). Nodecraft runs the game server and BVC together. No domain needed.
 :::
 
-This page is for Bedrock Dedicated Server and for hosts that allow `@minecraft/server-net`, such as [Aternos](/wiki/platforms/aternos/). For Realms and other hosts that do not allow `@minecraft/server-net`, use the [no-net Addon](/wiki/server/nonet-addon/).
+:::caution[A domain is REQUIRED on Aternos]
+Run BVC server on your own machine, with your own domain.
+:::
 
-Install the [BVC server](/wiki/server/installation/) first. You need its URL and access token for these steps.
+Bedrock Voice Chat works on Aternos with the standard Bedrock Addon. BVC server runs on your own machine or VPS.
+
+## What you need
+
+- A Linux server, Windows computer, or VPS that runs Docker all the time, with a public IP address.
+- A domain name, with DNS at a provider that supports ACME DNS-01.
+- The Full Addon (`.mcaddon`) from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) or [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/bedrock-voice-chat).
 
 ## Install
 
-1. Download the latest `.mcaddon` from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) or [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/bedrock-voice-chat).
+### Run BVC server
 
-2. Extract it. Copy the `behavior_packs` and `resource_packs` directories into the directories with the same names on your server.
+:::note
+These steps use Cloudflare as the example. Any DNS provider works through acme-dns. See [ACME](/wiki/server/tls/#acme).
+:::
 
-   Do not put the Addon in `worlds/`. If you do, a shared or exported world contains your BVC server URL and access token.
+<!-- shared:standalone-acme -->
+1. Open TCP and UDP port `28280` in the firewall.
 
-3. Create or edit `config/default/variables.json`:
+2. At your DNS provider, add an `A` record for your BVC name, for example `bvc.example.com`, with the server's IP address as its value. In Cloudflare, set the record's proxy status to **DNS only**.
+
+3. Create a Cloudflare API token on the **API Tokens** page. Limit it to your domain's zone, with **DNS edit** permission.
+
+4. Create `config.hcl` in an empty directory. Replace `bvc.example.com` and the email:
+
+   ```hcl
+   server {
+       port = 28280
+
+       tls {
+           names = ["bvc.example.com"]
+
+           acme {
+               email     = "you@example.com"
+               provider  = "cloudflare"
+               api_token = "${env.CF_API_TOKEN}"
+           }
+       }
+   }
+   ```
+
+5. Start BVC server from that directory. Replace `your_cloudflare_api_token`:
+
+   ```bash
+   docker run -d --restart=always --name bvc \
+     -p 28280:28280/tcp -p 28280:28280/udp \
+     -e CF_API_TOKEN="your_cloudflare_api_token" \
+     -v ${PWD}:/data \
+     ghcr.io/alaydriem/bedrock-voice-chat/server:1.0.0-beta.30
+   ```
+
+   BVC gets the certificate the first time it starts. This can take one minute.
+<!-- /shared:standalone-acme -->
+
+6. Get the access token:
+
+   ```bash
+   docker exec -it bvc bvc-server admin token mint --local -c /data/config.hcl
+   ```
+
+### Install the Addon on Aternos
+
+Use the standard (Full) Addon, the same pack as on Bedrock Dedicated Server. Do not use the no-net Addon. It is for Realms only.
+
+1. Extract the `.mcaddon`. It is a zip file. In the Aternos file manager, copy its `behavior_packs` and `resource_packs` directories into the directories with the same names on the server.
+2. Add both packs to your world's behavior pack and resource pack lists. The behavior pack UUID is `6fb24263-357a-407c-aebe-681f50b2de50`. Copy the version from the pack's `manifest.json`.
+3. In the Aternos file manager, create or edit `config/default/variables.json`:
 
    ```json
    {
-       "bvc_access_token": "<MUST MATCH server.minecraft.access_token>",
-       "bvc_server": "https://example.bedrockvc.stream",
-       "bvc_minimum_players": 1,
+       "bvc_access_token": "<the access token>",
+       "bvc_server": "https://bvc.example.com:28280",
        "bvc_world_name": "My SMP"
    }
    ```
 
-   | Key | Description |
-   |---|---|
-   | `bvc_access_token` | Must match `server.minecraft.access_token` in `config.hcl`. |
-   | `bvc_server` | Public URL of your BVC server. No trailing slash. Include the port if it is not 443. |
-   | `bvc_minimum_players` | Number of players who must be online before the Addon sends positions. The default is 1. |
-   | `bvc_world_name` | Name of this world in the app's [chat](/wiki/player/chat/) world list. The default is "Minecraft world". |
+4. In the Aternos control panel, turn on the **Beta APIs** experiment. See [Beta APIs](/wiki/server/beta-apis/).
+5. Start the Aternos server.
 
-   Set `bvc_world_name`. BDS scripts cannot read the level name. The app shows only the `bvc_world_name` value.
+Aternos already sets `config/default/permissions.json`. Do not change it.
 
-4. Allow the modules that the Addon uses in `config/default/permissions.json`:
+## Find your server address
+
+Your server address is your domain, for example `bvc.example.com`. Players type it to sign in.
+
+:::danger
+Do not give players your Aternos address. Bedrock Voice Chat **will not work** with it.
+:::
+
+## Make yourself an admin
+
+```bash
+docker exec -it bvc bvc-server admin bootstrap -p <YourGamertag>
+```
+
+## Let players in
+
+<!-- shared:let-players-in -->
+A player can sign in after they join your game server once, or after you [add them](/wiki/server/players-and-permissions/). Send your players to [Downloads](/wiki/start/downloads/). They sign in with your server's address.
+<!-- /shared:let-players-in -->
+
+## Something wrong?
+
+| Symptom | Fix |
+|---|---|
+| Players cannot sign in | Check the `A` record and that it is **DNS only** in Cloudflare. Run `docker logs bvc` for certificate errors. |
+| No positions reach BVC | `bvc_access_token` does not match the token you minted, or `bvc_server` has a trailing slash. |
+| Players sign in, but nobody hears audio | Open UDP `28280` on the BVC machine. |
+| You used `play {}` from another guide | It does not work on Aternos. Use the domain setup above. |
+
+See [server troubleshooting](/wiki/server/troubleshooting/).
+
+## Other options
+
+- Every Addon setting: [Bedrock Addon reference](/wiki/reference/bedrock-addon/).
+- acme-dns or your own certificate files: [Domains and certificates](/wiki/server/tls/).
+- More about BVC server: [Standalone BVC server](/wiki/server/installation/).
+
+---
+
+# Bedrock Dedicated Server
+
+> Install Bedrock Voice Chat on a Bedrock Dedicated Server. BVC runs on the same machine as BDS.
+
+Source: https://www.bedrockvoicechat.com/wiki/server/bds
+
+:::tip[Need hosting?]
+Follow the [Nodecraft guide](/wiki/platforms/nodecraft/bedrock/). Nodecraft runs the game server and BVC together.
+:::
+
+Bedrock Voice Chat runs on the same machine as your Bedrock Dedicated Server (BDS). On Linux, the BVC launcher starts BDS and BVC server together, installs the Addon, and enables Beta APIs.
+
+## What you need
+
+- A Linux x64 machine that runs BDS all the time, with a public IP address. For Windows, see [Windows](#windows).
+- `bvc-launcher-linux-x64` from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases).
+- TCP port `28280` and UDP port `28280` open in the firewall, next to the BDS game port. On a home network, forward both on the router.
 
 :::caution
-On Aternos, these modules are already set and enabled, and you may skip this step.
+BVC and BDS **MUST** run on the same machine. With BVC on another machine, use [your own domain](/wiki/server/tls/#when-you-need-a-domain).
 :::
+
+:::caution[Reachability]
+The BVC registry connects to your server on TCP `28280` before it gives the server an address. If it cannot connect, your server gets no address.
+:::
+
+## Install
+
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
+1. Stop BDS. In the BDS directory, rename `bedrock_server` to `bedrock_server_vanilla`.
+2. Put `bvc-launcher-linux-x64` in the same directory, rename it to `bedrock_server`, and make it executable: `chmod +x bedrock_server`.
+3. Create `config/bvc.hcl`:
+
+   ```hcl
+   server {
+       port = 28280
+       quic_port = 28280
+       mod_loopback = true
+
+       tls {
+           play {}
+       }
+   }
+   ```
+
+4. Start BDS the usual way, with `./bedrock_server`. The launcher downloads BVC server and the Addon, adds the Addon to your world, enables Beta APIs, and starts BDS.
+
+:::caution
+Keep both ports at 28280. The launcher stores its certificate authority in `bvc/`. Back up this directory. If you delete it, every player must sign in again.
+:::
+
+## Find your server address
+
+Your server address will appear in the log line next to `Play name assigned`, and should be shared with Bedrock players to connect to your voice chat server. On Windows, the line is in the BVC server terminal.
+
+## Make yourself an admin
+
+Run this in the server console. Use your Xbox gamertag, without quotes.
+
+```
+bvc admin grant <Gamertag>
+```
+
+To remove admin, run `bvc admin revoke <Gamertag>`. On Windows, see step 7 of [Windows](#windows).
+
+## Let players in
+
+<!-- shared:let-players-in -->
+A player can sign in after they join your game server once, or after you [add them](/wiki/server/players-and-permissions/). Send your players to [Downloads](/wiki/start/downloads/). They sign in with your server's address.
+<!-- /shared:let-players-in -->
+
+Players in `allowlist.json` can sign in before they join the world for the first time.
+
+## Something wrong?
+
+| Symptom | Fix |
+|---|---|
+| No `Play name assigned` line | Open TCP `28280` from the internet. |
+| The log says the address is private or wrong | Set `address` in the `play` block to the server's public IP address. Behind carrier-grade NAT, use a host with a public IP address. See [reachability](/wiki/server/tls/#reachability). |
+| Players sign in, but nobody hears anyone | Each player must join the game once, or you must [add them](/wiki/server/players-and-permissions/). Then check UDP `28280`. |
+| No positions when you test alone | `bvc_minimum_players` in `config/default/variables.json` is above 1. Set it to 1. |
+| The console has no `[BVC] Connecting to:` line | Set `content-log-console-output-enabled=true` in `server.properties`. If the line is still missing, see [verify the Addon](/wiki/reference/bedrock-addon/#verify). |
+
+The Addon is mandatory. Without it, BVC receives no positions. See [server troubleshooting](/wiki/server/troubleshooting/).
+
+## Windows
+
+The launcher runs on Linux only. On Windows, run the native BVC server next to BDS and install the Addon yourself.
+
+1. Download the Windows BVC server (`bvc-server` for Windows) and the Full Addon (`.mcaddon`) from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases).
+2. Put BVC server in its own directory with a `config.hcl` that has the same contents as `config/bvc.hcl` above. Open a terminal in that directory and start it with `bvc-server`. In a second terminal in the same directory, get the access token: `bvc-server admin token mint --local -c config.hcl`.
+3. Extract the Addon. Copy `behavior_packs` and `resource_packs` into the BDS directories with the same names, and add both packs to your world.
+4. In BDS, create `config/default/variables.json`:
+
+   ```json
+   {
+       "bvc_access_token": "<the access token>",
+       "bvc_server": "http://127.0.0.1:28280",
+       "bvc_world_name": "My SMP"
+   }
+   ```
+
+5. In BDS, set `config/default/permissions.json`:
 
    ```json
    {
@@ -1296,54 +1486,15 @@ On Aternos, these modules are already set and enabled, and you may skip this ste
    }
    ```
 
-5. Enable [Beta APIs](/wiki/server/beta-apis/) for your world.
+6. Enable Beta APIs on the world. See [Beta APIs](/wiki/server/beta-apis/).
+7. Start BDS. In the BVC server directory, make yourself an admin with `bvc-server admin bootstrap -p <YourGamertag>`.
 
-6. Add the packs to your world's behavior pack and resource pack lists. Use the UUID of the variant that you installed. On BDS, this is the Full variant.
+## Other options
 
-   | Variant | Behavior pack UUID |
-   |---|---|
-   | Full | `6fb24263-357a-407c-aebe-681f50b2de50` |
-   | No-net | `508a43ed-b95e-40cf-98eb-d78f2d72caa4` |
-
-   Copy the version from the `manifest.json` file in the pack that you downloaded. The version changes with each release.
-
-7. Start or restart BDS.
-
-## Verify
-
-Set `content-log-console-output-enabled=true` in `server.properties`. When the world loads, the console shows:
-
-```
-[BVC] Connecting to: <your server>
-```
-
-If the line does not show, the Addon is not running, or `bvc_server` is not set.
-
-Then check that the server receives positions:
-
-```bash
-curl -H "Authorization: Bearer <your token>" https://example.bedrockvc.stream/api/position
-```
-
-If the response is empty, BDS does not send positions. If the response lists players, BDS sends positions and the BVC server receives them.
-
-## Other Addon features
-
-The Addon also adds:
-
-- [In-game commands](/wiki/player/in-game-commands/).
-- The [jukebox](/wiki/player/using-the-jukebox/) block.
-- [Chat](/wiki/player/chat/) sync. Players can read and send in-game chat from the app.
-
-## Troubleshooting
-
-**No `[BVC] Connecting to:` line.** Beta APIs are off, the pack is not in the world's pack list, or a module is missing from `permissions.json`.
-
-**The Addon connects, but nobody hears anyone.** Let your players in. A player can sign in after they join your game server once, or after you add them. See [players and permissions](/wiki/server/players-and-permissions/).
-
-**No positions when you test alone.** `bvc_minimum_players` has a default of 1. If you set a higher value, set it to 1 for the test.
-
-**The BVC server does not respond to `curl`.** The problem is in the BVC server. Go to [installation](/wiki/server/installation/).
+- Every Addon setting: [Bedrock Addon reference](/wiki/reference/bedrock-addon/).
+- BVC on a different machine from BDS: a [standalone server](/wiki/server/installation/#use-a-domain-instead) with a domain.
+- Use your own domain and certificate: [Domains and certificates](/wiki/server/tls/#your-own-domain).
+- In-game commands: [Bedrock commands](/wiki/player/in-game-commands/bedrock/).
 
 ---
 
@@ -1355,79 +1506,39 @@ Source: https://www.bedrockvoicechat.com/wiki/server/beta-apis
 
 The Bedrock Voice Chat Addon uses beta script modules. You **MUST** enable the **Beta APIs** experiment on the world that runs the Addon.
 
-:::danger
-Without Beta APIs, the Addon loads but does nothing. It shows no error and no console line, and it sends no positions.
-:::
-
-:::caution[No server.properties setting]
-Each world stores its experiments in its own `level.dat` file. A server configuration file cannot enable them. A new world that BDS creates at first start does not have them.
-:::
-
-## Create the world in the client
-
-Enable the experiment in the Minecraft client, then move the world to the server.
+## New world
 
 1. In the Minecraft Bedrock **client**, create a new world.
 2. Open **Settings → Experiments** and turn on **Beta APIs**.
 3. Add the BVC Addon to the world's behavior packs and resource packs.
-4. Create the world, then leave it immediately.
+4. Create the world, then leave it.
 5. Open **Settings**, then select **Export World**. Save the `.mcworld` file.
 6. Put the world on your server:
    - **BDS**: rename the file to `.zip`. Extract it into `worlds/<your world name>/`. Set `level-name` in `server.properties` to the same name.
-   - **A host with a control panel**: upload the `.mcworld` or `.zip` file with the host's world upload feature.
+   - **A host with a control panel**: upload the file with the host's world upload feature.
 
-The [no-net Addon](/wiki/server/nonet-addon/) guide uses the same steps. Realms and other hosted worlds also need Beta APIs.
+## Existing world
 
-## Existing worlds
+Use one of these:
 
-Server settings cannot enable the experiment on an existing world. The setting is in the world's `level.dat`.
+- **Your host's control panel.** Aternos and some other hosts have experiment switches.
+- **The client.** Copy the world from the server, open it in the Bedrock client, turn on Beta APIs under Experiments, and copy the world back.
+- **An NBT editor.** Back up the world. In `level.dat`, copy the experiment flags from a test world that has Beta APIs on.
 
-There are three methods. The first has the lowest risk.
+## Check
 
-**Open the world in the client.** Copy the world from the server and open it in the Bedrock client. Enable Beta APIs under Experiments, exit, and copy the world back.
-
-**Use your host's control panel.** Aternos and some other hosts have experiment switches in their control panel. If your host has one, use it.
-
-**Edit `level.dat` with an NBT editor.** The experiment flags are in an `experiments` compound. Set the flag for Beta APIs. Also set the flag that marks the world as a world that uses experiments.
-
-:::caution
-The NBT key names change between Bedrock versions. Do not copy a key name from a guide. Create a test world in the client with Beta APIs enabled. Open both `level.dat` files side by side, and copy the differences.
-:::
-
-Back up the world before you edit it. A world with a damaged `level.dat` does not load.
-
-## Side effects
-
-**Achievements are permanently disabled** for that world. This applies to every experiment in Minecraft.
-
-**The world is permanently marked as a world that used experiments.** If you turn the experiment off later, the mark stays.
-
-**Experimental features can change between Minecraft versions.**
-
-## Verification
-
-Set this in `server.properties`:
-
-```properties
-content-log-console-output-enabled=true
-```
-
-When the world loads, this line shows in the console:
+Set `content-log-console-output-enabled=true` in `server.properties`. When the world loads, the console shows:
 
 ```
 [BVC] Connecting to: <your server>
 ```
 
-If the line does not show, the Addon is not running. Check these causes, most likely first:
+If the line does not show:
 
-1. Beta APIs are not enabled on **the world that the server loads**. Check that `level-name` is the world you edited.
-2. The Addon is not in the world's pack list.
-3. A module is missing from `config/default/permissions.json`. See [Bedrock Addon](/wiki/server/bedrock-addon/).
+1. Beta APIs are not on in the world that `level-name` points to.
+2. The Addon is not in the world's pack lists.
+3. A module is missing from `config/default/permissions.json`. See [permissions.json](/wiki/reference/bedrock-addon/#permissionsjson).
 4. `bvc_server` is not set in `variables.json`.
-
-## Java servers
-
-Java servers do not need Beta APIs. Experiments exist only in Bedrock. See [Java mod](/wiki/server/java-mod/).
 
 ---
 
@@ -1447,21 +1558,21 @@ services:
     image: ghcr.io/alaydriem/bedrock-voice-chat/server:<VERSION>
     restart: always
     ports:
-      - "443:443/tcp"
+      - "28280:28280/tcp"
       - "28280:28280/udp"
       - "28284:28284/udp"
     user: "100:101"
-    cap_add:
-      - NET_BIND_SERVICE
     volumes:
       - ./:/data
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "https://localhost/health/readiness"]
+      test: ["CMD", "curl", "-fsS", "https://localhost:28280/health/readiness"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 30s
 ```
+
+Put the configuration from the [setup guides](/wiki/server/installation/) in `/data/config.hcl`: `server { port = 28280 tls { play {} } }`. See [default configuration](/wiki/server/tls/#play-name). This needs Bedrock Voice Chat 1.0.0-beta.30 or later.
 
 ## What to persist
 
@@ -1498,10 +1609,10 @@ Kubernetes:
 
 ```yaml
 livenessProbe:
-  httpGet: { path: /health/liveness, port: 443, scheme: HTTPS }
+  httpGet: { path: /health/liveness, port: 28280, scheme: HTTPS }
   initialDelaySeconds: 30
 readinessProbe:
-  httpGet: { path: /health/readiness, port: 443, scheme: HTTPS }
+  httpGet: { path: /health/readiness, port: 28280, scheme: HTTPS }
   periodSeconds: 10
 ```
 
@@ -1577,7 +1688,7 @@ If the server has a name and no address, it writes a warning at startup.
 server {
     enrollment {
         token   = "bvcenroll..."
-        address = "203.0.113.10"
+        address = "<REPLACE_WITH_YOUR_IP>"
     }
 }
 ```
@@ -1614,263 +1725,330 @@ Use one of these:
 
 ---
 
-# Installing Bedrock Voice Chat Server
+# Fabric
 
-> Install the standalone BVC server with Docker, a configuration file, and automatic TLS.
+> Install Bedrock Voice Chat on a Fabric server, with Geyser, Floodgate and Simple Voice Chat.
+
+Source: https://www.bedrockvoicechat.com/wiki/server/fabric
+
+:::tip[Need hosting?]
+Follow the [Nodecraft guide](/wiki/platforms/nodecraft/fabric/). Nodecraft runs the game server and BVC together.
+:::
+
+The Bedrock Voice Chat mod for Fabric runs BVC server inside your Minecraft server.
+
+## What you need
+
+- A Fabric server that runs all the time, with a public IP address.
+- [fabric-api](https://modrinth.com/mod/fabric-api) and [Bedrock Voice Chat](https://modrinth.com/mod/bedrock-voice-chat) from Modrinth, for your Minecraft version.
+- TCP and UDP port `28280` open in the firewall. On a home network, forward both on the router.
+- For Bedrock players: [Geyser and Floodgate](#geyser-and-floodgate). For Java players on Simple Voice Chat: [Simple Voice Chat](#simple-voice-chat).
+
+:::caution[Reachability]
+The BVC registry connects to your server on TCP `28280` before it gives the server an address. If it cannot connect, your server gets no address.
+:::
+
+## Install
+
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
+1. Put `fabric-api` and the Bedrock Voice Chat `.jar` in the server's `mods` directory.
+2. Create `config/bedrock-voice-chat.json`:
+
+   ```json
+   {
+     "use-embedded-server": true,
+     "embedded-config": {
+       "server": {
+         "port": 28280,
+         "quic_port": 28280,
+         "tls": {
+           "play": {}
+         }
+       }
+     }
+   }
+   ```
+
+3. Start the server.
+
+:::caution
+Back up `config/`.
+:::
+
+## Find your server address
+
+Your server address will appear in the log line next to `Play name assigned`, and should be shared with Bedrock players to connect to your voice chat server.
+
+## Make yourself an admin
+
+Run this in the server console. Put the gamertag in quotes if it has a space.
+
+```
+/bvc admin grant <Gamertag>
+```
+
+See [Java commands](/wiki/player/in-game-commands/java/#admin).
+
+## Let players in
+
+<!-- shared:let-players-in -->
+A player can sign in after they join your game server once, or after you [add them](/wiki/server/players-and-permissions/). Send your players to [Downloads](/wiki/start/downloads/). They sign in with your server's address.
+<!-- /shared:let-players-in -->
+
+## Geyser and Floodgate
+
+Geyser lets Bedrock players join your Java server. Floodgate lets them join without a Java account. Java and Bedrock players hear each other in the same world, with no Geyser settings.
+
+1. Download Geyser and Floodgate from [GeyserMC](https://geysermc.org/download). Use the Fabric versions on Fabric, and the Paper versions on Paper.
+2. Put both files in the same directory as Bedrock Voice Chat: `mods` on Fabric, `plugins` on Paper.
+3. Restart the server.
+
+Bedrock Voice Chat finds Floodgate when the server starts. It matches each Bedrock player to their Xbox gamertag, and removes the Floodgate prefix from the name. Bedrock players sign in to the BVC app with their gamertag.
+
+:::caution
+Without Floodgate, the mod uses the Java username and logs:
+
+```
+Floodgate API not found on classpath — prefix-strip path disabled
+```
+
+Bedrock players must then sign in with their Java username, not their gamertag. Install Floodgate.
+:::
+
+If audio gets worse as players join, run BVC server on its own machine with [external mode](/wiki/reference/java-mod/#external-mode).
+
+Every player needs the BVC app, on Java and on Bedrock. Console players use the mobile app on a phone or tablet. See [console and mobile](/wiki/platforms/console-and-mobile/).
+
+## Simple Voice Chat
+
+[Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) (SVC) is a voice mod for Java players. Bedrock Voice Chat connects to it. Java players on Simple Voice Chat and players in the BVC app hear each other in the same world.
+
+1. Download Simple Voice Chat from [Modrinth](https://modrinth.com/plugin/simple-voice-chat) for your platform.
+2. Put it in the same directory as Bedrock Voice Chat: `mods` on Fabric, `plugins` on Paper.
+3. Restart the server.
+
+When BVC server runs inside the game server, BVC connects to Simple Voice Chat by itself.
+
+### Groups
+
+Groups in Simple Voice Chat and in BVC are linked. A linked pair is one group: Java players in Simple Voice Chat and players in the BVC app hear each other in it at full volume.
+
+| Group | On the other side |
+|---|---|
+| Open group made in Simple Voice Chat | An open BVC group with the same name |
+| Normal or isolated group made in Simple Voice Chat | A BVC group with the same name. Players near its members cannot hear them. |
+| Simple Voice Chat group with a password, or hidden | Not linked |
+| Group made in the BVC app | An open Simple Voice Chat group with the same name |
+| BVC [Private Group](/wiki/player/groups/#private-groups) | Not linked |
+
+When a player joins or leaves a linked group on one side, BVC moves them on the other side. Every 10 seconds, BVC compares both sides and corrects any difference.
+
+:::caution
+A Java player who also runs the BVC app must join groups in the BVC app. A group joined from the Simple Voice Chat menu is undone within 10 seconds.
+:::
+
+In an isolated group, Simple Voice Chat members hear only the group. Members in the BVC app also hear players near them.
+
+### With a separate BVC server
+
+When the mod uses a BVC server on another machine ([external mode](/wiki/reference/java-mod/#external-mode)), connect the two servers with peer links. A peer link is a code that lets two servers trust each other.
+
+1. Start the game server. The console shows a `peers` block with the game server's peer link:
+
+   ```
+   peers "svc-bridge" {
+     peerlink = "bvcpeer..."
+   }
+   ```
+
+2. Add this block inside the `server` block of `config.hcl` on BVC server. Restart BVC server.
+
+   ```hcl
+   server {
+      peers "svc-bridge" {
+         peerlink = "bvcpeer..."
+      }
+   }
+   ```
+
+3. Get the peer link of BVC server. It is in the BVC server log at startup (`this server's peer link`), or run:
+
+   ```
+   bvc-server relay peerlink
+   ```
+
+4. Set `svc-bridge-peerlink` to that peer link in the mod's configuration file, and restart the game server:
+
+   ```
+   svc-bridge-peerlink: "bvcpeer...the-link-from-the-bvc-server"
+   ```
+
+`svc-bridge-peerlink` is ignored when BVC server runs inside the game server.
+
+## Something wrong?
+
+| Symptom | Fix |
+|---|---|
+| No `Play name assigned` line | Open TCP `28280` from the internet. |
+| Players sign in, but nobody hears audio | Open UDP `28280`. |
+| The log says the address is private or wrong | Set `address` in the `play` block to the server's public IP address. Behind carrier-grade NAT, use a host with a public IP address. See [reachability](/wiki/server/tls/#reachability). |
+| Bedrock players must use their Java name | Install Floodgate. See [Geyser and Floodgate](#geyser-and-floodgate). |
+| Audio gets worse as players join | Move BVC to a [standalone server](/wiki/server/installation/). |
+
+See [server troubleshooting](/wiki/server/troubleshooting/).
+
+## Other options
+
+- Every mod setting: [Java mod reference](/wiki/reference/java-mod/).
+- Run BVC on a separate machine: [external mode](/wiki/reference/java-mod/#external-mode) and a [standalone server](/wiki/server/installation/).
+- Use your own domain and certificate: [Domains and certificates](/wiki/server/tls/#your-own-domain).
+- In-game chat in the app: [chat sync](/wiki/reference/java-mod/#chat-sync).
+
+---
+
+# Standalone BVC server
+
+> Run BVC server on its own machine with Docker.
 
 Source: https://www.bedrockvoicechat.com/wiki/server/installation
 
-Bedrock Voice Chat Server is the central part of Bedrock Voice Chat. Bedrock and Java players connect to it to talk to each other. Set up the server before you install the Addon.
+Standalone BVC server runs on its own machine. Use it for [Realms](/wiki/server/realms/), [Aternos](/wiki/server/aternos/), and Java servers in external mode. For Aternos, follow [Use a domain instead](#use-a-domain-instead).
+
+:::tip[Need hosting?]
+Follow the [Nodecraft guide](/wiki/platforms/nodecraft/). Nodecraft runs the game server and BVC together.
+:::
 
 ## Requirements
 
 1. A Linux server, a Windows computer, or a hosting platform that runs Docker containers.
-2. A domain name.
-3. A TLS certificate.
+2. A public IP address. A home connection works if you can forward ports on the router.
 
-:::tip[Hosting providers]
 A server with 1 CPU core and 512 MB of memory supports about 5 players at the same time. If audio stutters, add CPU cores, or change to a plan with dedicated CPU cores.
 
+:::tip[Hosting providers]
 These links support development:
 
 - [DigitalOcean](https://m.do.co/c/15e066af535c): referral credit after you spend $25.
 - [Hetzner](https://hetzner.cloud/?ref=StImwLqshuwn): $25 credit when you sign up.
 :::
 
-:::tip[Domain registrars]
-- [Namecheap](https://www.namecheap.com/)
-- [Cloudflare](https://www.cloudflare.com/products/registrar/)
-- [Tailscale](https://tailscale.com/) (`ts.net` names)
-:::
-
-:::caution[A domain name is REQUIRED]
-Bedrock Voice Chat does not work with a bare IP address. You **MUST** use a fully qualified domain name.
-:::
-
-BVC gets and renews its TLS certificate through ACME DNS-01 with Let's Encrypt. It supports two DNS providers: Cloudflare and acme-dns. You can also use your own certificate files. See [TLS certificates](/wiki/server/tls/).
-
-:::tip[Cloudflare DNS]
-Use Cloudflare if your domain is registered with Cloudflare or moved to Cloudflare. Cloudflare DNS is free.
-:::
-
-## Firewall configuration
-
-Open these ports in the firewall.
+## Firewall
 
 | Port | Protocol | Purpose |
 |------|----------|---------|
-| 443 | TCP | HTTP API, WebSocket, and WebSocket voice when UDP is blocked. |
+| 28280 | TCP | HTTP API, WebSocket, and WebSocket voice when UDP is blocked. |
 | 28280 | UDP | Voice traffic (QUIC). |
 | 28284 | UDP | Peering with other BVC servers. Open it only if you use [peering](/wiki/reference/peering/). |
 
-## Running Bedrock Voice Chat with Docker
+:::caution[Reachability]
+The BVC registry connects to your server on TCP `28280` before it gives the server an address. If it cannot connect, your server gets no address.
+:::
 
-Docker is the recommended method. You can also run the native server binary from [GitHub](https://github.com/Alaydriem/bedrock-voice-chat/releases).
+## Install
 
-1. Create `config.hcl`. This is the minimum configuration:
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
+<!-- shared:standalone-play -->
+1. Open TCP and UDP port `28280` in the firewall. On a home network, forward both on the router.
+
+2. Create `config.hcl` in an empty directory:
 
    ```hcl
    server {
+       port = 28280
+
        tls {
-           names = ["replace.with.your.domain.name.tld"]
+           play {}
+       }
+   }
+   ```
+
+3. Start BVC server from that directory:
+
+   ```bash
+   docker run -d --restart=always --name bvc \
+     -p 28280:28280/tcp -p 28280:28280/udp \
+     -v ${PWD}:/data \
+     ghcr.io/alaydriem/bedrock-voice-chat/server:1.0.0-beta.30
+   ```
+
+4. Run `docker logs bvc`. Your server address will appear in the log line next to `Play name assigned`, and should be shared with Bedrock players to connect to your voice chat server.
+<!-- /shared:standalone-play -->
+
+5. Get the access token. The Bedrock Addon and the Java mod in external mode need it.
+
+   ```bash
+   docker exec -it bvc bvc-server admin token mint --local -c /data/config.hcl
+   ```
+
+6. Make yourself the first admin. The command creates your player record if it does not exist.
+
+   ```bash
+   docker exec -it bvc bvc-server admin bootstrap -p <YourGamertag>
+   ```
+
+7. Sign in to the Bedrock Voice Chat app with the server's address.
+
+All configuration keys are in the [configuration reference](/wiki/reference/configuration/). To configure the server with environment variables only, see [Docker](/wiki/server/docker/).
+
+## Use a domain instead
+
+A Bedrock Addon on a different machine, such as on [Aternos](/wiki/server/aternos/), needs your own domain. See [when you need a domain](/wiki/server/tls/#when-you-need-a-domain). With a domain at Cloudflare, do these steps in place of steps 1 to 4 above, then continue with the access token step:
+
+<!-- shared:standalone-acme -->
+1. Open TCP and UDP port `28280` in the firewall.
+
+2. At your DNS provider, add an `A` record for your BVC name, for example `bvc.example.com`, with the server's IP address as its value. In Cloudflare, set the record's proxy status to **DNS only**.
+
+3. Create a Cloudflare API token on the **API Tokens** page. Limit it to your domain's zone, with **DNS edit** permission.
+
+4. Create `config.hcl` in an empty directory. Replace `bvc.example.com` and the email:
+
+   ```hcl
+   server {
+       port = 28280
+
+       tls {
+           names = ["bvc.example.com"]
 
            acme {
-               email    = "you@example.com"
-               provider = "cloudflare"
+               email     = "you@example.com"
+               provider  = "cloudflare"
                api_token = "${env.CF_API_TOKEN}"
            }
        }
    }
    ```
 
-   All configuration keys are in the [configuration reference](/wiki/reference/configuration/).
-
-2. Start the server with Docker:
+5. Start BVC server from that directory. Replace `your_cloudflare_api_token`:
 
    ```bash
    docker run -d --restart=always --name bvc \
-     -p 443:443/tcp -p 28280:28280/udp -p 28284:28284/udp \
+     -p 28280:28280/tcp -p 28280:28280/udp \
      -e CF_API_TOKEN="your_cloudflare_api_token" \
      -v ${PWD}:/data \
-     ghcr.io/alaydriem/bedrock-voice-chat/server:1.0.0-beta.21
+     ghcr.io/alaydriem/bedrock-voice-chat/server:1.0.0-beta.30
    ```
 
-3. Get your access token:
+   BVC gets the certificate the first time it starts. This can take one minute.
+<!-- /shared:standalone-acme -->
 
-   ```bash
-   docker exec -it bvc bvc-server admin token mint --local -c /data/config.hcl
-   ```
+For acme-dns or your own certificate files, see [Domains and certificates](/wiki/server/tls/).
 
-   :::caution[Save this token]
-   The Bedrock Addon and the Java mod need this token.
-   :::
+## Native binary
 
-4. Make yourself the first admin. The command creates your player record if it does not exist.
-
-   ```bash
-   docker exec -it bvc bvc-server admin bootstrap -p <YourGamertag>
-   ```
-
-5. Sign in to the Bedrock Voice Chat app.
+Download the native server binary from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases). Run it from the directory that holds `config.hcl`. The `admin` commands are the same, without the `docker exec -it bvc` prefix.
 
 ## Next steps
 
-1. Install the [Bedrock Addon](/wiki/server/bedrock-addon/) or the [Java mod](/wiki/server/java-mod/).
+1. Install the Addon or mod for your platform. Start at [Running a server](/wiki/server/).
 2. Let your players in. A player can sign in after they join your game server once, or after you [add them](/wiki/server/players-and-permissions/).
 3. Send your players to [Downloads](/wiki/start/downloads/).
-
-Realms, hosts without `@minecraft/server-net` and consoles need more setup. See [Where BVC works](/wiki/platforms/).
-
-## Embedded server in the Java mod
-
-If you run a Geyser server with PaperMC or Fabric, the Java mod can run the BVC server inside the game server. See the [Java mod guide](/wiki/server/java-mod/).
-
----
-
-# Java mod
-
-> BVC on Fabric and PaperMC, in external or embedded mode.
-
-Source: https://www.bedrockvoicechat.com/wiki/server/java-mod
-
-Bedrock Voice Chat runs on Minecraft Java servers with a mod for Fabric and PaperMC. Download it from [Modrinth](https://modrinth.com/mod/bedrock-voice-chat). For crossplay with Bedrock players, use [Geyser and Floodgate](/wiki/server/java-mod/integrations/geyser-and-floodgate/).
-
-## Loaders
-
-| Loader | Directory | Configuration |
-|---|---|---|
-| [Fabric](/wiki/server/java-mod/fabric/) | `mods/` | JSON |
-| [PaperMC](/wiki/server/java-mod/papermc/) | `plugins/` | YAML |
-
-## Integrations
-
-The mod detects other plugins and mods at startup. See [Integrations](/wiki/server/java-mod/integrations/) for [Geyser and Floodgate](/wiki/server/java-mod/integrations/geyser-and-floodgate/) and [Simple Voice Chat](/wiki/server/java-mod/integrations/simple-voice-chat/).
-
-## External or embedded server
-
-The mod connects to an external BVC server, or runs an embedded BVC server.
-
-**External** mode connects to a standalone BVC server. Use external mode on most hosts. It gives better performance.
-
-**Embedded** mode runs BVC inside the game server's JVM. You do not run a separate service. Use it for small servers and local development. Some hosts, for example [Nodecraft](/wiki/platforms/nodecraft/), support embedded mode.
-
-:::caution
-Embedded mode needs a host that runs all the time and has enough memory. On low-end hosts, or hosts that suspend idle servers, audio quality and performance can be bad. These problems are difficult to trace. If you see them, move BVC to its own machine.
-:::
-
-## Support
-
-Report problems with the mod on [GitHub](https://github.com/Alaydriem/bedrock-voice-chat/issues).
-
----
-
-# Fabric
-
-> Install and configure the BVC mod on a Fabric server.
-
-Source: https://www.bedrockvoicechat.com/wiki/server/java-mod/fabric
-
-The Bedrock Voice Chat Fabric mod reads its configuration from `config/bedrock-voice-chat.json`.
-
-## Install
-
-1. Put [fabric-api](https://modrinth.com/mod/fabric-api) in the server's `mods` directory.
-2. Put `bedrock-voice-chat.jar` in `mods`.
-3. Start the server once. The mod writes `config/bedrock-voice-chat.json`.
-4. Stop the server, edit the file, and start the server again.
-
-## External mode
-
-The mod sends player positions to a standalone [BVC server](/wiki/server/installation/).
-
-```json
-{
-  "bvc-server": "https://bvc.example.com",
-  "access-token": "<server.minecraft.access_token from config.hcl>"
-}
-```
-
-Both keys are required. `access-token` must be the same as `server.minecraft.access_token` in the BVC server's `config.hcl`. If the values are different, the BVC server rejects each position update.
-
-:::caution
-External mode cannot connect to a BVC server that uses a [play name](/wiki/server/tls/#play-name). Give that server a domain, or use embedded mode.
-:::
-
-## Embedded mode
-
-The mod runs the BVC server inside the Minecraft server's JVM. The embedded server needs a TLS certificate. Choose one [certificate source](/wiki/server/tls/).
-
-`embedded-config` uses the same keys and the same nesting as the BVC server's `config.hcl`. A key that is not set uses the server default. See the [configuration reference](/wiki/reference/configuration/) for all keys.
-
-The mod keeps its certificate authority (the key that signs player certificates) in `config/bedrock-voice-chat/`. Back up this directory. If you delete it, all client certificates that the server issued become invalid.
-
-:::note
-Releases before 1.0.0-beta.21 used flat keys in `embedded-config`. [Upgrading to beta.21](/wiki/upgrading/beta-21/#java-mod) has the table of old keys and new keys.
-:::
-
-### Without a domain
-
-BVC gives the server a [play name](/wiki/server/tls/#play-name) and its certificate:
-
-```json
-{
-  "use-embedded-server": true,
-  "embedded-config": {
-    "server": {
-      "port": 8444,
-      "quic_port": 8443,
-      "tls": {
-        "play": {}
-      }
-    }
-  }
-}
-```
-
-Look in the server log for `Play name assigned` to get the name that your players use.
-
-### With a domain
-
-```json
-{
-  "use-embedded-server": true,
-  "embedded-config": {
-    "server": {
-      "port": 8444,
-      "quic_port": 8443,
-      "tls": {
-        "names": ["bvc.example.com"],
-        "acme": {
-          "email": "you@example.com",
-          "provider": "cloudflare",
-          "api_token": "<Cloudflare API token>"
-        }
-      }
-    }
-  }
-}
-```
-
-Replace `bvc.example.com` with your domain. Set `api_token` to a Cloudflare API token with DNS edit permission on that zone. BVC gets and renews the TLS certificate automatically. See [TLS](/wiki/server/tls/) to make the token, or to use acme-dns or your own certificate files.
-
-### Environment variables
-
-The embedded server reads the `BVC_*` [environment variables](/wiki/reference/environment-variables/). They take precedence over `embedded-config`. You can set the certificate source with variables only, for example `BVC_PLAY=true`, and leave `tls` out of the JSON file.
-
-## Chat sync
-
-To read and send in-game [chat](/wiki/player/chat/) from the BVC app, set this line in `server.properties`:
-
-```properties
-enforce-secure-profile=false
-```
-
-Restart the server after you change it.
-
-## Next steps
-
-1. Let your players in. A player can sign in after they join your game server once, or after you [add them](/wiki/server/players-and-permissions/).
-2. Send your players to [Downloads](/wiki/start/downloads/).
 
 ---
 
@@ -1893,21 +2071,19 @@ The mod looks for these integrations only at startup. If you add one later, rest
 
 # Geyser and Floodgate
 
-> BVC on Geyser and Floodgate cross-platform servers.
+> Let Bedrock players join your Fabric or Paper server and use Bedrock Voice Chat.
 
 Source: https://www.bedrockvoicechat.com/wiki/server/java-mod/integrations/geyser-and-floodgate
 
-Bedrock Voice Chat supports Geyser servers. Your Bedrock and Java players can hear each other in the same world. Install the [Java mod](/wiki/server/java-mod/) on Fabric or PaperMC, and configure it the same as on any Java server.
+For [Fabric](/wiki/server/fabric/) and [Paper](/wiki/server/paper/) servers.
 
-:::note
-BVC needs no Geyser settings. Geyser shows Bedrock players to the Java server as Java players. The Java mod sends positions for all players in the same way.
-:::
+Geyser lets Bedrock players join your Java server. Floodgate lets them join without a Java account. Java and Bedrock players hear each other in the same world, with no Geyser settings.
 
-## Floodgate
+1. Download Geyser and Floodgate from [GeyserMC](https://geysermc.org/download). Use the Fabric versions on Fabric, and the Paper versions on Paper.
+2. Put both files in the same directory as Bedrock Voice Chat: `mods` on Fabric, `plugins` on Paper.
+3. Restart the server.
 
-When [Floodgate](https://geysermc.org/wiki/floodgate/) is on the classpath, Bedrock Voice Chat detects it at startup. You do not configure anything.
-
-The mod matches each Floodgate player to their Xbox gamertag. It removes the Floodgate prefix character from the name. Bedrock players sign in to the BVC app with the gamertag that they use in game.
+Bedrock Voice Chat finds Floodgate when the server starts. It matches each Bedrock player to their Xbox gamertag, and removes the Floodgate prefix from the name. Bedrock players sign in to the BVC app with their gamertag.
 
 :::caution
 Without Floodgate, the mod uses the Java username and logs:
@@ -1919,51 +2095,53 @@ Floodgate API not found on classpath — prefix-strip path disabled
 Bedrock players must then sign in with their Java username, not their gamertag. Install Floodgate.
 :::
 
-## Setup
+If audio gets worse as players join, run BVC server on its own machine with [external mode](/wiki/reference/java-mod/#external-mode).
 
-1. Install the Java mod for [Fabric](/wiki/server/java-mod/fabric/) or [PaperMC](/wiki/server/java-mod/papermc/).
-2. Install Floodgate with Geyser.
-
-## Server mode
-
-External and embedded mode both work. Use external mode on a Geyser server. Crossplay servers often have more players, and embedded mode uses the same CPU as the game server. See [Java mod](/wiki/server/java-mod/#external-or-embedded-server) for the two modes.
-
-## Players
-
-All players need the BVC app, on Java and on Bedrock. Bedrock players on a console use the mobile app on their own phone or tablet. See [console and mobile](/wiki/platforms/console-and-mobile/).
+Every player needs the BVC app, on Java and on Bedrock. Console players use the mobile app on a phone or tablet. See [console and mobile](/wiki/platforms/console-and-mobile/).
 
 ---
 
 # Simple Voice Chat
 
-> Bridge Simple Voice Chat and Bedrock Voice Chat on one Minecraft server.
+> Connect Simple Voice Chat and Bedrock Voice Chat on a Fabric or Paper server.
 
 Source: https://www.bedrockvoicechat.com/wiki/server/java-mod/integrations/simple-voice-chat
 
-Bedrock Voice Chat connects to [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) (SVC). Java players on Simple Voice Chat and players on the BVC app can then hear each other in the same world.
+For [Fabric](/wiki/server/fabric/) and [Paper](/wiki/server/paper/) servers.
 
-## Requirements
+[Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) (SVC) is a voice mod for Java players. Bedrock Voice Chat connects to it. Java players on Simple Voice Chat and players in the BVC app hear each other in the same world.
 
-| Component | Where |
+1. Download Simple Voice Chat from [Modrinth](https://modrinth.com/plugin/simple-voice-chat) for your platform.
+2. Put it in the same directory as Bedrock Voice Chat: `mods` on Fabric, `plugins` on Paper.
+3. Restart the server.
+
+When BVC server runs inside the game server, BVC connects to Simple Voice Chat by itself.
+
+### Groups
+
+Groups in Simple Voice Chat and in BVC are linked. A linked pair is one group: Java players in Simple Voice Chat and players in the BVC app hear each other in it at full volume.
+
+| Group | On the other side |
 |---|---|
-| Bedrock Voice Chat Java mod | Fabric or PaperMC. See [Java mod](/wiki/server/java-mod/). |
-| Simple Voice Chat | [The server plugin or mod](https://modrinth.com/plugin/simple-voice-chat). |
-| A BVC server | Embedded in the game server, or external. |
+| Open group made in Simple Voice Chat | An open BVC group with the same name |
+| Normal or isolated group made in Simple Voice Chat | A BVC group with the same name. Players near its members cannot hear them. |
+| Simple Voice Chat group with a password, or hidden | Not linked |
+| Group made in the BVC app | An open Simple Voice Chat group with the same name |
+| BVC [Private Group](/wiki/player/groups/#private-groups) | Not linked |
 
-## Setup with an embedded server
+When a player joins or leaves a linked group on one side, BVC moves them on the other side. Every 10 seconds, BVC compares both sides and corrects any difference.
 
-When you use the embedded server, BVC configures the bridge automatically.
+:::caution
+A Java player who also runs the BVC app must join groups in the BVC app. A group joined from the Simple Voice Chat menu is undone within 10 seconds.
+:::
 
-1. Install the BVC mod and Simple Voice Chat on your PaperMC or Fabric server.
-2. Enable the embedded server. See [Fabric](/wiki/server/java-mod/fabric/#embedded-mode) or [PaperMC](/wiki/server/java-mod/papermc/#embedded-mode).
+In an isolated group, Simple Voice Chat members hear only the group. Members in the BVC app also hear players near them.
 
-## Setup with an external server
+### With a separate BVC server
 
-With an external BVC server, connect the game server and the BVC server with peer links. A peer link is a code that lets two servers trust each other. Add the game server's peer link to the BVC server, and the BVC server's peer link to the game server.
+When the mod uses a BVC server on another machine ([external mode](/wiki/reference/java-mod/#external-mode)), connect the two servers with peer links. A peer link is a code that lets two servers trust each other.
 
-1. Install the BVC mod and Simple Voice Chat on your PaperMC or Fabric server.
-2. Configure the BVC mod to use an [external server](/wiki/server/java-mod/#external-or-embedded-server).
-3. Start the game server. The console shows a `peers` block with the game server's peer link:
+1. Start the game server. The console shows a `peers` block with the game server's peer link:
 
    ```
    peers "svc-bridge" {
@@ -1971,147 +2149,29 @@ With an external BVC server, connect the game server and the BVC server with pee
    }
    ```
 
-4. Add this block inside the `server` block of the BVC server's `config.hcl`. Restart the BVC server.
+2. Add this block inside the `server` block of `config.hcl` on BVC server. Restart BVC server.
 
    ```hcl
    server {
-      tls {}
-      bedrock {}
-
       peers "svc-bridge" {
          peerlink = "bvcpeer..."
       }
    }
    ```
 
-5. When the BVC server starts, it logs its own peer link:
-
-   ```
-   INFO bvc_server_lib::runtime: this server's peer link peerlink=bvcpeer....
-   ```
-
-   :::tip[Get the peer link]
-   To show the peer link at any time, run:
+3. Get the peer link of BVC server. It is in the BVC server log at startup (`this server's peer link`), or run:
 
    ```
    bvc-server relay peerlink
    ```
-   :::
 
-6. Set `svc-bridge-peerlink` to the BVC server's peer link in the mod configuration. This is `config/bedrock-voice-chat.json` on Fabric, or `plugins/BedrockVoiceChat/config.yml` on PaperMC. Restart the game server.
+4. Set `svc-bridge-peerlink` to that peer link in the mod's configuration file, and restart the game server:
 
    ```
-   svc-bridge-peerlink: "bvcpeer...the-link-from-the-bvc-server-log"
+   svc-bridge-peerlink: "bvcpeer...the-link-from-the-bvc-server"
    ```
 
-## Settings
-
-| Key | Default | Description |
-|---|---|---|
-| `svc-bridge-peerlink` | None | The BVC server's peer link. Required in external mode. Ignored in embedded mode. |
-
----
-
-# PaperMC
-
-> Install and configure the BVC plugin on a PaperMC server.
-
-Source: https://www.bedrockvoicechat.com/wiki/server/java-mod/papermc
-
-The Bedrock Voice Chat PaperMC plugin reads its configuration from `plugins/BedrockVoiceChat/config.yml`.
-
-## Install
-
-1. Put the plugin JAR in the server's `plugins` directory.
-2. Start the server once. The plugin writes `plugins/BedrockVoiceChat/config.yml`, with comments.
-3. Stop the server, edit the file, and start the server again.
-
-## External mode
-
-The plugin sends player positions to a standalone [BVC server](/wiki/server/installation/).
-
-```yaml
-bvc-server: "https://bvc.example.com"
-access-token: "<server.minecraft.access_token from config.hcl>"
-```
-
-Both keys are required. `access-token` must be the same as `server.minecraft.access_token` in the BVC server's `config.hcl`. If the values are different, the BVC server rejects each position update.
-
-:::caution
-External mode cannot connect to a BVC server that uses a [play name](/wiki/server/tls/#play-name). Give that server a domain, or use embedded mode.
-:::
-
-## Embedded mode
-
-The plugin runs the BVC server inside the Minecraft server's JVM. The embedded server needs a TLS certificate. Choose one [certificate source](/wiki/server/tls/).
-
-`embedded-config` uses the same keys and the same nesting as the BVC server's `config.hcl`. A key that is not set uses the server default. See the [configuration reference](/wiki/reference/configuration/) for all keys.
-
-The plugin keeps its certificate authority (the key that signs player certificates) in `plugins/BedrockVoiceChat/`. Back up this directory. If you delete it, all client certificates that the server issued become invalid.
-
-:::caution
-Earlier Paper releases used `embedded:` for this block. The plugin ignores `embedded:`. Rename it to `embedded-config:`.
-
-Releases before 1.0.0-beta.21 used flat keys in this block. [Upgrading to beta.21](/wiki/upgrading/beta-21/#java-mod) has the table of old keys and new keys.
-:::
-
-### Without a domain
-
-BVC gives the server a [play name](/wiki/server/tls/#play-name) and its certificate:
-
-```yaml
-use-embedded-server: true
-embedded-config:
-  server:
-    port: 8444
-    quic_port: 8443
-    tls:
-      play: {}
-```
-
-Look in the server log for `Play name assigned` to get the name that your players use.
-
-:::caution
-Write `play: {}` with the braces. `play:` alone leaves play mode off.
-:::
-
-### With a domain
-
-```yaml
-use-embedded-server: true
-embedded-config:
-  server:
-    port: 8444
-    quic_port: 8443
-    tls:
-      names:
-        - "bvc.example.com"
-      acme:
-        email: "you@example.com"
-        provider: "cloudflare"
-        api_token: "<Cloudflare API token>"
-```
-
-Replace `bvc.example.com` with your domain. Set `api_token` to a Cloudflare API token with DNS edit permission on that zone. BVC gets and renews the TLS certificate automatically. See [TLS](/wiki/server/tls/) to make the token, or to use acme-dns or your own certificate files.
-
-### Environment variables
-
-The embedded server reads the `BVC_*` [environment variables](/wiki/reference/environment-variables/). They take precedence over `embedded-config`. You can set the certificate source with variables only, for example `BVC_PLAY=true`, and leave `tls` out of `config.yml`.
-
-## Chat sync
-
-To read and send in-game [chat](/wiki/player/chat/) from the BVC app, set this line in `server.properties`:
-
-```properties
-enforce-secure-profile=false
-```
-
-Restart the server after you change it.
-
-## Next steps
-
-1. Let your players in. A player can sign in after they join your game server once, or after you [add them](/wiki/server/players-and-permissions/).
-2. Send your players to [Downloads](/wiki/start/downloads/).
+`svc-bridge-peerlink` is ignored when BVC server runs inside the game server.
 
 ---
 
@@ -2142,7 +2202,7 @@ scrape_configs:
   - job_name: bvc
     scheme: https
     static_configs:
-      - targets: ['example.bedrockvc.stream:443']
+      - targets: ['bvc.example.com:28280']
 ```
 
 ## Logging
@@ -2179,7 +2239,7 @@ RUST_LOG=info,bvc_server_lib::stream=debug,hyper=off
 
 ## What to watch
 
-**Voice fails while HTTP works.** HTTP uses TCP/443. Voice uses QUIC on UDP/28280. If UDP is blocked, players can sign in but hear nothing, and HTTP checks still pass. Alert on the QUIC connection count.
+**Voice fails while HTTP works.** HTTP uses TCP/28280. Voice uses QUIC on UDP/28280. If UDP is blocked, players can sign in but hear nothing, and HTTP checks still pass. Alert on the QUIC connection count.
 
 **UDP reachability.** In most broken deployments, the UDP port is closed. Test it with a probe from outside your network. Do not rely on the firewall configuration.
 
@@ -2190,82 +2250,194 @@ RUST_LOG=info,bvc_server_lib::stream=debug,hyper=off
 ## Checking a deployment from outside
 
 ```bash
-curl https://example.bedrockvc.stream/api/config
+curl https://bvc.example.com:28280/api/config
 ```
 
-A JSON response shows that HTTP, TLS and TCP/443 work. It does not show that voice works. Voice uses QUIC over UDP, and a closed UDP port is the most common fault. Test voice with a real client.
+A JSON response shows that HTTP, TLS and TCP/28280 work. It does not show that voice works. Voice uses QUIC over UDP, and a closed UDP port is the most common fault. Test voice with a real client.
 
 ---
 
-# No-net Addon
+# Paper
 
-> Build and install the Addon for Realms and hosts without @minecraft/server-net.
+> Install Bedrock Voice Chat on a Paper server, with Geyser, Floodgate and Simple Voice Chat.
 
-Source: https://www.bedrockvoicechat.com/wiki/server/nonet-addon
+Source: https://www.bedrockvoicechat.com/wiki/server/paper
 
-The no-net Addon lets Bedrock Voice Chat run on hosts that do not allow `@minecraft/server-net`, such as Realms. Without that module, the standard Addon cannot send HTTP requests. It cannot send positions to the BVC server.
-
-With the no-net Addon, the BVC app runs a local Bedrock server. Minecraft connects to this local server. The app sends all game traffic to the real host, and reads player positions from that traffic.
-
-For host-specific steps, see [Realms](/wiki/platforms/realms/) and [hosts without server-net](/wiki/platforms/no-net-hosts/).
-
-Aternos allows `@minecraft/server-net`. On Aternos, use the standard [Bedrock Addon](/wiki/server/bedrock-addon/). See [Aternos](/wiki/platforms/aternos/).
-
-## Before you start
-
-Install and configure the [BVC server](/wiki/server/installation/) first.
-
-:::caution
-The no-net Addon needs a Bedrock Voice Chat server.
+:::tip[Need hosting?]
+Follow the [Nodecraft guide](/wiki/platforms/nodecraft/papermc/). Nodecraft runs the game server and BVC together.
 :::
 
-Install the [BVC app](/wiki/start/downloads/). You use the app to connect to the host.
+The Bedrock Voice Chat plugin for Paper runs BVC server inside your Minecraft server.
 
-## Limitations
+## What you need
 
-- The Addon is **locked to one protocol version**. An Addon for one Bedrock version does not work with a different version.
-- Support for each Minecraft release comes after the release. Mojang does not document the packet protocol and changes it in each update. The BVC developers cannot update the Addon until the Minecraft update is released.
-- If your host updates Minecraft automatically, voice chat stops on the day of the update.
-- Your host's Minecraft version must match the version that the Addon supports. If the versions do not match, voice chat does not work. Check [version support](/wiki/platforms/version-support/) before you choose a server version.
+- A Paper server that runs all the time, with a public IP address.
+- The Bedrock Voice Chat plugin from [Modrinth](https://modrinth.com/mod/bedrock-voice-chat), for your Minecraft version.
+- TCP and UDP port `28280` open in the firewall. On a home network, forward both on the router.
+- For Bedrock players: [Geyser and Floodgate](#geyser-and-floodgate). For Java players on Simple Voice Chat: [Simple Voice Chat](#simple-voice-chat).
 
-These limits do not apply to your own Bedrock Dedicated Server with the [full Addon](/wiki/server/bedrock-addon/).
+:::caution[Reachability]
+The BVC registry connects to your server on TCP `28280` before it gives the server an address. If it cannot connect, your server gets no address.
+:::
 
-## Build the world
+## Install
 
-1. Download `no-net.mcaddon` from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) (releases with a tag that starts with `mods-`), or from CurseForge. Use the `no-net` variant. The full Addon does not work on these hosts.
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
 
-2. Double-click the file to install it in your Minecraft Bedrock client.
+1. Put the Bedrock Voice Chat `.jar` in the server's `plugins` directory.
+2. Create `plugins/BedrockVoiceChat/config.yml`:
 
-3. Create a new world. Under **Behavior Packs**, enable the **Bedrock Voice Chat (Realms + No-Net Servers)** pack.
+   ```yaml
+   use-embedded-server: true
+   embedded-config:
+     server:
+       port: 28280
+       quic_port: 28280
+       tls:
+         play: {}
+   ```
 
-   <div class="window"><img src="/assets/wiki/mc-packs-active.jpg" alt="Pack list with the Bedrock Voice Chat (Realms + No-Net Servers) pack active" /></div>
+   :::caution
+   Write `play: {}` with the braces. `play:` alone does nothing.
+   :::
 
-4. Under **Experiments**, enable **Beta APIs**.
+3. Start the server.
 
-   <div class="window"><img src="/assets/wiki/mc-experiments.jpg" alt="Experiments toggle showing Beta APIs enabled" /></div>
+:::caution
+Back up `plugins/BedrockVoiceChat/`.
+:::
 
-5. Create the world, then exit it immediately.
+## Find your server address
 
-6. Open the world's settings and export the world. Save the `.mcworld` file where you can find it again.
+Your server address will appear in the log line next to `Play name assigned`, and should be shared with Bedrock players to connect to your voice chat server.
 
-   <div class="window"><img src="/assets/wiki/mc-export-world.jpg" alt="World settings with the Export World option at the bottom" /></div>
+## Make yourself an admin
 
-## Upload and connect
+Run this in the server console. Put the gamertag in quotes if it has a space.
 
-Upload the world to your host. Then connect the BVC app to the host with Bedrock Voice Chat Connect. The upload step is different for each host:
+```
+/bvc admin grant <Gamertag>
+```
 
-- **[Realms](/wiki/platforms/realms/)**: upload the world to the Realm.
-- **[Other no-net hosts](/wiki/platforms/no-net-hosts/)**: upload the file with the host's control panel. Some hosts accept only `.zip` files.
+See [Java commands](/wiki/player/in-game-commands/java/#admin).
 
-## Console players
+## Let players in
 
-Console players need no extra steps. The BVC app shows the world on your local network, and Minecraft lists it under **Worlds**. See [console and mobile](/wiki/platforms/console-and-mobile/).
+<!-- shared:let-players-in -->
+A player can sign in after they join your game server once, or after you [add them](/wiki/server/players-and-permissions/). Send your players to [Downloads](/wiki/start/downloads/). They sign in with your server's address.
+<!-- /shared:let-players-in -->
 
-## Chat
+## Geyser and Floodgate
 
-[Chat](/wiki/player/chat/) needs no configuration on a no-net host. The BVC app reads chat from the game traffic, in the same way as positions. The app can read and send in-game chat after you connect.
+Geyser lets Bedrock players join your Java server. Floodgate lets them join without a Java account. Java and Bedrock players hear each other in the same world, with no Geyser settings.
 
-The `bvc_world_name` variable of the [full Addon](/wiki/server/bedrock-addon/) does not apply to the no-net Addon.
+1. Download Geyser and Floodgate from [GeyserMC](https://geysermc.org/download). Use the Fabric versions on Fabric, and the Paper versions on Paper.
+2. Put both files in the same directory as Bedrock Voice Chat: `mods` on Fabric, `plugins` on Paper.
+3. Restart the server.
+
+Bedrock Voice Chat finds Floodgate when the server starts. It matches each Bedrock player to their Xbox gamertag, and removes the Floodgate prefix from the name. Bedrock players sign in to the BVC app with their gamertag.
+
+:::caution
+Without Floodgate, the mod uses the Java username and logs:
+
+```
+Floodgate API not found on classpath — prefix-strip path disabled
+```
+
+Bedrock players must then sign in with their Java username, not their gamertag. Install Floodgate.
+:::
+
+If audio gets worse as players join, run BVC server on its own machine with [external mode](/wiki/reference/java-mod/#external-mode).
+
+Every player needs the BVC app, on Java and on Bedrock. Console players use the mobile app on a phone or tablet. See [console and mobile](/wiki/platforms/console-and-mobile/).
+
+## Simple Voice Chat
+
+[Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) (SVC) is a voice mod for Java players. Bedrock Voice Chat connects to it. Java players on Simple Voice Chat and players in the BVC app hear each other in the same world.
+
+1. Download Simple Voice Chat from [Modrinth](https://modrinth.com/plugin/simple-voice-chat) for your platform.
+2. Put it in the same directory as Bedrock Voice Chat: `mods` on Fabric, `plugins` on Paper.
+3. Restart the server.
+
+When BVC server runs inside the game server, BVC connects to Simple Voice Chat by itself.
+
+### Groups
+
+Groups in Simple Voice Chat and in BVC are linked. A linked pair is one group: Java players in Simple Voice Chat and players in the BVC app hear each other in it at full volume.
+
+| Group | On the other side |
+|---|---|
+| Open group made in Simple Voice Chat | An open BVC group with the same name |
+| Normal or isolated group made in Simple Voice Chat | A BVC group with the same name. Players near its members cannot hear them. |
+| Simple Voice Chat group with a password, or hidden | Not linked |
+| Group made in the BVC app | An open Simple Voice Chat group with the same name |
+| BVC [Private Group](/wiki/player/groups/#private-groups) | Not linked |
+
+When a player joins or leaves a linked group on one side, BVC moves them on the other side. Every 10 seconds, BVC compares both sides and corrects any difference.
+
+:::caution
+A Java player who also runs the BVC app must join groups in the BVC app. A group joined from the Simple Voice Chat menu is undone within 10 seconds.
+:::
+
+In an isolated group, Simple Voice Chat members hear only the group. Members in the BVC app also hear players near them.
+
+### With a separate BVC server
+
+When the mod uses a BVC server on another machine ([external mode](/wiki/reference/java-mod/#external-mode)), connect the two servers with peer links. A peer link is a code that lets two servers trust each other.
+
+1. Start the game server. The console shows a `peers` block with the game server's peer link:
+
+   ```
+   peers "svc-bridge" {
+     peerlink = "bvcpeer..."
+   }
+   ```
+
+2. Add this block inside the `server` block of `config.hcl` on BVC server. Restart BVC server.
+
+   ```hcl
+   server {
+      peers "svc-bridge" {
+         peerlink = "bvcpeer..."
+      }
+   }
+   ```
+
+3. Get the peer link of BVC server. It is in the BVC server log at startup (`this server's peer link`), or run:
+
+   ```
+   bvc-server relay peerlink
+   ```
+
+4. Set `svc-bridge-peerlink` to that peer link in the mod's configuration file, and restart the game server:
+
+   ```
+   svc-bridge-peerlink: "bvcpeer...the-link-from-the-bvc-server"
+   ```
+
+`svc-bridge-peerlink` is ignored when BVC server runs inside the game server.
+
+## Something wrong?
+
+| Symptom | Fix |
+|---|---|
+| No `Play name assigned` line | Check that `play: {}` has its braces. Open TCP `28280` from the internet. |
+| The log says the address is private or wrong | Set `address` in the `play` block to the server's public IP address. Behind carrier-grade NAT, use a host with a public IP address. See [reachability](/wiki/server/tls/#reachability). |
+| The plugin ignores `embedded-config` | An old config uses `embedded:`. Rename it to `embedded-config:`. |
+| Players sign in, but nobody hears audio | Open UDP `28280`. |
+| Bedrock players must use their Java name | Install Floodgate. See [Geyser and Floodgate](#geyser-and-floodgate). |
+| Audio gets worse as players join | Move BVC to a [standalone server](/wiki/server/installation/). |
+
+See [server troubleshooting](/wiki/server/troubleshooting/).
+
+## Other options
+
+- Every plugin setting: [Java mod reference](/wiki/reference/java-mod/).
+- Run BVC on a separate machine: [external mode](/wiki/reference/java-mod/#external-mode) and a [standalone server](/wiki/server/installation/).
+- Use your own domain and certificate: [Domains and certificates](/wiki/server/tls/#your-own-domain).
+- In-game chat in the app: [chat sync](/wiki/reference/java-mod/#chat-sync).
 
 ---
 
@@ -2314,7 +2486,7 @@ The output shows the active identity, the server URL, the certificate expiry, an
 
 ### On an embedded Java server
 
-A Fabric or PaperMC server that runs the [embedded server](/wiki/server/java-mod/#external-or-embedded-server) has no `bvc` executable. Run this command from the game server console:
+A Fabric or PaperMC server that runs the [embedded server](/wiki/reference/java-mod/#embedded-mode) has no `bvc` executable. Run this command from the game server console:
 
 ```
 /bvc admin grant <Gamertag>
@@ -2405,106 +2577,98 @@ On a private server, keep the defaults.
 
 # PowerNukkitX
 
-> Install and configure the BVC plugin on a PowerNukkitX server.
+> Install Bedrock Voice Chat on a PowerNukkitX server. BVC server runs inside the game server.
 
 Source: https://www.bedrockvoicechat.com/wiki/server/powernukkitx
 
-The Bedrock Voice Chat PowerNukkitX plugin reads its configuration from `plugins/BedrockVoiceChat/config.yml`. Bedrock players join a PowerNukkitX server directly, without Geyser or Floodgate.
+:::tip[Need hosting?]
+Follow the [Nodecraft guide](/wiki/platforms/nodecraft/powernukkitx/). Nodecraft runs the game server and BVC together.
+:::
+
+The Bedrock Voice Chat plugin for PowerNukkitX runs BVC server inside your Bedrock server. Bedrock players join directly, without Geyser.
+
+## What you need
+
+- A PowerNukkitX server that runs all the time, with a public IP address.
+- `bedrock-voice-chat-powernukkitx-<version>-bundled.jar` from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases).
+- `--add-opens java.base/java.lang=ALL-UNNAMED` in the server's Java options. The PowerNukkitX Docker image already sets it.
+- TCP and UDP port `28280` open in the firewall. On a home network, forward both on the router.
+
+:::caution[Reachability]
+The BVC registry connects to your server on TCP `28280` before it gives the server an address. If it cannot connect, your server gets no address.
+:::
 
 ## Install
 
-1. Download `bedrock-voice-chat-powernukkitx-<version>-bundled.jar` from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases).
-2. Put the plugin JAR in the server's `plugins` directory.
-3. Add `--add-opens java.base/java.lang=ALL-UNNAMED` to the server's Java options.
-4. Start the server once. The plugin writes `plugins/BedrockVoiceChat/config.yml`, with comments.
-5. Stop the server, edit the file, and start the server again.
-
-```
-java --add-opens java.base/java.lang=ALL-UNNAMED -jar powernukkitx.jar
-```
-
-:::caution
-Without `--add-opens java.base/java.lang=ALL-UNNAMED`, the plugin does not enable. The error does not name Bedrock Voice Chat. The PowerNukkitX Docker image already sets this option.
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
 :::
 
-## External mode
+1. Put the plugin `.jar` in the server's `plugins` directory.
+2. Create `plugins/BedrockVoiceChat/config.yml`:
 
-The plugin sends player positions to a standalone [BVC server](/wiki/server/installation/).
+   ```yaml
+   use-embedded-server: true
+   embedded-config:
+     server:
+       port: 28280
+       quic_port: 28280
+       tls:
+         play: {}
+   ```
 
-```yaml
-bvc-server: "https://bvc.example.com"
-access-token: "<server.minecraft.access_token from config.hcl>"
-```
+   :::caution
+   Write `play: {}` with the braces. `play:` alone does nothing.
+   :::
 
-Both keys are required. `access-token` must be the same as `server.minecraft.access_token` in the BVC server's `config.hcl`. If the values are different, the BVC server rejects each position update.
+3. Start the server:
 
-:::caution
-External mode cannot connect to a BVC server that uses a [play name](/wiki/server/tls/#play-name). Give that server a domain, or use embedded mode.
-:::
-
-## Embedded mode
-
-The plugin runs the BVC server inside the PowerNukkitX JVM. The embedded server needs a TLS certificate. Choose one [certificate source](/wiki/server/tls/).
-
-`embedded-config` uses the same keys and the same nesting as the BVC server's `config.hcl`. A key that is not set uses the server default. See the [configuration reference](/wiki/reference/configuration/) for all keys.
-
-The plugin keeps its certificate authority (the key that signs player certificates) in `plugins/BedrockVoiceChat/`. Back up this directory. If you delete it, all client certificates that the server issued become invalid.
-
-:::caution
-Do not set `quic_port` to `19132`. PowerNukkitX uses that port for the game.
-:::
-
-### Without a domain
-
-BVC gives the server a [play name](/wiki/server/tls/#play-name) and its certificate:
-
-```yaml
-use-embedded-server: true
-embedded-config:
-  server:
-    port: 8444
-    quic_port: 8443
-    tls:
-      play: {}
-```
-
-Look in the server log for `Play name assigned` to get the name that your players use.
+   ```
+   java --add-opens java.base/java.lang=ALL-UNNAMED -jar powernukkitx.jar
+   ```
 
 :::caution
-Write `play: {}` with the braces. `play:` alone leaves play mode off.
+Back up `plugins/BedrockVoiceChat/`.
 :::
 
-### With a domain
+## Find your server address
 
-```yaml
-use-embedded-server: true
-embedded-config:
-  server:
-    port: 8444
-    quic_port: 8443
-    tls:
-      names:
-        - "bvc.example.com"
-      acme:
-        email: "you@example.com"
-        provider: "cloudflare"
-        api_token: "<Cloudflare API token>"
+Your server address will appear in the log line next to `Play name assigned`, and should be shared with Bedrock players to connect to your voice chat server.
+
+## Make yourself an admin
+
+Run this in the server console. Put the gamertag in quotes if it has a space.
+
+```
+bvc admin grant <Gamertag>
 ```
 
-Replace `bvc.example.com` with your domain. Set `api_token` to a Cloudflare API token with DNS edit permission on that zone. BVC gets and renews the TLS certificate automatically. See [TLS](/wiki/server/tls/) to make the token, or to use acme-dns or your own certificate files.
+See [in-game commands](/wiki/player/in-game-commands/java/#admin).
 
-### Environment variables
+## Let players in
 
-The embedded server reads the `BVC_*` [environment variables](/wiki/reference/environment-variables/). They take precedence over `embedded-config`. You can set the certificate source with variables only, for example `BVC_PLAY=true`, and leave `tls` out of `config.yml`.
+<!-- shared:let-players-in -->
+A player can sign in after they join your game server once, or after you [add them](/wiki/server/players-and-permissions/). Send your players to [Downloads](/wiki/start/downloads/). They sign in with your server's address.
+<!-- /shared:let-players-in -->
 
-## Chat sync
+## Something wrong?
 
-The plugin sends in-game [chat](/wiki/player/chat/) to the BVC app, and messages from the app to the game. No server setting is needed.
+| Symptom | Fix |
+|---|---|
+| The plugin does not enable | Add `--add-opens java.base/java.lang=ALL-UNNAMED` to the Java options. |
+| No `Play name assigned` line | Check that `play: {}` has its braces. Open TCP `28280` from the internet. |
+| The log says the address is private or wrong | Set `address` in the `play` block to the server's public IP address. Behind carrier-grade NAT, use a host with a public IP address. See [reachability](/wiki/server/tls/#reachability). |
+| Players sign in, but nobody hears audio | Open UDP `28280`. |
+| Audio gets worse as players join | Move BVC to a [standalone server](/wiki/server/installation/). |
 
-## Next steps
+See [server troubleshooting](/wiki/server/troubleshooting/).
 
-1. Let your players in. A player can sign in after they join your game server once, or after you [add them](/wiki/server/players-and-permissions/).
-2. Send your players to [Downloads](/wiki/start/downloads/).
+## Other options
+
+- Every plugin setting: [Java mod and plugin reference](/wiki/reference/java-mod/).
+- Run BVC on a separate machine: [external mode](/wiki/reference/java-mod/#external-mode) and a [standalone server](/wiki/server/installation/).
+- Use your own domain and certificate: [Domains and certificates](/wiki/server/tls/#your-own-domain).
+- In-game chat in the app needs no setting on PowerNukkitX. See [chat](/wiki/player/chat/).
 
 ---
 
@@ -2581,30 +2745,160 @@ Group members can hear everything in the group. Any member can record the group 
 
 ---
 
-# TLS certificates
+# Realms
 
-> A play name, an assigned hostname, automatic certificates over ACME DNS-01, or bring your own.
+> Install Bedrock Voice Chat on a Minecraft Realm with the no-net Addon, Bedrock Voice Chat Connect, and a BVC server.
+
+Source: https://www.bedrockvoicechat.com/wiki/server/realms
+
+:::tip[Need hosting?]
+Tired of voice chat stopping after Minecraft updates? A [Nodecraft Bedrock server](/wiki/platforms/nodecraft/bedrock/) runs BVC with no update delay.
+:::
+
+Bedrock Voice Chat works on a Realm with the no-net Addon and Bedrock Voice Chat Connect in the BVC app. BVC server runs on your own machine or VPS.
+
+:::caution
+Realms update automatically. After a Minecraft update, voice chat on your Realm **stops** until a matching Bedrock Voice Chat version is available. Check [version support](/wiki/platforms/version-support/) first.
+:::
+
+## What you need
+
+- A Linux server, Windows computer, or VPS that runs Docker all the time, with a public IP address.
+- The BVC app on your device. See [Downloads](/wiki/start/downloads/).
+- `no-net.mcaddon` from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) (tags that start with `mods-`) or [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/bedrock-voice-chat).
+
+:::caution[Reachability]
+The BVC registry connects to your server on TCP `28280` before it gives the server an address. If it cannot connect, your server gets no address.
+:::
+
+## Install
+
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
+### Run BVC server
+
+<!-- shared:standalone-play -->
+1. Open TCP and UDP port `28280` in the firewall. On a home network, forward both on the router.
+
+2. Create `config.hcl` in an empty directory:
+
+   ```hcl
+   server {
+       port = 28280
+
+       tls {
+           play {}
+       }
+   }
+   ```
+
+3. Start BVC server from that directory:
+
+   ```bash
+   docker run -d --restart=always --name bvc \
+     -p 28280:28280/tcp -p 28280:28280/udp \
+     -v ${PWD}:/data \
+     ghcr.io/alaydriem/bedrock-voice-chat/server:1.0.0-beta.30
+   ```
+
+4. Run `docker logs bvc`. Your server address will appear in the log line next to `Play name assigned`, and should be shared with Bedrock players to connect to your voice chat server.
+<!-- /shared:standalone-play -->
+
+### Build the world
+
+1. Double-click `no-net.mcaddon` to install it in your Minecraft Bedrock client. Use the `no-net` variant. The full Addon does not work on Realms.
+
+2. Create a new world. Under **Behavior Packs**, enable the **Bedrock Voice Chat (Realms + No-Net Servers)** pack.
+
+   <div class="window"><img src="/assets/wiki/mc-packs-active.jpg" alt="Pack list with the Bedrock Voice Chat (Realms + No-Net Servers) pack active" /></div>
+
+3. Under **Experiments**, enable **Beta APIs**.
+
+   <div class="window"><img src="/assets/wiki/mc-experiments.jpg" alt="Experiments toggle showing Beta APIs enabled" /></div>
+
+4. Create the world, then exit it immediately.
+
+5. Open the world's settings and export the world. Save the `.mcworld` file where you can find it again.
+
+   <div class="window"><img src="/assets/wiki/mc-export-world.jpg" alt="World settings with the Export World option at the bottom" /></div>
+
+### Upload to the Realm
+
+1. In Minecraft, open the settings of your Realm.
+2. Replace the Realm world with the world that you built.
+3. When the Realm has saved the world, leave the Realm.
+
+### Connect
+
+1. Sign in to the BVC app with your server's address.
+2. Select the Settings cog at the bottom left. Then select **Voice Chat Connect** in the sidebar. The first time, the app asks you to sign in again.
+3. Select your Realm.
+
+   <div class="window"><img src="/assets/wiki/settings-connect.jpg" alt="Voice Chat Connect page with a Realm selected" /></div>
+
+4. Open Minecraft on the same network as the device that runs BVC. Go to **Worlds**, and select the entry with the name of your Realm. The second line shows your gamertag and **Bedrock Voice Chat**.
+
+:::danger
+Join the world from the **Worlds** tab. If you connect to your Realm directly, Minecraft works but voice chat does not.
+:::
+
+## Find your server address
+
+Run `docker logs bvc`. Your server address will appear in the log line next to `Play name assigned`, and should be shared with Bedrock players to connect to your voice chat server.
+
+## Make yourself an admin
+
+```bash
+docker exec -it bvc bvc-server admin bootstrap -p <YourGamertag>
+```
+
+## Let players in
+
+Add each Realm player on BVC server. See [players and permissions](/wiki/server/players-and-permissions/). Send your players to [Downloads](/wiki/start/downloads/). They sign in with your server's address, then use Voice Chat Connect the same way.
+
+## Something wrong?
+
+| Symptom | Fix |
+|---|---|
+| The session is not in **Worlds** | On desktop and mobile, open the **Servers** tab and add `127.0.0.1` with port `28282`. |
+| Connect fails right after you disconnected | Wait about five minutes. Realms do not accept a new connection during this time. |
+| Voice stopped after a Minecraft update | Wait for a matching BVC version. See [version support](/wiki/platforms/version-support/). |
+| No `Play name assigned` line | Open TCP `28280` from the internet. |
+| The log says the address is private or wrong | Set `address` in the `play` block to the server's public IP address. Behind carrier-grade NAT, use a host with a public IP address. See [reachability](/wiki/server/tls/#reachability). |
+
+Console players connect the same way, with the BVC app on a phone or tablet. See [console and mobile](/wiki/platforms/console-and-mobile/). For more, see [server troubleshooting](/wiki/server/troubleshooting/).
+
+## Other options
+
+- Other hosts that do not allow Addons to use the network: [no-net hosts](/wiki/platforms/no-net-hosts/).
+- No-net Addon limits: [Bedrock Addon reference](/wiki/reference/bedrock-addon/#no-net-addon).
+- More about BVC server: [Standalone BVC server](/wiki/server/installation/).
+
+---
+
+# Domains and certificates
+
+> The default configuration needs no domain. Use your own domain and certificate when your setup needs one.
 
 Source: https://www.bedrockvoicechat.com/wiki/server/tls
 
-Bedrock Voice Chat requires a valid TLS certificate. The client apps check it the same way a browser does.
+Bedrock Voice Chat needs an address and a valid TLS certificate. The configuration in each [setup guide](/wiki/server/) gets both for you.
+
+Use your own domain only when your setup needs one. See [when you need a domain](#when-you-need-a-domain).
 
 :::danger
 Self-signed certificates **will not work**. The app refuses the connection, and you cannot turn this check off.
 :::
 
-There are four options. Use only one. If you configure more than one, the server does not start.
+<a id="play-name"></a>
 
-| Option | When to use |
-|---|---|
-| **A play name** | You have no domain. BVC gives the server a `*.play.bedrockvc.stream` name and renews its certificate. Nothing to set up. See [play name](#play-name). |
-| **An assigned hostname** | You have no domain. BVC gives you a name and renews its certificate. In development, and available only to some Patreon and YouTube members. See [assigned hostnames](/wiki/server/enrollment/). |
-| **ACME** | You have a domain and a supported DNS provider. BVC gets and renews the certificate. |
-| **Your own PEM files** | You already have a certificate, or your DNS provider is not supported. |
+## Default configuration
 
-## Play name
-
-Bedrock Voice Chat play names give a server a name and a TLS certificate with no domain. The BVC registry assigns a name in the form `adjective-noun-place-NNNN.play.bedrockvc.stream` and a certificate for that name. The certificate is valid for 15 days. The server renews it automatically, without a restart. You do not need a domain, a DNS provider, or an open port 80.
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later on the server and on the Java mod or plugin.
+:::
 
 ```hcl
 server {
@@ -2614,50 +2908,48 @@ server {
 }
 ```
 
-The empty block is a complete configuration.
+The empty block is a complete configuration. BVC gives the server an address, for example `quiet-otter-harbor-0420.play.bedrockvc.stream`, and a certificate for it. The certificate renews without a restart. You do not need a domain, a DNS provider, or an open port 80.
 
 :::caution
-In a YAML config, write `play: {}` with the braces. `play:` with nothing after it is empty, and play mode stays off.
+In a YAML config, write `play: {}` with the braces. `play:` with nothing after it does nothing.
 :::
 
-To find the server's name, look in the server log for `Play name assigned`. The server keeps the same name after a restart. Players sign in with `https://<name>:<port>`, for example `https://quiet-otter-harbor-0420.play.bedrockvc.stream:28280`. If `server.port` is `443`, leave out the port.
+To find the address, look in the server log for the line `Play name assigned`. The server keeps the same address after a restart. Players type the address. They do not need a port.
 
-### Address
+### Reachability
 
-The registry publishes the server's IP address as the name's DNS record. By default, it uses the address that it sees the server connect from. If players reach the server at a different address, set it:
+Before BVC gives an address, it connects to the server at its public IP address and TCP port. The port must be open from the internet.
+
+- On a home network, forward the server's TCP port (`server.port`) and UDP voice port (`server.quic_port`) on the router.
+- Behind carrier-grade NAT (`100.64.x.x`), BVC cannot connect and gives no address. Use a host with a public IP address.
+
+If players reach the server at a different IP address from the one BVC sees, set it:
 
 ```hcl
 server {
     tls {
         play {
-            address = "203.0.113.10"
+            address = "<REPLACE_WITH_YOUR_IP>"
         }
     }
 }
 ```
 
-- Use an IP address. Do not use a hostname. If the value is not an IP address, the server does not start.
-- Use a public address. The registry refuses a private address, such as `192.168.x.x` or `10.x.x.x`.
+Use a public IP address. Do not use a hostname or a private address such as `192.168.x.x`. The server does not start with either.
 
-### Registry check-in
+### Address changes
 
-- The server checks in with the registry every hour.
-- If the registry is not available, the server continues to run with the certificate that it has.
-- If the registry releases the name, the server claims a new name. The log says so. Give your players the new name.
-
-### Limits
-
-- Use only one certificate source. Do not use `play` with `certificate` and `key`, with `acme`, or with `server.enrollment.token`.
-- A Java mod in external mode cannot connect to a server that uses a play name. Use embedded mode, or give the external server a domain.
-- You cannot change the name. To use a name that you choose, use [ACME](#acme) with your own domain.
+- The server checks in every hour. If BVC is not available, the server continues to run with the certificate that it has.
+- If the address is released, the server gets a new one. The log says so. Give your players the new address.
+- You cannot choose the address. To use a name that you choose, use [your own domain](#your-own-domain).
 
 ### Environment variables
 
-`BVC_PLAY=true` turns on play mode. `BVC_PLAY_ADDRESS` sets the address. See [environment variables](/wiki/reference/environment-variables/#play-name).
+`BVC_PLAY=true` turns on the default configuration. `BVC_PLAY_ADDRESS` sets the IP address. See [environment variables](/wiki/reference/environment-variables/#play-name).
 
-### Bedrock Addon on the same host
+### Bedrock Addon on the same machine
 
-When the Bedrock Addon runs on the same host as the server, set `server.mod_loopback = true`. The Addon then connects to `http://127.0.0.1:<port>` and needs no certificate. See [`mod_loopback`](/wiki/reference/configuration/#server).
+When the Bedrock Addon runs on the same machine as BVC server, set `server.mod_loopback = true`. The Addon then connects to `http://127.0.0.1:<port>` and needs no certificate. See [Bedrock Dedicated Server](/wiki/server/bds/).
 
 ```hcl
 server {
@@ -2669,18 +2961,34 @@ server {
 }
 ```
 
-## ACME
+## When you need a domain
 
-BVC uses a DNS record to prove that you control the domain (ACME DNS-01). You do not need to open port 80 or run an HTTP service. Renewal is automatic.
+| Setup | Default works | Use instead |
+|---|---|---|
+| Bedrock Addon on a different machine from BVC server | No | [Your own domain](#your-own-domain) |
+| [Aternos](/wiki/server/aternos/) | No | [Your own domain](#your-own-domain) |
+| You want a name that you choose | No | [Your own domain](#your-own-domain) |
+| The server has no public IP address | No | [Your own domain](#your-own-domain), or [your own certificate](#your-own-certificate) |
+| You already have a certificate | Not needed | [Your own certificate](#your-own-certificate) |
 
-BVC supports two DNS providers.
+The Bedrock Addon sends positions through `@minecraft/server-net`. That module trusts only public certificate authorities, such as Let's Encrypt. The default certificate is trusted by the BVC apps and mods only.
 
-### Cloudflare
+## Your own domain
+
+Use only one certificate source. If you configure more than one, the server does not start.
+
+Point an `A` record for your BVC name at the server's IP address. In Cloudflare, set the record's proxy status to **DNS only**.
+
+### ACME
+
+BVC gets and renews a Let's Encrypt certificate. It uses a DNS record to prove that you control the domain (ACME DNS-01). You do not need to open port 80. BVC supports two DNS providers.
+
+#### Cloudflare
 
 ```hcl
 server {
     tls {
-        names = ["example.bedrockvc.stream"]
+        names = ["bvc.example.com"]
 
         acme {
             email     = "you@example.com"
@@ -2695,7 +3003,7 @@ server {
 Create an API token on Cloudflare's **API Tokens** page. Limit it to one zone, with **DNS edit** permission. Do not use the global API key. It gives BVC control of your whole Cloudflare account.
 :::
 
-### acme-dns
+#### acme-dns
 
 Use acme-dns when your DNS provider has no supported API, or when you do not want to give BVC credentials for your main DNS zone.
 
@@ -2704,7 +3012,7 @@ Add a CNAME that points your `_acme-challenge` record to the acme-dns server. BV
 ```hcl
 server {
     tls {
-        names = ["example.bedrockvc.stream"]
+        names = ["bvc.example.com"]
 
         acme {
             email      = "you@example.com"
@@ -2720,12 +3028,12 @@ server {
 
 Register with the acme-dns server first. Registration gives you the username, the password, the subdomain, and the CNAME to add.
 
-## Your own certificate
+### Your own certificate
 
 ```hcl
 server {
     tls {
-        names       = ["example.bedrockvc.stream"]
+        names       = ["bvc.example.com"]
         certificate = "/etc/bvc/fullchain.pem"
         key         = "/etc/bvc/privkey.pem"
     }
@@ -2737,6 +3045,10 @@ Use `fullchain.pem`. A certificate without the intermediate certificate works on
 :::
 
 If you use your own certificate files, replace them before they expire.
+
+## Assigned hostname
+
+Assigned hostnames give a server a name under `bedrockvc.stream` through a membership enrollment. They are in development. See [assigned hostnames](/wiki/server/enrollment/).
 
 ---
 
@@ -2751,10 +3063,14 @@ Check a Bedrock Voice Chat deployment from the outside in. Do the checks in orde
 ## 1. Server reachability
 
 ```bash
-curl https://example.bedrockvc.stream/api/config
+curl https://bvc.example.com:28280/api/config
 ```
 
-If the response is JSON, the process is running, TLS is valid, and TCP/443 is open.
+If the response is JSON, the process is running, TLS is valid, and TCP/28280 is open.
+
+:::note
+With the [default configuration](/wiki/server/tls/#play-name) (`play {}`), only the BVC apps and mods trust the certificate. `curl` and browsers report a certificate error even when the server works. Check the server log for the line `Play name assigned`, then sign in with the BVC app.
+:::
 
 If the response is not JSON, the problem is in the server, its network, or its certificate.
 
@@ -2762,21 +3078,36 @@ If the response is not JSON, the problem is in the server, its network, or its c
 |---|---|
 | Connection refused | The server is not running, or the port is not published. |
 | Timeout | Firewall or port forwarding. |
-| Certificate error | See [TLS](/wiki/server/tls/). A self-signed certificate does not work. |
+| Certificate error | See [Domains and certificates](/wiki/server/tls/). A self-signed certificate does not work. |
 | 404 | A different service is listening on that address. |
+
+### Default configuration
+
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+The default configuration (`play {}`) needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
+| Symptom | Cause |
+|---|---|
+| No `Play name assigned` line in the log | BVC cannot reach the server's TCP port from the internet. Open or forward it. Behind carrier-grade NAT, use a host with a public IP address. |
+| The log says the address is private or wrong | BVC sees the server at a different IP address from the one players use. Set `address` in the `play` block to the server's public IP address. See [reachability](/wiki/server/tls/#reachability). |
+| The server does not start | The server is older than 1.0.0-beta.30, or `address` is a private address or a hostname. |
+| `play:` in YAML does nothing | Write `play: {}` with the braces. |
+| A Bedrock Addon on another machine, or on Aternos, cannot connect | The Addon trusts only public certificates. Use your own domain. See [when you need a domain](/wiki/server/tls/#when-you-need-a-domain). |
+| Players lost the server | The server got a new address. The log says so. Give your players the new address. |
 
 ## 2. UDP port
 
-HTTP uses TCP/443. Voice uses QUIC on UDP/28280. If TCP/443 is open and UDP/28280 is closed, sign-in works and HTTP checks pass, but nobody hears audio.
+HTTP uses TCP/28280. Voice uses QUIC on UDP/28280. If TCP is open and UDP is closed, sign-in works and HTTP checks pass, but nobody hears audio.
 
 Make sure that UDP/28280 is published and reachable. Test it separately from TCP. In Docker, publish `-p 28280:28280/udp`.
 
-When a client's network blocks UDP, the client sends voice over WebSocket on TCP/443.
+When a client's network blocks UDP, the client sends voice over WebSocket on TCP/28280.
 
 ## 3. Addon position updates
 
 ```bash
-curl -H "Authorization: Bearer <your token>" https://example.bedrockvc.stream/api/position
+curl -H "Authorization: Bearer <your token>" https://bvc.example.com:28280/api/position
 ```
 
 If the response lists players, the game server, the Addon and BVC all work. If the list is empty, the game server does not send positions.
@@ -2798,7 +3129,7 @@ A player can sign in only after they join your game server once, or after an adm
 
 **Sign-in works, but there is no audio.** The cause is usually a closed UDP port. Go back to step 2.
 
-**Audio works for some players and not for others.** The networks of those players probably block UDP. Make sure that TCP/443 is open for the WebSocket fallback.
+**Audio works for some players and not for others.** The networks of those players probably block UDP. Make sure that TCP/28280 is open for the WebSocket fallback.
 
 **Everything worked, then stopped after a Minecraft update.** This affects only Realms and other hosts that use the no-net Addon. See [version support](/wiki/platforms/version-support/).
 
@@ -2850,34 +3181,26 @@ Worlds that the Minecraft game client hosts are **not** supported. These are LAN
 
 ## Compatibility
 
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+With Bedrock Voice Chat 1.0.0-beta.30 or later, BVC gives the server an address and a certificate. No domain is needed, except on Aternos.
+:::
+
 | Setup | Supported | Requirements |
 |---|---|---|
-| **Bedrock Dedicated Server** | Yes | The [Addon](/wiki/server/bedrock-addon/). No delay after Minecraft updates. |
-| **Java: Fabric or Paper** | Yes | The [Java mod](/wiki/server/java-mod/), external or embedded. |
+| **Bedrock Dedicated Server** | Yes | BVC on the same machine. No delay after Minecraft updates. [Guide](/wiki/server/bds/). |
+| **Fabric** | Yes | The Java mod. [Guide](/wiki/server/fabric/). |
+| **Paper** | Yes | The Java plugin. [Guide](/wiki/server/paper/). |
+| **PowerNukkitX** | Yes | The plugin. [Guide](/wiki/server/powernukkitx/). |
 | **Geyser / Floodgate** | Yes | The Java mod. The mod detects Floodgate automatically. No BVC settings for Geyser. [Details](/wiki/server/java-mod/integrations/geyser-and-floodgate/). |
-| **Realms** | Yes | The [no-net Addon](/wiki/server/nonet-addon/) and Bedrock Voice Chat Connect in the app. [Details](/wiki/platforms/realms/). |
-| **Nodecraft** | Yes | A Pro server. [Details](/wiki/platforms/nodecraft/). |
-| **Aternos** | Yes | The [Addon](/wiki/server/bedrock-addon/). [Details](/wiki/platforms/aternos/). |
+| **Realms** | Yes | The no-net Addon, Bedrock Voice Chat Connect in the app, and a BVC server on your own machine. [Guide](/wiki/server/realms/). |
+| **Nodecraft** | Yes | A Pro server. No domain needed. [Guide](/wiki/platforms/nodecraft/). |
+| **Aternos** | Yes | The standard Addon, and a BVC server on your own machine. **Domain required.** [Guide](/wiki/server/aternos/). |
 | **Other hosts without `@minecraft/server-net`** | Yes | The no-net Addon and Bedrock Voice Chat Connect. [Details](/wiki/platforms/no-net-hosts/). |
 | **Consoles** | Yes | The mobile app on a phone or tablet. [Details](/wiki/platforms/console-and-mobile/). |
 | **LAN worlds** | No | There is no server to install the Addon on. See [LAN and local worlds](/wiki/platforms/lan-and-local-worlds/). |
 | **Locally hosted / single-player worlds** | No | There is no server to install the Addon on. See [LAN and local worlds](/wiki/platforms/lan-and-local-worlds/). |
 
 See [version support](/wiki/platforms/version-support/) for the Bedrock versions that BVC supports on Realms and other hosts that use the no-net Addon.
-
----
-
-# Aternos
-
-> Run BVC on Aternos with the standard Bedrock Addon.
-
-Source: https://www.bedrockvoicechat.com/wiki/platforms/aternos
-
-Bedrock Voice Chat works on Aternos as a normal mcaddon. Install the standard [Bedrock Addon](/wiki/server/bedrock-addon/) on your Aternos server and follow the guide there.
-
-`config/default/permissions.json` is set by Aternos to the appropriate permissions. You don't need to modify `config/default/permissions.json` on that platform.
-
-Enable [Beta APIs](/wiki/server/beta-apis/) with the experiment switches in the Aternos control panel.
 
 ---
 
@@ -2899,10 +3222,12 @@ To help fund a console app, support Bedrock Voice Chat on Patreon or as a YouTub
 
 ## Get the app
 
-- **Android**: [Google Play](https://play.google.com/store/apps/details?id=com.alaydriem.bvc.client), open beta.
-- **iOS / iPadOS**: [TestFlight](https://testflight.apple.com/join/JSG7bVqC).
+<div class="bvc-tiles not-content">
+<a class="bvc-tile" href="https://play.google.com/store/apps/details?id=com.alaydriem.bvc.client"><span class="bvc-tile__name">Android</span><span class="bvc-tile__fact">Google Play Beta</span></a>
+<a class="bvc-tile" href="https://testflight.apple.com/join/JSG7bVqC"><span class="bvc-tile__name">iPhone and iPad</span><span class="bvc-tile__fact">TestFlight</span></a>
+</div>
 
-Sign in with the Xbox account that you play on.
+[Sign in](/wiki/player/signing-in/) with the Xbox account that you play on.
 
 ## On a Bedrock Dedicated Server
 
@@ -2934,7 +3259,7 @@ Do **not** enter your Realm or server address directly. If you do, Minecraft wor
 
 ## Playing on mobile
 
-If you play Minecraft on a phone or tablet, follow the steps on the [Realms](/wiki/platforms/realms/) and [hosts without server-net](/wiki/platforms/no-net-hosts/) pages. They are the same as on desktop.
+If you play Minecraft on a phone or tablet, follow the steps on the [Realms](/wiki/server/realms/) and [hosts without server-net](/wiki/platforms/no-net-hosts/) pages. They are the same as on desktop.
 
 ## Recording
 
@@ -2984,11 +3309,11 @@ To fund work on this problem, [support the project](/wiki/start/supporting-bvc/)
 
 Source: https://www.bedrockvoicechat.com/wiki/platforms/no-net-hosts
 
-Some hosts do not allow the `@minecraft/server-net` module. On these hosts, the standard Addon cannot send player positions to the BVC server. Use the no-net Addon and Bedrock Voice Chat Connect. Supported since 1.0.0-beta.15.
+Some hosts do not allow the `@minecraft/server-net` module. On these hosts, the standard Addon cannot send player positions to BVC server. Use the no-net Addon and Bedrock Voice Chat Connect. Supported since 1.0.0-beta.15.
 
 The BVC app runs a local Bedrock server. Minecraft connects to the app, and the app connects to your host.
 
-If your host allows `@minecraft/server-net`, use the standard [Bedrock Addon](/wiki/server/bedrock-addon/) and skip this page. [Aternos](/wiki/platforms/aternos/) allows it. For a Realm, see [Realms](/wiki/platforms/realms/).
+If your host allows `@minecraft/server-net`, use the standard Bedrock Addon instead. [Aternos](/wiki/server/aternos/) allows it. For a Realm, see [Realms](/wiki/server/realms/).
 
 :::caution
 Support for each Minecraft release comes after the release. If your host updates Minecraft automatically, voice chat **stops** on the day of the update. Check [version support](/wiki/platforms/version-support/) before you move your server to a no-net host.
@@ -2996,9 +3321,9 @@ Support for each Minecraft release comes after the release. If your host updates
 
 ## Before you start
 
-1. Install and configure the [BVC server](/wiki/server/installation/).
+1. Run a [standalone BVC server](/wiki/server/installation/). This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
 2. Install the [BVC app](/wiki/start/downloads/).
-3. Build the no-net world with the [no-net Addon](/wiki/server/nonet-addon/) guide.
+3. Build the no-net world. Follow [Build the world](/wiki/server/realms/#build-the-world) on the Realms page.
 
 ## Upload the world
 
@@ -3010,7 +3335,7 @@ Check [version support](/wiki/platforms/version-support/) for the version to sel
 
 ## Connect
 
-1. Sign in to the BVC app with the BVC server from [Before you start](#before-you-start).
+1. Sign in to the BVC app with the address of BVC server from [Before you start](#before-you-start).
 2. Select the Settings cog at the bottom left. Then select **Voice Chat Connect** in the sidebar. The first time, the app asks you to sign in again.
 3. Select the add button at the top. Enter your server's domain and port.
 
@@ -3054,21 +3379,20 @@ Sign up through [nodecraft.com/r/alaydriem](https://nodecraft.com/r/alaydriem) t
 
 ## Requirements
 
-- A Nodecraft server.
-- A name for the BVC server, with a TLS certificate. Bedrock Voice Chat does not work with an IP address or with the Nodecraft host name. Choose one:
-  - A [play name](/wiki/server/tls/#play-name). BVC gives the server a name and its certificate. You need no domain.
-  - Your own domain, with a DNS provider that BVC can use to get a certificate. The guides use Cloudflare. See [TLS certificates](/wiki/server/tls/).
+- A Nodecraft Pro server.
+
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later. To use your own domain instead, see [Domains and certificates](/wiki/server/tls/#your-own-domain).
 
 ## Server type
 
 | Server type | BVC server | Guide |
 |---|---|---|
+| **Bedrock** (recommended for Bedrock) | Started by the BVC launcher | [Bedrock on Nodecraft](/wiki/platforms/nodecraft/bedrock/) |
+| **PowerNukkitX** | Embedded in the plugin | [PowerNukkitX on Nodecraft](/wiki/platforms/nodecraft/powernukkitx/) |
 | **Fabric** | Embedded in the mod | [Fabric on Nodecraft](/wiki/platforms/nodecraft/fabric/) |
 | **PaperMC** | Embedded in the plugin | [PaperMC on Nodecraft](/wiki/platforms/nodecraft/papermc/) |
-| **PowerNukkitX** | Embedded in the plugin | [PowerNukkitX on Nodecraft](/wiki/platforms/nodecraft/powernukkitx/) |
-| **Bedrock** | Started by the BVC launcher | [Bedrock on Nodecraft](/wiki/platforms/nodecraft/bedrock/) |
 
-The Java guides use the [embedded mode](/wiki/server/java-mod/#external-or-embedded-server) of the mod. The BVC server runs inside the Minecraft server and uses the ports of the Nodecraft server.
+The Java guides use the [embedded mode](/wiki/reference/java-mod/#embedded-mode) of the mod. BVC server runs inside the Minecraft server and uses the ports of the Nodecraft server.
 
 ## Support
 
@@ -3088,12 +3412,7 @@ On Nodecraft, a custom launcher runs the Bedrock Voice Chat server next to your 
 
 ## Before you start
 
-You need:
-
-- A Nodecraft Pro server. See [Nodecraft](/wiki/platforms/nodecraft/).
-- One of these:
-  - Nothing more. BVC gives the server a [play name](/wiki/server/tls/#play-name).
-  - A domain name, with DNS at Cloudflare or another [supported provider](/wiki/server/tls/), and a Cloudflare API token for that zone with DNS edit permission. See [TLS certificates](/wiki/server/tls/).
+You need a Nodecraft Pro server. See [Nodecraft](/wiki/platforms/nodecraft/).
 
 :::caution
 You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voice Chat then stops too.
@@ -3109,6 +3428,10 @@ You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voic
 
 ## Upload the launcher
 
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
 1. Download `bvc-launcher-linux-x64` from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases).
 2. In **Server Files** > **File Manager**, rename `bedrock_server` to `bedrock_server_vanilla`.
 3. Select **Upload**, and upload `bvc-launcher-linux-x64` to the same directory. Rename it to `bedrock_server`.
@@ -3116,9 +3439,7 @@ You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voic
    <div class="shot"><span>Nodecraft File Manager with bedrock_server and bedrock_server_vanilla</span></div>
 
 4. In the Pro Panel, select **Overview**. Copy the **Dedicated IP**.
-5. Create `config/bvc.hcl`.
-
-   Without a domain:
+5. Create `config/bvc.hcl`. Replace `<REPLACE_WITH_YOUR_IP>` with your Dedicated IP:
 
    ```hcl
    server {
@@ -3128,50 +3449,18 @@ You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voic
 
        tls {
            play {
-               address = "203.0.113.10"
+               address = "<REPLACE_WITH_YOUR_IP>"
            }
        }
    }
    ```
 
-   With a domain:
-
-   ```hcl
-   server {
-       port = 28280
-       quic_port = 28280
-
-       tls {
-           names = ["bvc.example.com"]
-
-           acme {
-               email = "your-cloudflare-email@example.com"
-               provider = "cloudflare"
-               api_token = "cfut_api-token"
-           }
-       }
-   }
-   ```
-
-6. Replace `203.0.113.10` with your Dedicated IP. With a domain, replace `bvc.example.com`, the email, and the API token with your values.
+6. Restart the server.
 
 :::caution
 1. Keep both ports at 28280. Do not change them.
-2. Do not use your Nodecraft hostname. At this time, BVC cannot get a TLS certificate for the hostname that Nodecraft gives a Pro server.
-3. With a domain, use Cloudflare or another supported DNS provider. BVC then gets and renews the TLS certificate automatically.
-:::
-
-## Point your domain at the server
-
-Skip this section if you use a play name.
-
-1. At your DNS provider, add an `A` record for your BVC name, for example `bvc.example.com`, with the Dedicated IP as its value.
-2. In Cloudflare, set the record's proxy status to **DNS only**.
-
-BVC gets the TLS certificate the first time it starts. This can take one minute. Wait, then sign in for the first time.
-
-:::caution
-The launcher stores its certificate authority (the key that signs player certificates) in `bvc/`. Download a copy of this directory from **Server Files** and keep it. If you delete it, all client certificates that the server issued become invalid, and all players must sign in again.
+2. Do not give players your Nodecraft hostname. They use the address that BVC gives the server.
+3. The launcher stores its certificate authority (the key that signs player certificates) in `bvc/`. Download a copy of this directory from **Server Files** and keep it. If you delete it, all players must sign in again.
 :::
 
 ## Allowlist
@@ -3180,9 +3469,7 @@ Players in `allowlist.json` can sign in to Bedrock Voice Chat before they join t
 
 ## Connect
 
-Your players sign in with `https://bvc.example.com:28280`. Use your play name or your domain. To find the play name, look in the server console for `Play name assigned`. See [signing in](/wiki/player/signing-in/).
-
-<div class="window"><img src="/assets/wiki/nodecraft-login.jpg" alt="BVC login window with bvc.example.com:28280 in the server address field" /></div>
+Your server address will appear in the log line next to `Play name assigned`, and should be shared with Bedrock players to connect to your voice chat server. See [signing in](/wiki/player/signing-in/).
 
 ## Next steps
 
@@ -3196,6 +3483,8 @@ Your players sign in with `https://bvc.example.com:28280`. Use your play name or
 
 2. Send your players to [Downloads](/wiki/start/downloads/). They can then sign in.
 
+To use your own domain, see [Domains and certificates](/wiki/server/tls/). To run BDS on your own machine, see [Bedrock Dedicated Server](/wiki/server/bds/).
+
 ---
 
 # Fabric on Nodecraft
@@ -3204,16 +3493,11 @@ Your players sign in with `https://bvc.example.com:28280`. Use your play name or
 
 Source: https://www.bedrockvoicechat.com/wiki/platforms/nodecraft/fabric
 
-Install Bedrock Voice Chat on a Nodecraft Pro server that runs Fabric. The BVC server runs inside the Minecraft server (embedded mode). For the full list of mod settings, see [Fabric](/wiki/server/java-mod/fabric/).
+Install Bedrock Voice Chat on a Nodecraft Pro server that runs Fabric. BVC server runs inside the Minecraft server (embedded mode). For the full list of mod settings, see the [Java mod reference](/wiki/reference/java-mod/).
 
 ## Before you start
 
-You need:
-
-- A Nodecraft Pro server. See [Nodecraft](/wiki/platforms/nodecraft/).
-- One of these:
-  - Nothing more. BVC gives the server a [play name](/wiki/server/tls/#play-name).
-  - A domain name, with DNS at Cloudflare or another [supported provider](/wiki/server/tls/), and a Cloudflare API token for that zone with DNS edit permission. See [TLS certificates](/wiki/server/tls/).
+You need a Nodecraft Pro server. See [Nodecraft](/wiki/platforms/nodecraft/).
 
 :::caution
 You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voice Chat then stops too.
@@ -3229,6 +3513,10 @@ You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voic
 
 ## Upload the mods
 
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
 1. Download [fabric-api](https://modrinth.com/mod/fabric-api) and [Bedrock Voice Chat](https://modrinth.com/mod/bedrock-voice-chat) from Modrinth. Select the Fabric versions that match your Minecraft version. To let Bedrock players join, also download the Fabric versions of Geyser and Floodgate. To connect players who use Simple Voice Chat, also download Simple Voice Chat.
 2. In **Server Files** > **File Manager**, open the `mods` directory.
 3. Select **Upload**, and upload all the `.jar` files.
@@ -3236,9 +3524,7 @@ You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voic
    <div class="shot"><span>Nodecraft File Manager, mods directory with the BVC jar</span></div>
 
 4. In the Pro Panel, select **Overview**. Copy the **Dedicated IP**.
-5. Create `config/bedrock-voice-chat.json`.
-
-   Without a domain:
+5. Create `config/bedrock-voice-chat.json`. Replace `<REPLACE_WITH_YOUR_IP>` with your Dedicated IP:
 
    ```json
    {
@@ -3250,7 +3536,7 @@ You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voic
          "quic_port": 28280,
          "tls": {
            "play": {
-             "address": "203.0.113.10"
+             "address": "<REPLACE_WITH_YOUR_IP>"
            }
          }
        }
@@ -3258,49 +3544,12 @@ You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voic
    }
    ```
 
-   With a domain:
-
-   ```json
-   {
-     "minimum-players": 1,
-     "use-embedded-server": true,
-     "embedded-config": {
-       "server": {
-         "port": 28280,
-         "quic_port": 28280,
-         "tls": {
-           "names": ["bvc.example.com"],
-           "ips": [],
-           "acme": {
-             "email": "your-cloudflare-email@example.com",
-             "provider": "cloudflare",
-             "api_token": "cfut_api-token"
-           }
-         }
-       }
-     }
-   }
-   ```
-
-6. Replace `203.0.113.10` with your Dedicated IP. With a domain, replace `bvc.example.com`, the email, and the API token with your values.
+6. Restart the server.
 
 :::caution
 1. Keep both ports at 28280. Do not change them.
-2. Do not use your Nodecraft hostname. At this time, BVC cannot get a TLS certificate for the hostname that Nodecraft gives a Pro server.
-3. With a domain, use Cloudflare or another supported DNS provider. BVC then gets and renews the TLS certificate automatically.
-:::
-
-## Point your domain at the server
-
-Skip this section if you use a play name.
-
-1. At your DNS provider, add an `A` record for your BVC name, for example `bvc.example.com`, with the Dedicated IP as its value.
-2. In Cloudflare, set the record's proxy status to **DNS only**.
-
-BVC gets the TLS certificate the first time it starts. This can take one minute. Wait, then sign in for the first time. If players cannot sign in after BVC gets its first certificate, restart the Java server.
-
-:::caution
-The mod stores its certificate authority (the key that signs player certificates) in `config/bedrock-voice-chat/`. Download a copy of this directory from **Server Files** and keep it. If you delete it, all client certificates that the server issued become invalid, and all players must sign in again.
+2. Do not give players your Nodecraft hostname. They use the address that BVC gives the server.
+3. The mod stores its certificate authority (the key that signs player certificates) in `config/bedrock-voice-chat/`. Download a copy of this directory from **Server Files** and keep it. If you delete it, all players must sign in again.
 :::
 
 ## Chat sync
@@ -3315,9 +3564,7 @@ Edit `server.properties` in **Server Files**, then restart the server. See [chat
 
 ## Connect
 
-Your players sign in with `https://bvc.example.com:28280`. Use your play name or your domain. To find the play name, look in the server console for `Play name assigned`. See [signing in](/wiki/player/signing-in/).
-
-<div class="window"><img src="/assets/wiki/nodecraft-login.jpg" alt="BVC login window with bvc.example.com:28280 in the server address field" /></div>
+Your server address will appear in the log line next to `Play name assigned`, and should be shared with Bedrock players to connect to your voice chat server. See [signing in](/wiki/player/signing-in/).
 
 ## Next steps
 
@@ -3331,6 +3578,8 @@ Your players sign in with `https://bvc.example.com:28280`. Use your play name or
 
 2. Send your players to [Downloads](/wiki/start/downloads/). They can then sign in.
 
+To use your own domain, see [Domains and certificates](/wiki/server/tls/). To run Fabric on your own machine, see [Fabric](/wiki/server/fabric/).
+
 ---
 
 # PaperMC on Nodecraft
@@ -3339,16 +3588,11 @@ Your players sign in with `https://bvc.example.com:28280`. Use your play name or
 
 Source: https://www.bedrockvoicechat.com/wiki/platforms/nodecraft/papermc
 
-Install Bedrock Voice Chat on a Nodecraft Pro server that runs PaperMC. The BVC server runs inside the Minecraft server (embedded mode). For the full list of plugin settings, see [PaperMC](/wiki/server/java-mod/papermc/).
+Install Bedrock Voice Chat on a Nodecraft Pro server that runs PaperMC. BVC server runs inside the Minecraft server (embedded mode). For the full list of plugin settings, see the [Java mod reference](/wiki/reference/java-mod/).
 
 ## Before you start
 
-You need:
-
-- A Nodecraft Pro server. See [Nodecraft](/wiki/platforms/nodecraft/).
-- One of these:
-  - Nothing more. BVC gives the server a [play name](/wiki/server/tls/#play-name).
-  - A domain name, with DNS at Cloudflare or another [supported provider](/wiki/server/tls/), and a Cloudflare API token for that zone with DNS edit permission. See [TLS certificates](/wiki/server/tls/).
+You need a Nodecraft Pro server. See [Nodecraft](/wiki/platforms/nodecraft/).
 
 :::caution
 You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voice Chat then stops too.
@@ -3364,6 +3608,10 @@ You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voic
 
 ## Upload the plugin
 
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
 1. Download [Bedrock Voice Chat](https://modrinth.com/mod/bedrock-voice-chat) from Modrinth. Select the Paper version that matches your Minecraft version. To let Bedrock players join, also download Geyser and Floodgate. To connect players who use Simple Voice Chat, also download Simple Voice Chat.
 2. In **Server Files** > **File Manager**, open the `plugins` directory.
 3. Select **Upload**, and upload the `.jar` files that you downloaded.
@@ -3371,9 +3619,7 @@ You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voic
    <div class="window"><img src="/assets/wiki/nodecraft-paper-plugins.jpg" alt="Nodecraft File Manager showing the plugins directory with the Bedrock Voice Chat, Geyser, Floodgate, and Simple Voice Chat jars" /></div>
 
 4. In the Pro Panel, select **Overview**. Copy the **Dedicated IP**.
-5. Create `plugins/BedrockVoiceChat/config.yml`.
-
-   Without a domain:
+5. Create `plugins/BedrockVoiceChat/config.yml`. Replace `<REPLACE_WITH_YOUR_IP>` with your Dedicated IP:
 
    ```yaml
    minimum-players: 1
@@ -3384,47 +3630,15 @@ You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voic
        quic_port: 28280
        tls:
          play:
-           address: "203.0.113.10"
+           address: "<REPLACE_WITH_YOUR_IP>"
    ```
 
-   With a domain:
-
-   ```yaml
-   minimum-players: 1
-   use-embedded-server: true
-   embedded-config:
-     server:
-       port: 28280
-       quic_port: 28280
-       tls:
-         names:
-           - "bvc.example.com"
-         ips: []
-         acme:
-           email: "your-cloudflare-email@example.com"
-           provider: "cloudflare"
-           api_token: "cfut_api-token"
-   ```
-
-6. Replace `203.0.113.10` with your Dedicated IP. With a domain, replace `bvc.example.com`, the email, and the API token with your values.
+6. Restart the server.
 
 :::caution
 1. Keep both ports at 28280. Do not change them.
-2. Do not use your Nodecraft hostname. At this time, BVC cannot get a TLS certificate for the hostname that Nodecraft gives a Pro server.
-3. With a domain, use Cloudflare or another supported DNS provider. BVC then gets and renews the TLS certificate automatically.
-:::
-
-## Point your domain at the server
-
-Skip this section if you use a play name.
-
-1. At your DNS provider, add an `A` record for your BVC name, for example `bvc.example.com`, with the Dedicated IP as its value.
-2. In Cloudflare, set the record's proxy status to **DNS only**.
-
-BVC gets the TLS certificate the first time it starts. This can take one minute. Wait, then sign in for the first time. If players cannot sign in after BVC gets its first certificate, restart the Java server.
-
-:::caution
-The plugin stores its certificate authority (the key that signs player certificates) in `plugins/BedrockVoiceChat/`. Download a copy of this directory from **Server Files** and keep it. If you delete it, all client certificates that the server issued become invalid, and all players must sign in again.
+2. Do not give players your Nodecraft hostname. They use the address that BVC gives the server.
+3. The plugin stores its certificate authority (the key that signs player certificates) in `plugins/BedrockVoiceChat/`. Download a copy of this directory from **Server Files** and keep it. If you delete it, all players must sign in again.
 :::
 
 ## Chat sync
@@ -3439,9 +3653,7 @@ Edit `server.properties` in **Server Files**, then restart the server. See [chat
 
 ## Connect
 
-Your players sign in with `https://bvc.example.com:28280`. Use your play name or your domain. To find the play name, look in the server console for `Play name assigned`. See [signing in](/wiki/player/signing-in/).
-
-<div class="window"><img src="/assets/wiki/nodecraft-login.jpg" alt="BVC login window with bvc.example.com:28280 in the server address field" /></div>
+Your server address will appear in the log line next to `Play name assigned`, and should be shared with Bedrock players to connect to your voice chat server. See [signing in](/wiki/player/signing-in/).
 
 ## Next steps
 
@@ -3455,6 +3667,8 @@ Your players sign in with `https://bvc.example.com:28280`. Use your play name or
 
 2. Send your players to [Downloads](/wiki/start/downloads/). They can then sign in.
 
+To use your own domain, see [Domains and certificates](/wiki/server/tls/). To run Paper on your own machine, see [Paper](/wiki/server/paper/).
+
 ---
 
 # PowerNukkitX on Nodecraft
@@ -3463,16 +3677,11 @@ Your players sign in with `https://bvc.example.com:28280`. Use your play name or
 
 Source: https://www.bedrockvoicechat.com/wiki/platforms/nodecraft/powernukkitx
 
-Install Bedrock Voice Chat on a Nodecraft Pro server that runs PowerNukkitX. The BVC server runs inside the Minecraft server (embedded mode). For the full list of plugin settings, see [PowerNukkitX](/wiki/server/powernukkitx/).
+Install Bedrock Voice Chat on a Nodecraft Pro server that runs PowerNukkitX. BVC server runs inside the Minecraft server (embedded mode). For the full list of plugin settings, see the [Java mod and plugin reference](/wiki/reference/java-mod/).
 
 ## Before you start
 
-You need:
-
-- A Nodecraft Pro server. See [Nodecraft](/wiki/platforms/nodecraft/).
-- One of these:
-  - Nothing more. BVC gives the server a [play name](/wiki/server/tls/#play-name).
-  - A domain name, with DNS at Cloudflare or another [supported provider](/wiki/server/tls/), and a Cloudflare API token for that zone with DNS edit permission. See [TLS certificates](/wiki/server/tls/).
+You need a Nodecraft Pro server. See [Nodecraft](/wiki/platforms/nodecraft/).
 
 :::caution
 You **MUST** use a Pro server. Lite servers stop when nobody plays. Bedrock Voice Chat then stops too.
@@ -3495,6 +3704,10 @@ Without `--add-opens java.base/java.lang=ALL-UNNAMED`, the plugin does not enabl
 
 ## Upload the plugin
 
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
 1. Download `bedrock-voice-chat-powernukkitx-<version>-bundled.jar` from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases).
 2. In **Server Files** > **File Manager**, open the `plugins` directory.
 3. Select **Upload**, and upload the `.jar` file that you downloaded.
@@ -3502,9 +3715,7 @@ Without `--add-opens java.base/java.lang=ALL-UNNAMED`, the plugin does not enabl
    <div class="shot"><span>Nodecraft File Manager showing the plugins directory with the Bedrock Voice Chat jar</span></div>
 
 4. In the Pro Panel, select **Overview**. Copy the **Dedicated IP**.
-5. Create `plugins/BedrockVoiceChat/config.yml`.
-
-   Without a domain:
+5. Create `plugins/BedrockVoiceChat/config.yml`. Replace `<REPLACE_WITH_YOUR_IP>` with your Dedicated IP:
 
    ```yaml
    minimum-players: 1
@@ -3515,47 +3726,15 @@ Without `--add-opens java.base/java.lang=ALL-UNNAMED`, the plugin does not enabl
        quic_port: 28280
        tls:
          play:
-           address: "203.0.113.10"
+           address: "<REPLACE_WITH_YOUR_IP>"
    ```
 
-   With a domain:
-
-   ```yaml
-   minimum-players: 1
-   use-embedded-server: true
-   embedded-config:
-     server:
-       port: 28280
-       quic_port: 28280
-       tls:
-         names:
-           - "bvc.example.com"
-         ips: []
-         acme:
-           email: "your-cloudflare-email@example.com"
-           provider: "cloudflare"
-           api_token: "cfut_api-token"
-   ```
-
-6. Replace `203.0.113.10` with your Dedicated IP. With a domain, replace `bvc.example.com`, the email, and the API token with your values.
+6. Restart the server.
 
 :::caution
 1. Keep both ports at 28280. Do not change them.
-2. Do not use your Nodecraft hostname. At this time, BVC cannot get a TLS certificate for the hostname that Nodecraft gives a Pro server.
-3. With a domain, use Cloudflare or another supported DNS provider. BVC then gets and renews the TLS certificate automatically.
-:::
-
-## Point your domain at the server
-
-Skip this section if you use a play name.
-
-1. At your DNS provider, add an `A` record for your BVC name, for example `bvc.example.com`, with the Dedicated IP as its value.
-2. In Cloudflare, set the record's proxy status to **DNS only**.
-
-BVC gets the TLS certificate the first time it starts. This can take one minute. Wait, then sign in for the first time. If players cannot sign in after BVC gets its first certificate, restart the server.
-
-:::caution
-The plugin stores its certificate authority (the key that signs player certificates) in `plugins/BedrockVoiceChat/`. Download a copy of this directory from **Server Files** and keep it. If you delete it, all client certificates that the server issued become invalid, and all players must sign in again.
+2. Do not give players your Nodecraft hostname. They use the address that BVC gives the server.
+3. The plugin stores its certificate authority (the key that signs player certificates) in `plugins/BedrockVoiceChat/`. Download a copy of this directory from **Server Files** and keep it. If you delete it, all players must sign in again.
 :::
 
 ## Chat sync
@@ -3564,9 +3743,7 @@ The plugin sends in-game chat to the BVC app, and messages from the app to the g
 
 ## Connect
 
-Your players sign in with `https://bvc.example.com:28280`. Use your play name or your domain. To find the play name, look in the server console for `Play name assigned`. See [signing in](/wiki/player/signing-in/).
-
-<div class="window"><img src="/assets/wiki/nodecraft-login.jpg" alt="BVC login window with bvc.example.com:28280 in the server address field" /></div>
+Your server address will appear in the log line next to `Play name assigned`, and should be shared with Bedrock players to connect to your voice chat server. See [signing in](/wiki/player/signing-in/).
 
 ## Next steps
 
@@ -3580,62 +3757,7 @@ Your players sign in with `https://bvc.example.com:28280`. Use your play name or
 
 2. Send your players to [Downloads](/wiki/start/downloads/). They can then sign in.
 
----
-
-# Realms
-
-> Run BVC on a Minecraft Realm using the no-net Addon and Bedrock Voice Chat Connect.
-
-Source: https://www.bedrockvoicechat.com/wiki/platforms/realms
-
-Bedrock Voice Chat supports Minecraft Realms with the no-net Addon and Bedrock Voice Chat Connect. You can use proximity voice chat on a Realm that you do not control. Supported since 1.0.0-beta.15.
-
-:::caution
-Realms update automatically. After a Minecraft update, voice chat on your Realm **stops** until a matching Bedrock Voice Chat version is available. Check [version support](/wiki/platforms/version-support/) before you move your server to a Realm.
-:::
-
-## Before you start
-
-1. Install and configure the [BVC server](/wiki/server/installation/). Realms also need a BVC server.
-2. Install the [BVC app](/wiki/start/downloads/).
-3. Build the no-net world with the [no-net Addon](/wiki/server/nonet-addon/) guide.
-4. Add each Realm player on the BVC server. See [players and permissions](/wiki/server/players-and-permissions/).
-
-## Upload to the Realm
-
-1. In Minecraft, open the settings of your Realm.
-2. Replace the Realm world with the world that you built.
-3. When the Realm has saved the world, leave the Realm.
-
-## Connect
-
-:::note
-If you disconnect from Bedrock Voice Chat Connect, wait about five minutes before you connect again. Realms use NetherNet, and NetherNet does not accept a new connection during this time.
-:::
-
-1. Sign in to the BVC app with the BVC server from [Before you start](#before-you-start).
-2. Select the Settings cog at the bottom left. Then select **Voice Chat Connect** in the sidebar. The first time, the app asks you to sign in again.
-3. Select your Realm.
-
-<div class="window"><img src="/assets/wiki/settings-connect.jpg" alt="Voice Chat Connect page with a Realm selected" /></div>
-
-## Open Minecraft
-
-The BVC app shows the session on your local network. Minecraft lists it under **Worlds**.
-
-1. Open Minecraft on the same network as the device that runs BVC.
-2. Go to **Worlds**.
-3. Select the entry with the name of your Realm. The second line shows your gamertag and **Bedrock Voice Chat**.
-
-Desktop, mobile and console all connect this way. Consoles need no extra setup. See [console and mobile](/wiki/platforms/console-and-mobile/).
-
-:::danger
-Join the world from the **Worlds** tab. If you connect to your Realm directly, Minecraft works but voice chat does not.
-:::
-
-:::note
-On desktop and mobile, if the session is not in **Worlds**, open the **Servers** tab and add `127.0.0.1` with port `28282`.
-:::
+To use your own domain, see [Domains and certificates](/wiki/server/tls/). To run PowerNukkitX on your own machine, see [PowerNukkitX](/wiki/server/powernukkitx/).
 
 ---
 
@@ -3776,6 +3898,7 @@ Use 3840 by 2160 in OBS, also when you stream at 1080p. An overlay that OBS scal
 
 ## Blank overlay
 
+- **Check the WebSocket server.** See [WebSocket API](/wiki/creator/websocket-api/) for the server settings and the key.
 - **Check the key.** If the key is wrong, the page shows a message instead of the overlay. Open the URL in a normal browser to read the message.
 - **Check the port.** If a different program uses the port, Bedrock Voice Chat uses a different port. The URL in **Settings → WebSocket server** always contains the port in use.
 - **Check that Bedrock Voice Chat is running.** The overlay dims when the connection to the app stops. It connects again when the app starts.
@@ -4090,7 +4213,7 @@ For a [Private Group](/wiki/player/groups/#private-groups), `joingroup` opens th
 
 ## Connect to a world
 
-`targets` lists the worlds that this client can join: saved servers, servers that the BVC server advertises, and your Realms. Each entry has an opaque `id`, a `name`, and a `kind` of `proxy` or `realm`.
+`targets` lists the worlds that this client can join: saved servers, servers that BVC server advertises, and your Realms. Each entry has an opaque `id`, a `name`, and a `kind` of `proxy` or `realm`.
 
 `connect` takes an `id` from that list. **Send the `id`, not the list position.** The list can change between `targets` and `connect`.
 
@@ -4132,22 +4255,27 @@ Keep the port on your LAN. Do **not** forward it on your router.
 
 # Reference
 
-> Configuration, environment variables, CLI, and the HTTP API.
+> How BVC works, the FAQ, downloads, configuration, environment variables, CLI, and the HTTP API.
 
 Source: https://www.bedrockvoicechat.com/wiki/reference
 
-Reference pages for the Bedrock Voice Chat server: every configuration key, environment variable, CLI command, and the HTTP API.
-
 :::tip
-For a first installation, use [Installing the BVC server](/wiki/server/installation/). It gives the same information in setup order.
+For a first installation, start at [Running a server](/wiki/server/).
 :::
 
 | Page | Contents |
 |---|---|
+| [How it works](/wiki/start/how-it-works/) | The three parts of BVC, and who installs each one. |
+| [FAQ](/wiki/start/faq/) | Short answers to the questions that come up most. |
+| [Server downloads](/wiki/reference/server-downloads/) | BVC server, the Addons, the mods, and the Stream Deck plugin. |
+| [Java mod and plugin](/wiki/reference/java-mod/) | Every setting of the Fabric and Paper mod and the PowerNukkitX plugin: embedded and external mode. |
+| [Bedrock Addon](/wiki/reference/bedrock-addon/) | `variables.json`, `permissions.json`, pack UUIDs, and the no-net Addon. |
 | [config.hcl](/wiki/reference/configuration/) | Every configuration block and key, with defaults. |
 | [Environment variables](/wiki/reference/environment-variables/) | The `BVC_*` overrides. Precedence: environment, then file, then default. |
 | [CLI](/wiki/reference/cli/) | The server executable's command line: identities, users, permissions, bootstrapping. |
 | [HTTP API](/wiki/reference/http-api/) | A link to the API reference, and the authentication schemes. Enable `openapi_docs` to browse the spec at `/docs`. |
+| [Reporting an issue](/wiki/start/report-an-issue/) | What to include when you report a problem. |
+| [Supporting BVC](/wiki/start/supporting-bvc/) | Patreon, YouTube and Twitch memberships, and free ways to help. |
 
 These pages describe features that are still in development:
 
@@ -4155,6 +4283,119 @@ These pages describe features that are still in development:
 |---|---|
 | [Peering](/wiki/reference/peering/) | Voice links between servers. |
 | [Assigned hostnames](/wiki/server/enrollment/) | A hostname and a certificate for a server with no domain. Available only to some Patreon and YouTube members. |
+
+---
+
+# Bedrock Addon
+
+> Every setting of the Bedrock Voice Chat Addon for Bedrock Dedicated Server, and the no-net Addon for Realms.
+
+Source: https://www.bedrockvoicechat.com/wiki/reference/bedrock-addon
+
+The Bedrock Voice Chat Addon sends player positions from a Bedrock server to BVC server. For setup steps, see [Bedrock Dedicated Server](/wiki/server/bds/), [Aternos](/wiki/server/aternos/), or [Realms](/wiki/server/realms/).
+
+## Variants
+
+| Variant | Use on | Behavior pack UUID |
+|---|---|---|
+| Full | Bedrock Dedicated Server, Aternos, hosts that allow `@minecraft/server-net` | `6fb24263-357a-407c-aebe-681f50b2de50` |
+| No-net | Realms, hosts without `@minecraft/server-net` | `508a43ed-b95e-40cf-98eb-d78f2d72caa4` |
+
+Download both from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) (tags that start with `mods-`) or [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/bedrock-voice-chat). Copy the pack version from the `manifest.json` file in the pack that you downloaded. The version changes with each release.
+
+## Install location
+
+Copy the `behavior_packs` and `resource_packs` directories of the Full Addon into the directories with the same names on the server. Add both packs to the world's behavior pack and resource pack lists.
+
+:::danger
+Do not put the Addon in `worlds/`. A shared or exported world then contains your BVC server URL and access token.
+:::
+
+## variables.json
+
+File: `config/default/variables.json`.
+
+```json
+{
+    "bvc_access_token": "<MUST MATCH server.minecraft.access_token>",
+    "bvc_server": "http://127.0.0.1:28280",
+    "bvc_minimum_players": 1,
+    "bvc_world_name": "My SMP"
+}
+```
+
+| Key | Default | Description |
+|---|---|---|
+| `bvc_access_token` | None | Must match `server.minecraft.access_token` in the BVC server's `config.hcl`. Get it with `bvc-server admin token mint --local`. |
+| `bvc_server` | None | URL of BVC server, with the port, for example `:28280`. No trailing slash. |
+| `bvc_minimum_players` | `1` | Number of players who must be online before the Addon sends positions. |
+| `bvc_world_name` | `Minecraft world` | Name of this world in the app's [chat](/wiki/player/chat/) world list. BDS scripts cannot read the level name. |
+
+`bvc_server` takes one of two forms:
+
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+The default configuration (`play {}`) needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
+| BVC server | `bvc_server` |
+|---|---|
+| Same machine as BDS, with `server.mod_loopback = true` | `http://127.0.0.1:<server.port>`. Works with the [default configuration](/wiki/server/tls/#play-name). |
+| A different machine | `https://<your domain>`. Needs a domain and a public certificate. See [when you need a domain](/wiki/server/tls/#when-you-need-a-domain). |
+
+## permissions.json
+
+File: `config/default/permissions.json`. The Addon needs these modules:
+
+```json
+{
+    "allowed_modules": [
+        "@minecraft/server",
+        "@minecraft/server-admin",
+        "@minecraft/server-net",
+        "@minecraft/server-ui"
+    ]
+}
+```
+
+Aternos sets these modules already. The BVC launcher writes them.
+
+## Beta APIs
+
+The Addon needs [Beta APIs](/wiki/server/beta-apis/) on the world.
+
+## Verify
+
+Set `content-log-console-output-enabled=true` in `server.properties`. When the world loads, the console shows:
+
+```
+[BVC] Connecting to: <your server>
+```
+
+If the line does not show, the Addon is not running, or `bvc_server` is not set. Check Beta APIs, the world's pack lists, and `permissions.json`.
+
+Then check that the server receives positions:
+
+```bash
+curl -H "Authorization: Bearer <your token>" https://<your server>/api/position
+```
+
+If the response is empty, BDS does not send positions. If it lists players, BDS sends positions and BVC server receives them. With the default configuration, `curl` does not trust the certificate. Use the `[BVC] Connecting to:` line above, then test with two players in the BVC app. An `access_token` that does not match `config.hcl` gives an empty list with no error.
+
+## Addon features
+
+- [In-game commands](/wiki/player/in-game-commands/bedrock/).
+- The [jukebox](/wiki/player/using-the-jukebox/) block.
+- [Chat](/wiki/player/chat/) sync.
+
+## No-net Addon
+
+The no-net Addon runs where `@minecraft/server-net` is not allowed, such as [Realms](/wiki/server/realms/). The BVC app runs a local Bedrock server. Minecraft connects to the app, and the app sends all game traffic to the real host and reads player positions from it.
+
+- The Addon is **locked to one protocol version**. It does not work with a different Bedrock version.
+- Support for each Minecraft release comes after the release. If the host updates Minecraft automatically, voice chat stops on the day of the update. See [version support](/wiki/platforms/version-support/).
+- `bvc_world_name` does not apply. Chat needs no configuration.
+
+These limits do not apply to the Full Addon on a Bedrock Dedicated Server.
 
 ---
 
@@ -4192,7 +4433,7 @@ Available since beta.11.
 
 | Command | Result |
 |---|---|
-| `server` | Starts the BVC server (HTTP and QUIC). Reads `--config-file`. |
+| `server` | Starts BVC server (HTTP and QUIC). Reads `--config-file`. |
 
 ## Bootstrap
 
@@ -4280,7 +4521,7 @@ See [players and permissions](/wiki/server/players-and-permissions/).
 
 Source: https://www.bedrockvoicechat.com/wiki/reference/configuration
 
-The Bedrock Voice Chat server reads these blocks and keys from `config.hcl`. Almost no key is required. For a working example, see [Installing the BVC server](/wiki/server/installation/).
+The Bedrock Voice Chat server reads these blocks and keys from `config.hcl`. Almost no key is required. For a working example, see [Standalone BVC server](/wiki/server/installation/).
 
 Most keys also have an environment variable. See [environment variables](/wiki/reference/environment-variables/). Precedence: **environment, then config file, then default**.
 
@@ -4325,11 +4566,15 @@ With the default `::`, QUIC uses one socket for IPv4 and IPv6. On Linux, this de
 | `ips` | `["127.0.0.1"]` | IP addresses that clients use to reach the server. The server puts them in the certificate. |
 | `certs_path` | `./certificates` | Directory for the mTLS CA (`ca.crt`) that authenticates clients. The server manages this directory. |
 | `acme` | None | Automatic certificates. Do not use with `certificate` and `key`. |
-| `play` | None | A play name and its certificate from the BVC registry. See [`server.tls.play`](#servertlsplay). |
+| `play` | None | The default configuration: an address and a certificate from BVC. See [`server.tls.play`](#servertlsplay). |
 
 ## `server.tls.play`
 
-Gets a `*.play.bedrockvc.stream` name and a 15-day certificate from the BVC registry, and renews the certificate. The block turns on play mode even when it is empty: `play {}`. See [play name](/wiki/server/tls/#play-name).
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+`play` needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
+Gets a `*.play.bedrockvc.stream` address and a 15-day certificate from BVC, and renews the certificate. The block works even when it is empty: `play {}`. See [default configuration](/wiki/server/tls/#play-name).
 
 | Key | Default | Description |
 |---|---|---|
@@ -4516,18 +4761,18 @@ bedrock {
 | `host` | None | Hostname of the Bedrock server. |
 | `port` | `19132` | Port of the Bedrock server. |
 | `protocol_version` | None | The protocol version that the BVC client shows to Minecraft. If you omit it, the client uses the version of the Bedrock server (Auto). See [version support](/wiki/platforms/version-support/). |
-| `addon_mode` | None | `net` or `no_net`. **Required.** Selects how events for this world reach the BVC server. |
+| `addon_mode` | None | `net` or `no_net`. **Required.** Selects how events for this world reach BVC server. |
 
-`addon_mode` selects how position, state and chat events for the world reach the BVC server.
+`addon_mode` selects how position, state and chat events for the world reach BVC server.
 
 | Value | Delivery |
 |---|---|
-| `net` | The world's BVC Addon sends events to the BVC server over HTTP. Connect only forwards game traffic. |
+| `net` | The world's BVC Addon sends events to BVC server over HTTP. Connect only forwards game traffic. |
 | `no_net` | The world has no HTTP connection. Connect reads the events from the game traffic and sends them. |
 
 You must set `addon_mode`. The server cannot detect it. The server identifies a running Addon by the UUID of its world, and it cannot match that UUID to an entry in `servers`.
 
-`addon_mode` does not change how a client connects to the BVC server.
+`addon_mode` does not change how a client connects to BVC server.
 
 `addon_mode` has no default. Each entry must set it. If one entry does not set it, the server cannot read the `servers` list.
 
@@ -4702,20 +4947,26 @@ Only the Java mod's embedded server reads these variables. A standalone server i
 | `BVC_TLS_NAMES` | `server.tls.names`. Comma-separated. |
 | `BVC_TLS_IPS` | `server.tls.ips`. Comma-separated. |
 
-## Play name
+<a id="play-name"></a>
 
-With these variables, you can turn on [play mode](/wiki/server/tls/#play-name) without a config file. Use them on a hosting panel, in a container, or for a Java mod's embedded server.
+## Default configuration
+
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+`BVC_PLAY` needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
+With these variables, you can turn on the [default configuration](/wiki/server/tls/#play-name) (`play {}`) without a config file. Use them on a hosting panel, in a container, or for a Java mod's embedded server.
 
 | Variable | Sets |
 |---|---|
 | `BVC_PLAY` | `server.tls.play`. `true` or `false`. `true` adds an empty play block. `false` removes a play block that the config file has. |
 | `BVC_PLAY_ADDRESS` | `server.tls.play.address`. The public IP address that the registry publishes for the name. Use an IP address, not a hostname. |
 
-`BVC_PLAY_ADDRESS` needs play mode. Set `BVC_PLAY=true`, or add a `play` block to the config file. If you set `BVC_PLAY_ADDRESS` with play mode off, the server does not start, and the error names the variable.
+`BVC_PLAY_ADDRESS` needs `play`. Set `BVC_PLAY=true`, or add a `play` block to the config file. If you set `BVC_PLAY_ADDRESS` without `play`, the server does not start, and the error names the variable.
 
 ```
 BVC_PLAY=true
-BVC_PLAY_ADDRESS=203.0.113.10
+BVC_PLAY_ADDRESS=<REPLACE_WITH_YOUR_IP>
 ```
 
 ## Enrollment
@@ -4727,7 +4978,7 @@ In a container, set the enrollment token with these variables. See [assigned hos
 | `BVC_ENROLLMENT_TOKEN` | `server.enrollment.token` |
 | `BVC_ENROLLMENT_ADDRESS` | `server.enrollment.address` |
 
-Use only one certificate source: a play name, an enrollment token, ACME, or a TLS certificate and key. If you set more than one, the server does not start.
+Use only one certificate source: `play`, an enrollment token, ACME, or a TLS certificate and key. If you set more than one, the server does not start.
 
 ## Java mod embedded server
 
@@ -4742,7 +4993,7 @@ The BVC launcher reads these variables only when `config/bvc.hcl` does not exist
 | `BVC_PORT` | `server.port` in the new file. If it is not set, empty, or not a valid port, the launcher uses `443`. An invalid value also writes a warning. |
 | `BVC_PUBLIC_ADDRESS` | `server.tls.play.address` in the new file. If it is not set or empty, the file has no address. |
 
-If `BVC_ENROLLMENT_TOKEN` is set and `config/bvc.hcl` does not exist, the launcher does not write a file. It stops and tells you to create `config/bvc.hcl`. Play mode and enrollment cannot be used together.
+If `BVC_ENROLLMENT_TOKEN` is set and `config/bvc.hcl` does not exist, the launcher does not write a file. It stops and tells you to create `config/bvc.hcl`. `play` and enrollment cannot be used together.
 
 `BVC_REGISTRY_PEERLINK` has no effect on a running server. It is read only when the binary is compiled.
 
@@ -4829,7 +5080,7 @@ If a referenced variable is not set, the server does not start.
 
 # HTTP API
 
-> Location of the BVC server API reference, and its authentication schemes.
+> Location of the API reference for BVC server, and its authentication schemes.
 
 Source: https://www.bedrockvoicechat.com/wiki/reference/http-api
 
@@ -4861,8 +5112,123 @@ server {
 | Scheme | Used by |
 |---|---|
 | **mTLS** | Player and admin endpoints. The server issues the client certificate at login. |
-| **`Authorization: Bearer`** | Endpoints that the Addon or the Java mod calls to send player positions. The token is the value of `server.minecraft.access_token`. |
+| **`Authorization: Bearer`** | Endpoints that the Addon or the Java mod calls to send player positions. The token is the value of `server.minecraft.access_token`. See [`server.minecraft`](/wiki/reference/configuration/). |
 | **None** | Health, config, and the login endpoints. |
+
+---
+
+# Java mod and PowerNukkitX plugin
+
+> Every setting of the Bedrock Voice Chat mod for Fabric and Paper, and the plugin for PowerNukkitX.
+
+Source: https://www.bedrockvoicechat.com/wiki/reference/java-mod
+
+The Bedrock Voice Chat mod for Fabric and Paper, and the plugin for PowerNukkitX, send player positions to a BVC server, or run BVC server inside the game server. For setup steps, see [Fabric](/wiki/server/fabric/), [Paper](/wiki/server/paper/), or [PowerNukkitX](/wiki/server/powernukkitx/).
+
+## Files
+
+| Platform | Download | Directory | Configuration file |
+|---|---|---|---|
+| Fabric | [Modrinth](https://modrinth.com/mod/bedrock-voice-chat), with [fabric-api](https://modrinth.com/mod/fabric-api) | `mods/` | `config/bedrock-voice-chat.json` |
+| Paper | [Modrinth](https://modrinth.com/mod/bedrock-voice-chat) | `plugins/` | `plugins/BedrockVoiceChat/config.yml` |
+| PowerNukkitX | `bedrock-voice-chat-powernukkitx-<version>-bundled.jar` from [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) | `plugins/` | `plugins/BedrockVoiceChat/config.yml` |
+
+The mod writes its configuration file the first time the server starts. Stop the server, edit the file, and start the server again.
+
+PowerNukkitX needs `--add-opens java.base/java.lang=ALL-UNNAMED` in its Java options. The PowerNukkitX Docker image sets this option.
+
+## Embedded mode
+
+The mod runs BVC server inside the game server's JVM. You do not run a separate service. Use embedded mode on a host that runs all the time and has enough memory.
+
+`embedded-config` takes the same keys and nesting as the BVC server's `config.hcl`. A key that is not set uses the server default. See the [configuration reference](/wiki/reference/configuration/).
+
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
+```yaml
+use-embedded-server: true
+embedded-config:
+  server:
+    port: 28280
+    quic_port: 28280
+    tls:
+      play: {}
+```
+
+:::caution
+Write `play: {}` with the braces. `play:` alone does nothing.
+:::
+
+The Fabric JSON form is the same structure: `"tls": { "play": {} }`.
+
+| Key | Note |
+|---|---|
+| `server.port` | TCP. Use `28280`. |
+| `server.quic_port` | UDP voice. Use `28280`. On PowerNukkitX, do not use `19132`. The game uses it. |
+| `server.tls` | One [certificate source](/wiki/server/tls/). With a domain, the [ACME](/wiki/server/tls/#acme) keys go here in the same nesting, for example `tls.names` and `tls.acme.api_token`. |
+
+:::caution
+On low-end hosts, or hosts that suspend idle servers, audio quality and performance in embedded mode can be bad. These problems are difficult to trace. If you see them, move BVC to a [standalone server](/wiki/server/installation/).
+:::
+
+### Certificate authority
+
+The mod keeps its certificate authority (the key that signs player certificates) in `config/bedrock-voice-chat/` on Fabric and `plugins/BedrockVoiceChat/` on Paper and PowerNukkitX. Back up this directory. If you delete it, all client certificates that the server issued become invalid, and every player must sign in again.
+
+### Older keys
+
+- Releases before 1.0.0-beta.21 used flat keys in `embedded-config`. [Upgrading to beta.21](/wiki/upgrading/beta-21/#java-mod) has the table of old keys and new keys.
+- Earlier Paper releases used `embedded:` for this block. The plugin ignores `embedded:`. Rename it to `embedded-config:`.
+
+## External mode
+
+The mod sends player positions to a [standalone BVC server](/wiki/server/installation/). External mode works with the default configuration, a domain, or your own certificate.
+
+```yaml
+bvc-server: "quiet-otter-harbor-0420.play.bedrockvc.stream"
+access-token: "<server.minecraft.access_token from config.hcl>"
+```
+
+| Key | Description |
+|---|---|
+| `bvc-server` | The address that players type into the BVC app. The port is optional. Without a port, the mod uses the server's `_bvc._tcp` SRV record, then port 443 or 28280. |
+| `access-token` | Must be the same as `server.minecraft.access_token` in the BVC server's `config.hcl`. If the values are different, BVC server rejects each position update. |
+
+Both keys are required. Fabric uses the same keys in `config/bedrock-voice-chat.json`.
+
+### TLS errors in external mode
+
+The mod checks BVC server when it starts. If TLS stops the connection, the server log shows one of these errors. The mod logs the error again only after a request succeeds in between.
+
+| Error starts with | Cause | Fix |
+| --- | --- | --- |
+| `The BVC server at … does not offer TLS 1.3` | A reverse proxy or server offers only TLS 1.2. | Turn on TLS 1.3 in the reverse proxy. |
+| `The certificate for … is not trusted` | The certificate is self-signed, or chains to a root that only your Java runtime trusts. | Use the [default configuration or ACME](/wiki/server/tls/) on BVC server. |
+| `The certificate for … does not include that name` | `bvc-server` names a host that the certificate does not list. | Set `bvc-server` to a name on the certificate. |
+| `The certificate for … has expired` | The certificate is out of date. | Renew it, or use the default configuration or ACME, which renew automatically. |
+| `The certificate for … is not valid for that name` | The certificate from the default configuration is used for another name, or a `*.play.bedrockvc.stream` address has a certificate that BVC did not issue. | Use the address and certificate that BVC gave the server. |
+
+If BVC server is down when the mod starts, the log shows `Cannot reach the BVC server at … yet`. The mod keeps trying.
+
+## Environment variables
+
+The embedded server reads the `BVC_*` [environment variables](/wiki/reference/environment-variables/). They take precedence over `embedded-config`. You can set the certificate source with variables only, for example `BVC_PLAY=true`, and leave `tls` out of the file.
+
+## Chat sync
+
+To read and send in-game [chat](/wiki/player/chat/) from the BVC app on Fabric and Paper, set this line in `server.properties` and restart the server:
+
+```properties
+enforce-secure-profile=false
+```
+
+PowerNukkitX needs no setting.
+
+## Integrations
+
+See [integrations](/wiki/server/java-mod/integrations/). The mod detects [Geyser and Floodgate](/wiki/server/java-mod/integrations/geyser-and-floodgate/) and [Simple Voice Chat](/wiki/server/java-mod/integrations/simple-voice-chat/) at startup.
 
 ---
 
@@ -4938,6 +5304,25 @@ Both commands use the admin API over mTLS and need an active admin identity. See
 ## Moderation
 
 Players on the peer server hear your players, and your players hear them. The moderation of each operator affects both communities. Declare a peer only when you trust the other operator's moderation.
+
+---
+
+# Server downloads
+
+> BVC server, the Bedrock Addons, the Fabric and Paper mod, and the Stream Deck plugin.
+
+Source: https://www.bedrockvoicechat.com/wiki/reference/server-downloads
+
+Each [setup guide](/wiki/server/) links the downloads it needs.
+
+| Download | Where |
+|---|---|
+| BVC server | [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases), or the container image `ghcr.io/alaydriem/bedrock-voice-chat/server` |
+| Bedrock Addon | For Bedrock Dedicated Server and Aternos. [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) (tags that start with `mods-`) or [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/bedrock-voice-chat). |
+| Realms / no-net Addon | For Realms and hosts that do not allow `@minecraft/server-net`. [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) (tags that start with `mods-`) or [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/bedrock-voice-chat-for-realms). |
+| Fabric and Paper | [Modrinth](https://modrinth.com/mod/bedrock-voice-chat) |
+| PowerNukkitX | [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) |
+| Stream Deck plugin | [Elgato Marketplace](https://marketplace.elgato.com/product/bedrock-voice-chat-c5a151d6-3669-487f-9548-bfe689e50203) |
 
 ---
 
@@ -5233,16 +5618,16 @@ embedded-config:
     level: "info"
 ```
 
-A key that you do not set uses the server default. See the [Java mod](/wiki/server/java-mod/) pages.
+A key that you do not set uses the server default. See the [Java mod reference](/wiki/reference/java-mod/).
 
 ## Bedrock Addon
 
-Each entry in `server.bedrock.servers` must set `addon_mode`. It selects how position, state and chat events for the world reach the BVC server.
+Each entry in `server.bedrock.servers` must set `addon_mode`. It selects how position, state and chat events for the world reach BVC server.
 
 | Value | Use for |
 |---|---|
-| `net` | A world that runs the standard Bedrock Addon or the Java mod. The Addon or the mod sends events to the BVC server over HTTP. |
-| `no_net` | A Realms or other hosted world that runs the [no-net Addon](/wiki/server/nonet-addon/). The BVC client reads the events from the game traffic and sends them. |
+| `net` | A world that runs the standard Bedrock Addon or the Java mod. The Addon or the mod sends events to BVC server over HTTP. |
+| `no_net` | A Realms or other hosted world that runs the [no-net Addon](/wiki/reference/bedrock-addon/#no-net-addon). The BVC client reads the events from the game traffic and sends them. |
 
 The `BVC_BEDROCK_SERVERS` environment variable accepts an optional last token, `@net` or `@no_net`:
 
