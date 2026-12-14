@@ -1,7 +1,8 @@
 //! The plain-HTTP listener the game mods reach through the demultiplexer.
 //!
-//! It carries the seven paths the mods call and nothing else. A path outside them, an admin
-//! route or the metrics endpoint for instance, must not exist on a listener with no TLS.
+//! It carries the paths the mods call and the launcher's readiness probe, and nothing else. A
+//! path outside them, an admin route or the metrics endpoint for instance, must not exist on a
+//! listener with no TLS.
 
 use bvc_server_lib::http::manager::LoopbackRoutes;
 
@@ -10,7 +11,7 @@ use crate::harness::{HttpAssert, LOOPBACK_TOKEN, LoopbackServer};
 const EMPTY_POSITIONS: &str = r#"{"game":"minecraft","players":[]}"#;
 
 #[test]
-fn only_the_seven_mod_paths_are_mounted() {
+fn every_listed_path_is_mounted() {
     let mounted: Vec<String> = LoopbackRoutes::routes()
         .into_iter()
         .flat_map(|(prefix, routes)| {
@@ -42,6 +43,25 @@ fn a_path_is_admitted_only_at_a_segment_boundary() {
     assert!(!LoopbackRoutes::admits("/api/websocket/positions"));
     assert!(!LoopbackRoutes::admits("/api/admin/token"));
     assert!(!LoopbackRoutes::admits("/metrics"));
+    assert!(LoopbackRoutes::admits("/health/readiness"));
+    assert!(!LoopbackRoutes::admits("/health/liveness"));
+    assert!(!LoopbackRoutes::admits("/health/enrollment-nonce"));
+}
+
+// The launcher dials the address the BDS mod uses, which in play mode is this listener. A 404
+// here left the allowlist unsent for the life of the launcher.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn readiness_answers_on_the_loopback_listener() {
+    let server = LoopbackServer::start().await.unwrap();
+
+    let response = reqwest::Client::new()
+        .get(format!("{}/health/readiness", server.base_url))
+        .send()
+        .await
+        .unwrap();
+
+    // The harness starts no QUIC server, so the route answers "not ready" rather than 200.
+    HttpAssert::status(response.status().as_u16(), 503);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

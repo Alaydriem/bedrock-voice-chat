@@ -2,7 +2,7 @@ use bvc_server_lib::config::ApplicationConfig;
 use bvc_server_lib::runtime::ServerRuntime;
 use common::curia::Level;
 
-const QUIET: &str = "hyper=off,rustls=off,rocket::server=off,rocket_http::tls::listener=off,metrics_exporter_dogstatsd::forwarder=off";
+const QUIET: &str = "hyper=off,rustls=off,rocket=warn,rocket_http::tls::listener=off,metrics_exporter_dogstatsd::forwarder=off";
 
 #[test]
 fn the_default_directives_silence_the_noisy_targets_at_info() {

@@ -3,7 +3,7 @@ use rocket::{Route, routes};
 use crate::http::openapi::OpenApiSpec;
 use crate::http::routes;
 
-/// The routes the game mods use, and nothing else.
+/// The routes the game mods and the BDS launcher use, and nothing else.
 ///
 /// The mods reach the server over plain HTTP from the same machine, so the listener that
 /// serves them carries only what they call. Everything else, the player-facing API, the
@@ -11,10 +11,12 @@ use crate::http::routes;
 pub struct LoopbackRoutes;
 
 impl LoopbackRoutes {
-    /// URI paths the mods call. A route is mounted when its full path equals one of these or
-    /// continues it at a segment boundary, so `/api/position` admits `/api/position/batch`
-    /// and refuses `/api/positions`.
-    pub const PATHS: [&'static str; 7] = [
+    /// URI paths the mods call, plus the readiness probe the launcher polls through the same
+    /// address before it sends the allowlist. A route is mounted when its full path equals one
+    /// of these or continues it at a segment boundary, so `/api/position` admits
+    /// `/api/position/batch` and refuses `/api/positions`.
+    pub const PATHS: [&'static str; 8] = [
+        "/health/readiness",
         "/api/position",
         "/api/state",
         "/api/channel",

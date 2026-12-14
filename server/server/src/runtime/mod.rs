@@ -1332,7 +1332,7 @@ impl ServerRuntime {
     /// directive string. Reproduces the EnvFilter strings this pipeline replaced,
     /// so an unset RUST_LOG filters exactly as before.
     pub fn default_directives(level: curia::Level) -> String {
-        const QUIET: &str = "hyper=off,rustls=off,rocket::server=off,rocket_http::tls::listener=off,metrics_exporter_dogstatsd::forwarder=off";
+        const QUIET: &str = "hyper=off,rustls=off,rocket=warn,rocket_http::tls::listener=off,metrics_exporter_dogstatsd::forwarder=off";
 
         match level {
             curia::Level::Info => format!("info,{QUIET}"),

@@ -63,6 +63,10 @@ impl LauncherPaths {
         self.root.join("allowlist.json")
     }
 
+    pub fn server_identity_key(&self) -> PathBuf {
+        self.root.join("keys").join("server_identity_key.pem")
+    }
+
     pub fn level_dat(&self, level_name: &str) -> PathBuf {
         self.root.join("worlds").join(level_name).join("level.dat")
     }

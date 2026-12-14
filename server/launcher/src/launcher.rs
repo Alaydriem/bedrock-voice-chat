@@ -254,6 +254,7 @@ impl Launcher {
             Console::warn(&format!("Signal handling unavailable: {e:#}"));
         }
         let bds_input = BdsInput::new();
+        let bds_input_for_identity = bds_input.clone();
         let child_lock = ChildLock::new();
         let admin = AdminCli::new(
             self.paths.bvc_binary(),
@@ -294,6 +295,7 @@ impl Launcher {
         if let Some(code) = self.start_bds(&mut supervisor) {
             return code;
         }
+        self.ensure_server_identity_key(bds_input_for_identity);
 
         if !world_exists {
             match supervisor.idle(Self::FIRST_WORLD_WAIT) {
@@ -320,6 +322,33 @@ impl Launcher {
         }
 
         supervisor.run()
+    }
+
+    /// Asks BDS to save its identity key when there is none on disk. Runs on its own thread
+    /// because BDS reads its console only once it has started. `BdsInput` always writes to the
+    /// current BDS, so the requests carry over the restart that follows a first world.
+    #[cfg(target_os = "linux")]
+    fn ensure_server_identity_key(&self, bds_input: crate::process::BdsInput) {
+        use crate::setup::ServerIdentityKey;
+
+        let key = ServerIdentityKey::new(
+            self.paths.server_identity_key(),
+            ServerIdentityKey::ATTEMPTS,
+            ServerIdentityKey::DELAY,
+        );
+        if key.exists() {
+            return;
+        }
+        Console::info("No server identity key on disk; asking BDS to save one");
+        std::thread::spawn(move || {
+            if key.ensure(|command| bds_input.write(command)) {
+                Console::info("Server identity key saved");
+            } else {
+                Console::warn(
+                    "BDS did not save keys/server_identity_key.pem; players cannot join until it exists. Run `serveridentity save` in the console",
+                );
+            }
+        });
     }
 
     /// Starts BDS unless a stop was requested first. Returns the launcher's exit code when it

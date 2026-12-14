@@ -114,16 +114,6 @@ impl ApplicationConfig {
         self.database.get_dsn()
     }
 
-    /// Returns the appropriate log level for Rocket.rs
-    pub fn get_rocket_log_level(&self) -> &'static str {
-        match self.log.level.as_str() {
-            "trace" => "trace",
-            "debug" => "info",
-            "info" | "warn" | "error" => "warn",
-            _ => "off",
-        }
-    }
-
     /// The level every sink is admitted at, and the global floor of the default
     /// directive string.
     pub fn get_log_level(&self) -> curia::Level {
@@ -227,7 +217,6 @@ impl ApplicationConfig {
             .merge(("cli_colors", false))
             .merge(("profile", rocket::figment::Profile::new("release")))
             .merge(("ident", false))
-            .merge(("log_level", self.get_rocket_log_level()))
             .merge(("port", bind.port()))
             .merge(("address", bind.ip().to_string()))
             .merge(("limits", Limits::new().limit("json", (10).megabytes())))
