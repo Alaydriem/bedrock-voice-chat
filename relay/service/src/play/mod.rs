@@ -14,8 +14,10 @@ mod preflight_limiter;
 mod preflight_service;
 mod preflight_ticket;
 mod probe_slots;
+mod rate_limit;
 mod root_pin;
 mod signer;
+mod tcp;
 mod zone;
 mod zone_entry;
 mod zone_location;
@@ -37,8 +39,12 @@ pub use plane::PlayPlane;
 pub use preflight_limiter::PlayPreflightLimiter;
 pub use preflight_service::PlayPreflightService;
 pub use preflight_ticket::PreflightTicket;
+pub use rate_limit::{
+    PlayDnsRateBucket, PlayDnsRateDecision, PlayDnsRateLimiter, PlayDnsSourcePrefix,
+};
 pub use root_pin::PlayRootPin;
 pub use signer::PlaySigner;
+pub use tcp::{PlayDnsTcpListener, PlayDnsTcpSlot};
 pub use zone::PlayZone;
 pub use zone_entry::PlayZoneEntry;
 pub use zone_location::ZoneLocation;

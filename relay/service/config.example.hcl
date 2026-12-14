@@ -135,6 +135,29 @@ play {
       name   = "play-transfer"
       secret = "${env.BVC_RELAY_PLAY_TSIG_SECRET}"
     }
+
+    // UDP response rate limiting, so the server cannot be used to reflect traffic at a
+    // spoofed source. Counted per source prefix: per answered name, for NXDOMAIN, for
+    // errors, and a ceiling over all three. Every slip-th response over a limit goes out
+    // empty with TC set, so a real resolver retries over TCP; the rest are dropped.
+    // TCP and TSIG-signed requests are never limited. Absent, these defaults apply.
+    // rate_limit {
+    //   enabled              = true
+    //   responses_per_second = 20
+    //   nxdomains_per_second = 10
+    //   errors_per_second    = 5
+    //   all_per_second       = 100
+    //   slip                 = 2
+    //   ipv4_prefix_bits     = 24
+    //   ipv6_prefix_bits     = 56
+    // }
+
+    // Open TCP connections, in total and per source prefix (the prefixes above). A
+    // connection over either limit is closed at once. Absent, these defaults apply.
+    // tcp {
+    //   max_connections            = 512
+    //   max_connections_per_source = 32
+    // }
   }
 
   // The play intermediate, made and installed with docs/runbooks/play-ca-production-pqc.md.

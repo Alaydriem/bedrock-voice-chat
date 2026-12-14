@@ -1,6 +1,8 @@
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
+use std::time::Duration;
 
+use bvc_relay_service::config::PlayDnsRateLimitConfig;
 use bvc_relay_service::play::{PlayDnsServer, PlayError, PlayZone, PlayZoneEntry};
 use common::net::srv::{SrvFallback, SrvResolver, SrvResolverConfig};
 use common::structs::network::{EndpointSource, ServerAddress};
@@ -204,7 +206,155 @@ async fn a_name_outside_the_zone_is_refused() {
     let reply = DnsProbe::ask(server, "www.example.com.", RecordType::A).await;
 
     assert_eq!(reply.metadata.response_code, ResponseCode::Refused);
-    assert!(reply.metadata.authoritative);
+    assert!(!reply.metadata.authoritative);
+}
+
+// The warn line for a rejected signature is throttled; the refusal itself never is.
+#[tokio::test]
+async fn a_burst_of_bad_signatures_is_refused_every_time() {
+    let config = PlayFixture::with_secondary(
+        vec![IpAddr::V4(Ipv4Addr::LOCALHOST)],
+        "127.0.0.1:9".parse().expect("an address"),
+    );
+    let zone = PlayZone::new_shared(PlayFixture::ZONE.to_string(), config.dns);
+    let (server, _cancel) = running(zone).await;
+    let request = DnsProbe::signed_query(
+        "play.bedrockvc.stream.",
+        RecordType::SOA,
+        &PlayFixture::wrong_signer(),
+    );
+
+    for _ in 0..20 {
+        let reply = Message::from_vec(&DnsProbe::tcp(server, &request).await).expect("decodes");
+        assert_eq!(reply.metadata.response_code, ResponseCode::Refused);
+    }
+}
+
+fn limited(change: impl FnOnce(&mut PlayDnsRateLimitConfig)) -> Arc<PlayZone> {
+    let mut dns = PlayFixture::config().dns;
+    change(&mut dns.rate_limit);
+    PlayZone::new_shared(PlayFixture::ZONE.to_string(), dns)
+}
+
+fn apex_soa() -> Vec<u8> {
+    DnsProbe::query("play.bedrockvc.stream.", RecordType::SOA)
+        .to_vec()
+        .expect("encodes")
+}
+
+async fn over_udp(server: SocketAddr, request: &[u8]) -> Message {
+    Message::from_vec(&DnsProbe::udp(server, request).await).expect("decodes")
+}
+
+#[tokio::test]
+async fn udp_answers_over_the_rate_come_back_truncated_and_empty() {
+    let zone = limited(|r| {
+        r.responses_per_second = 2;
+        r.slip = 1;
+    });
+    let (server, _cancel) = running(zone).await;
+
+    let mut replies = Vec::new();
+    for _ in 0..4 {
+        replies.push(over_udp(server, &apex_soa()).await);
+    }
+
+    for reply in &replies[..2] {
+        assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+        assert_eq!(reply.answers.len(), 1);
+        assert!(!reply.metadata.truncation);
+    }
+    for reply in &replies[2..] {
+        assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+        assert!(reply.metadata.truncation);
+        assert!(reply.answers.is_empty());
+    }
+}
+
+#[tokio::test]
+async fn udp_answers_over_the_rate_with_slip_0_are_not_sent() {
+    let zone = limited(|r| {
+        r.responses_per_second = 1;
+        r.slip = 0;
+    });
+    let (server, _cancel) = running(zone).await;
+
+    let first = DnsProbe::udp_within(server, &apex_soa(), Duration::from_secs(5)).await;
+    let second = DnsProbe::udp_within(server, &apex_soa(), Duration::from_millis(500)).await;
+
+    assert!(first.is_some());
+    assert!(second.is_none());
+}
+
+#[tokio::test]
+async fn refused_answers_draw_on_the_error_bucket() {
+    let zone = limited(|r| {
+        r.errors_per_second = 1;
+        r.slip = 1;
+    });
+    let (server, _cancel) = running(zone).await;
+    let request = DnsProbe::query("www.example.com.", RecordType::A)
+        .to_vec()
+        .expect("encodes");
+
+    let first = over_udp(server, &request).await;
+    let second = over_udp(server, &request).await;
+
+    assert_eq!(first.metadata.response_code, ResponseCode::Refused);
+    assert!(!first.metadata.truncation);
+    assert_eq!(second.metadata.response_code, ResponseCode::Refused);
+    assert!(second.metadata.truncation);
+}
+
+// A resolver handed TC=1 retries over TCP, and must get the answer there.
+#[tokio::test]
+async fn tcp_is_never_rate_limited() {
+    let zone = limited(|r| r.responses_per_second = 1);
+    let (server, _cancel) = running(zone).await;
+
+    for _ in 0..4 {
+        let reply = Message::from_vec(&DnsProbe::tcp(server, &apex_soa()).await).expect("decodes");
+        assert_eq!(reply.answers.len(), 1);
+        assert!(!reply.metadata.truncation);
+    }
+}
+
+// Secondaries poll the SOA over UDP with the transfer key.
+#[tokio::test]
+async fn a_signed_udp_query_is_never_rate_limited() {
+    let mut config = PlayFixture::with_secondary(
+        vec![IpAddr::V4(Ipv4Addr::LOCALHOST)],
+        "127.0.0.1:9".parse().expect("an address"),
+    );
+    config.dns.rate_limit.responses_per_second = 1;
+    let zone = PlayZone::new_shared(PlayFixture::ZONE.to_string(), config.dns);
+    let (server, _cancel) = running(zone).await;
+
+    for _ in 0..4 {
+        let request = DnsProbe::signed_query(
+            "play.bedrockvc.stream.",
+            RecordType::SOA,
+            &PlayFixture::signer(),
+        );
+        let reply = over_udp(server, &request).await;
+        assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+        assert_eq!(reply.answers.len(), 1);
+        assert!(!reply.metadata.truncation);
+    }
+}
+
+// RFC 8482: ANY gets one RRset, so the apex never answers with its largest response.
+#[tokio::test]
+async fn an_any_query_at_the_apex_answers_the_soa_alone() {
+    let zone = zone();
+    zone.load(Vec::new(), 7);
+    let (server, _cancel) = running(zone).await;
+
+    let reply = DnsProbe::ask(server, "play.bedrockvc.stream.", RecordType::ANY).await;
+
+    assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(reply.answers.len(), 1);
+    assert!(matches!(&reply.answers[0].data, RData::SOA(soa) if soa.serial == 7));
 }
 
 #[tokio::test]

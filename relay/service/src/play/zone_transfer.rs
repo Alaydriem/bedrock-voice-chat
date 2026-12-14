@@ -1,8 +1,9 @@
 use std::net::IpAddr;
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use common::curia;
+use common::logging::LogThrottle;
 use hickory_proto::op::{Edns, Header, HeaderCounts, Metadata, ResponseCode};
 use hickory_proto::rr::rdata::TSIG;
 use hickory_proto::rr::rdata::tsig::{TsigAlgorithm, make_tsig_record};
@@ -27,6 +28,8 @@ pub struct PlayZoneTransfer {
     zone: Arc<PlayZone>,
     dns: PlayDnsConfig,
     signer: Option<TSigner>,
+    // A send fails per packet when the peer is gone, so the line is logged once per interval.
+    send_log: LogThrottle,
 }
 
 impl PlayZoneTransfer {
@@ -35,6 +38,7 @@ impl PlayZoneTransfer {
     const MESSAGE_BUDGET: usize = 15 * 1024;
     // Advertised for responses to a request that carried EDNS.
     const EDNS_PAYLOAD: u16 = 1232;
+    const LOG_INTERVAL: Duration = Duration::from_secs(60);
 
     pub fn new(zone: Arc<PlayZone>, dns: PlayDnsConfig) -> Self {
         let signer = dns.tsig.as_ref().and_then(|tsig| match tsig.signer() {
@@ -45,7 +49,12 @@ impl PlayZoneTransfer {
             }
         });
 
-        Self { zone, dns, signer }
+        Self {
+            zone,
+            dns,
+            signer,
+            send_log: LogThrottle::new(Self::LOG_INTERVAL),
+        }
     }
 
     // `Ok(None)` for an unsigned request, `Ok(Some(mac))` for one signed with the
@@ -117,12 +126,7 @@ impl PlayZoneTransfer {
         code: ResponseCode,
         messages: Vec<(Vec<Record>, Vec<Record>)>,
     ) -> ResponseInfo {
-        let edns = request.edns.as_ref().map(|_| {
-            let mut edns = Edns::new();
-            edns.set_max_payload(Self::EDNS_PAYLOAD);
-            edns.set_version(0);
-            edns
-        });
+        let edns = Self::response_edns(request);
 
         let signer = request_mac.and(self.signer.as_ref());
         let mut previous_mac = request_mac.map(<[u8]>::to_vec).unwrap_or_default();
@@ -174,14 +178,52 @@ impl PlayZoneTransfer {
 
             match result {
                 Ok(info) => last = Some(info),
-                Err(e) => {
-                    curia::warn!("Play DNS response send failed", { "error": e.to_string() });
-                    return Self::failed(request);
-                }
+                Err(e) => return self.send_failed(request, &e),
             }
         }
 
         last.unwrap_or_else(|| Self::failed(request))
+    }
+
+    // One empty, unsigned message with TC set: a real client retries over TCP, and a
+    // spoofed victim receives no more bytes than were sent.
+    pub async fn respond_truncated<R: ResponseHandler>(
+        &self,
+        request: &Request,
+        handle: &mut R,
+        authoritative: bool,
+        code: ResponseCode,
+    ) -> ResponseInfo {
+        let edns = Self::response_edns(request);
+
+        let mut metadata = Metadata::response_from_request(&request.metadata);
+        metadata.authoritative = authoritative;
+        metadata.response_code = code;
+        metadata.truncation = true;
+
+        let response = MessageResponseBuilder::new(&request.queries, edns.as_ref()).build(
+            metadata,
+            std::iter::empty(),
+            std::iter::empty(),
+            std::iter::empty(),
+            std::iter::empty(),
+        );
+
+        match handle.send_response(response).await {
+            Ok(info) => info,
+            Err(e) => self.send_failed(request, &e),
+        }
+    }
+
+    // The header of a response that is not sent.
+    pub fn unsent(request: &Request, code: ResponseCode) -> ResponseInfo {
+        let mut metadata = Metadata::response_from_request(&request.metadata);
+        metadata.response_code = code;
+
+        ResponseInfo::from(Header {
+            metadata,
+            counts: HeaderCounts::default(),
+        })
     }
 
     // The TSIG record for one message and the MAC the next message chains to.
@@ -232,14 +274,25 @@ impl PlayZoneTransfer {
             .any(|secondary| secondary.transfer_from.contains(&source))
     }
 
-    fn failed(request: &Request) -> ResponseInfo {
-        let mut metadata = Metadata::response_from_request(&request.metadata);
-        metadata.response_code = ResponseCode::ServFail;
-
-        ResponseInfo::from(Header {
-            metadata,
-            counts: HeaderCounts::default(),
+    // Advertised only when the request carried EDNS.
+    fn response_edns(request: &Request) -> Option<Edns> {
+        request.edns.as_ref().map(|_| {
+            let mut edns = Edns::new();
+            edns.set_max_payload(Self::EDNS_PAYLOAD);
+            edns.set_version(0);
+            edns
         })
+    }
+
+    fn send_failed(&self, request: &Request, error: &impl std::fmt::Display) -> ResponseInfo {
+        if let Some(suppressed) = self.send_log.should_log() {
+            curia::warn!("Play DNS response send failed", { "error": error.to_string(), "suppressed": suppressed.to_string() });
+        }
+        Self::failed(request)
+    }
+
+    fn failed(request: &Request) -> ResponseInfo {
+        Self::unsent(request, ResponseCode::ServFail)
     }
 
     fn now() -> u64 {

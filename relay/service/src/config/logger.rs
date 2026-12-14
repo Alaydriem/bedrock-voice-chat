@@ -38,14 +38,17 @@ impl Default for LoggerConfig {
 impl LoggerConfig {
     // Directives rather than a bare level, so the noisiest dependencies can be held
     // down without silencing the registry's own lines. iroh and its transport log
-    // heavily below `info` and bury everything an operator needs.
+    // heavily below `info` and bury everything an operator needs. hickory-server logs
+    // per packet, two `info` lines per answer and a `warn` per spoofed source it cannot
+    // answer, so anyone who can send a datagram could write to the log; it is held to
+    // `error`. A DNS server that stops is still reported, by the registry itself.
     pub fn directives(&self) -> String {
         match self.level.to_lowercase().as_str() {
             "trace" => "trace,iroh=debug,iroh_quinn=debug,netwatch=debug".to_string(),
             "debug" => "debug,iroh=info,iroh_quinn=info,netwatch=info".to_string(),
-            "warn" => "warn".to_string(),
+            "warn" => "warn,hickory_server=error".to_string(),
             "error" => "error".to_string(),
-            _ => "info,iroh=warn,iroh_quinn=warn,netwatch=warn".to_string(),
+            _ => "info,iroh=warn,iroh_quinn=warn,netwatch=warn,hickory_server=error".to_string(),
         }
     }
 }

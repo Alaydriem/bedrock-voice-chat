@@ -3,7 +3,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bvc_relay_service::config::{
-    PlayCaConfig, PlayConfig, PlayDnsConfig, PlaySecondaryConfig, PlayTsigConfig,
+    PlayCaConfig, PlayConfig, PlayDnsConfig, PlayDnsRateLimitConfig, PlayDnsTcpConfig,
+    PlaySecondaryConfig, PlayTsigConfig,
 };
 use bvc_relay_service::play::{PlayPreflightLimiter, PlayPreflightService};
 use bvc_relay_service::validation::AddressProbe;
@@ -48,6 +49,8 @@ impl PlayFixture {
                 secondaries: Vec::new(),
                 tsig: None,
                 notify_delay_secs: 5,
+                rate_limit: PlayDnsRateLimitConfig::default(),
+                tcp: PlayDnsTcpConfig::default(),
             },
             ca: PlayCaConfig {
                 intermediate_cert: String::new(),
