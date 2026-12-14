@@ -1,6 +1,6 @@
 {
-  "latest": 2239,
-  "released_latest": 2225,
+  "latest": 2272,
+  "released_latest": 2259,
   "versions": [
     {
       "protocol": 422,
@@ -160,6 +160,30 @@
     },
     {
       "protocol": 2239,
+      "client_version": null,
+      "has_codec": true,
+      "released": false
+    },
+    {
+      "protocol": 2250,
+      "client_version": null,
+      "has_codec": true,
+      "released": false
+    },
+    {
+      "protocol": 2259,
+      "client_version": "1.26.70",
+      "has_codec": true,
+      "released": true
+    },
+    {
+      "protocol": 2269,
+      "client_version": null,
+      "has_codec": true,
+      "released": false
+    },
+    {
+      "protocol": 2272,
       "client_version": null,
       "has_codec": true,
       "released": false
