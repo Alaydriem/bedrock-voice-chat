@@ -1,3 +1,10 @@
+# [1.0.0-beta.35](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.34...v1.0.0-beta.35) (2026-12-14)
+
+
+### Features
+
+* beta-next force release ([4cb1af5](https://github.com/Alaydriem/bedrock-voice-chat/commit/4cb1af5d5d7396b80652b0b34d7783ad24157ce5))
+
 # [1.0.0-beta.34](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.33...v1.0.0-beta.34) (2026-12-14)
 
 # [1.0.0-beta.33](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.32...v1.0.0-beta.33) (2026-12-13)
