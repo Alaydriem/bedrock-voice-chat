@@ -48,6 +48,7 @@ Use 3840 by 2160 in OBS, also when you stream at 1080p. An overlay that OBS scal
 
 ## Blank overlay
 
+- **Check the WebSocket server.** See [WebSocket API](/wiki/creator/websocket-api/) for the server settings and the key.
 - **Check the key.** If the key is wrong, the page shows a message instead of the overlay. Open the URL in a normal browser to read the message.
 - **Check the port.** If a different program uses the port, Bedrock Voice Chat uses a different port. The URL in **Settings → WebSocket server** always contains the port in use.
 - **Check that Bedrock Voice Chat is running.** The overlay dims when the connection to the app stops. It connects again when the app starts.

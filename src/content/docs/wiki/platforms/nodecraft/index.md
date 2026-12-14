@@ -14,21 +14,20 @@ Sign up through [nodecraft.com/r/alaydriem](https://nodecraft.com/r/alaydriem) t
 
 ## Requirements
 
-- A Nodecraft server.
-- A name for the BVC server, with a TLS certificate. Bedrock Voice Chat does not work with an IP address or with the Nodecraft host name. Choose one:
-  - A [play name](/wiki/server/tls/#play-name). BVC gives the server a name and its certificate. You need no domain.
-  - Your own domain, with a DNS provider that BVC can use to get a certificate. The guides use Cloudflare. See [TLS certificates](/wiki/server/tls/).
+- A Nodecraft Pro server.
+
+This setup needs Bedrock Voice Chat 1.0.0-beta.30 or later. To use your own domain instead, see [Domains and certificates](/wiki/server/tls/#your-own-domain).
 
 ## Server type
 
 | Server type | BVC server | Guide |
 |---|---|---|
+| **Bedrock** (recommended for Bedrock) | Started by the BVC launcher | [Bedrock on Nodecraft](/wiki/platforms/nodecraft/bedrock/) |
+| **PowerNukkitX** | Embedded in the plugin | [PowerNukkitX on Nodecraft](/wiki/platforms/nodecraft/powernukkitx/) |
 | **Fabric** | Embedded in the mod | [Fabric on Nodecraft](/wiki/platforms/nodecraft/fabric/) |
 | **PaperMC** | Embedded in the plugin | [PaperMC on Nodecraft](/wiki/platforms/nodecraft/papermc/) |
-| **PowerNukkitX** | Embedded in the plugin | [PowerNukkitX on Nodecraft](/wiki/platforms/nodecraft/powernukkitx/) |
-| **Bedrock** | Started by the BVC launcher | [Bedrock on Nodecraft](/wiki/platforms/nodecraft/bedrock/) |
 
-The Java guides use the [embedded mode](/wiki/server/java-mod/#external-or-embedded-server) of the mod. The BVC server runs inside the Minecraft server and uses the ports of the Nodecraft server.
+The Java guides use the [embedded mode](/wiki/reference/java-mod/#embedded-mode) of the mod. BVC server runs inside the Minecraft server and uses the ports of the Nodecraft server.
 
 ## Support
 

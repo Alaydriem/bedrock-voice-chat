@@ -1,6 +1,8 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
 
+import { expandIncludes } from '../../plugins/includes.mjs';
+
 /**
  * Serves the raw markdown of every wiki page at the same URL with `.md`
  * appended: /wiki/server/tls/ also answers at /wiki/server/tls.md
@@ -31,7 +33,7 @@ export const GET: APIRoute = ({ props }) => {
   front.push(`source: https://www.bedrockvoicechat.com/${entry.id.replace(/\/?index$/, '')}/`);
   front.push('---', '');
 
-  return new Response(front.join('\n') + (entry.body ?? ''), {
+  return new Response(front.join('\n') + expandIncludes(entry.body ?? ''), {
     headers: {
       'Content-Type': 'text/markdown; charset=utf-8',
     },

@@ -8,7 +8,7 @@ sidebar:
 
 On Java, all BVC commands start with `/bvc` and a space. Type `/bvc ` and press Tab to complete the rest.
 
-These commands need the [Java mod](/wiki/server/java-mod/) on a Fabric or PaperMC server, or the [PowerNukkitX plugin](/wiki/server/powernukkitx/). The BVC app must be open and signed in. The commands are the same on all three. On PowerNukkitX, players type them in the Bedrock chat.
+These commands need the [Java mod](/wiki/reference/java-mod/) on a Fabric or PaperMC server, or the [PowerNukkitX plugin](/wiki/server/powernukkitx/). The BVC app must be open and signed in. The commands are the same on all three. On PowerNukkitX, players type them in the Bedrock chat.
 
 ## Your own audio
 
@@ -68,7 +68,7 @@ Only a player can run `/bvc disc`. To give a disc from the server console, use t
 
 These commands are for server operators. You can run them only from the server console. Players and command blocks cannot run or see them.
 
-They need the [embedded server](/wiki/server/java-mod/#external-or-embedded-server). With an external server, run [`admin bootstrap`](/wiki/server/players-and-permissions/#bootstrapping-the-first-admin) on the BVC host.
+They need the [embedded server](/wiki/reference/java-mod/#embedded-mode). With an external server, run [`admin bootstrap`](/wiki/server/players-and-permissions/#bootstrapping-the-first-admin) on the BVC host.
 
 | Command | Result |
 |---|---|

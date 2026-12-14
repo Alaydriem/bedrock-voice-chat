@@ -12,7 +12,7 @@ sidebar:
 
 **BVC does not accept the URL.** You are probably using the Minecraft server address. The server URL is the address of the **BVC server**. See [signing in](/wiki/player/signing-in/).
 
-**Sign-in does not finish.** The BVC server may be down. Ask your server operator to check that the BVC server is running.
+**Sign-in does not finish.** BVC server may be down. Ask your server operator to check that BVC server is running.
 
 ## I signed in but hear nobody
 

@@ -11,10 +11,14 @@ Check a Bedrock Voice Chat deployment from the outside in. Do the checks in orde
 ## 1. Server reachability
 
 ```bash
-curl https://example.bedrockvc.stream/api/config
+curl https://bvc.example.com:28280/api/config
 ```
 
-If the response is JSON, the process is running, TLS is valid, and TCP/443 is open.
+If the response is JSON, the process is running, TLS is valid, and TCP/28280 is open.
+
+:::note
+With the [default configuration](/wiki/server/tls/#play-name) (`play {}`), only the BVC apps and mods trust the certificate. `curl` and browsers report a certificate error even when the server works. Check the server log for the line `Play name assigned`, then sign in with the BVC app.
+:::
 
 If the response is not JSON, the problem is in the server, its network, or its certificate.
 
@@ -22,21 +26,36 @@ If the response is not JSON, the problem is in the server, its network, or its c
 |---|---|
 | Connection refused | The server is not running, or the port is not published. |
 | Timeout | Firewall or port forwarding. |
-| Certificate error | See [TLS](/wiki/server/tls/). A self-signed certificate does not work. |
+| Certificate error | See [Domains and certificates](/wiki/server/tls/). A self-signed certificate does not work. |
 | 404 | A different service is listening on that address. |
+
+### Default configuration
+
+:::note[Bedrock Voice Chat 1.0.0-beta.30 or later]
+The default configuration (`play {}`) needs Bedrock Voice Chat 1.0.0-beta.30 or later.
+:::
+
+| Symptom | Cause |
+|---|---|
+| No `Play name assigned` line in the log | BVC cannot reach the server's TCP port from the internet. Open or forward it. Behind carrier-grade NAT, use a host with a public IP address. |
+| The log says the address is private or wrong | BVC sees the server at a different IP address from the one players use. Set `address` in the `play` block to the server's public IP address. See [reachability](/wiki/server/tls/#reachability). |
+| The server does not start | The server is older than 1.0.0-beta.30, or `address` is a private address or a hostname. |
+| `play:` in YAML does nothing | Write `play: {}` with the braces. |
+| A Bedrock Addon on another machine, or on Aternos, cannot connect | The Addon trusts only public certificates. Use your own domain. See [when you need a domain](/wiki/server/tls/#when-you-need-a-domain). |
+| Players lost the server | The server got a new address. The log says so. Give your players the new address. |
 
 ## 2. UDP port
 
-HTTP uses TCP/443. Voice uses QUIC on UDP/28280. If TCP/443 is open and UDP/28280 is closed, sign-in works and HTTP checks pass, but nobody hears audio.
+HTTP uses TCP/28280. Voice uses QUIC on UDP/28280. If TCP is open and UDP is closed, sign-in works and HTTP checks pass, but nobody hears audio.
 
 Make sure that UDP/28280 is published and reachable. Test it separately from TCP. In Docker, publish `-p 28280:28280/udp`.
 
-When a client's network blocks UDP, the client sends voice over WebSocket on TCP/443.
+When a client's network blocks UDP, the client sends voice over WebSocket on TCP/28280.
 
 ## 3. Addon position updates
 
 ```bash
-curl -H "Authorization: Bearer <your token>" https://example.bedrockvc.stream/api/position
+curl -H "Authorization: Bearer <your token>" https://bvc.example.com:28280/api/position
 ```
 
 If the response lists players, the game server, the Addon and BVC all work. If the list is empty, the game server does not send positions.
@@ -58,7 +77,7 @@ A player can sign in only after they join your game server once, or after an adm
 
 **Sign-in works, but there is no audio.** The cause is usually a closed UDP port. Go back to step 2.
 
-**Audio works for some players and not for others.** The networks of those players probably block UDP. Make sure that TCP/443 is open for the WebSocket fallback.
+**Audio works for some players and not for others.** The networks of those players probably block UDP. Make sure that TCP/28280 is open for the WebSocket fallback.
 
 **Everything worked, then stopped after a Minecraft update.** This affects only Realms and other hosts that use the no-net Addon. See [version support](/wiki/platforms/version-support/).
 

@@ -1,39 +1,37 @@
 ---
 title: Running a server
-description: What you need to add BVC to your Minecraft server, and the order to do it in.
+description: Pick your platform. Each guide has every step to add Bedrock Voice Chat to your server.
 sidebar:
   label: Overview
   order: 1
 ---
 
-To add Bedrock Voice Chat to your Minecraft server, run the BVC server and install one Addon or mod.
+Bedrock Voice Chat needs three things: BVC server, an Addon or mod on your game server, and the app on each player's device. Pick your platform. Its guide sets up the first two.
 
-## BVC server
+<div class="bvc-tiles not-content">
+<a class="bvc-tile bvc-tile--feature" href="/wiki/platforms/nodecraft/"><span class="bvc-tile__name">Don't have a server yet?</span><span class="bvc-tile__text">Nodecraft runs your Minecraft server and BVC together, for Bedrock and Java.</span><span class="bvc-tile__fact">Follow the Nodecraft guide</span></a>
+</div>
 
-The BVC server is a standalone Rust program. Run it in Docker, or run the native binary. It is not a Minecraft plugin and does not run inside your game server. Most commercial Minecraft hosts do not let you run it next to the game server. Run it on a VPS, a dedicated server, or a cluster.
+## Bedrock Edition
 
-On Bedrock Dedicated Server, the game server side is an Addon. On Java, it is a Fabric or Paper mod. On PowerNukkitX, it is a plugin. The Addon, the mod or the plugin sends player positions to the BVC server over HTTP.
+<div class="bvc-tiles not-content">
+<a class="bvc-tile" href="/wiki/server/bds/"><span class="bvc-tile__name">Bedrock Dedicated Server</span><span class="bvc-tile__text">The Addon. BVC runs next to BDS on the same machine.</span><span class="bvc-tile__fact">No domain needed</span></a>
+<a class="bvc-tile" href="/wiki/server/aternos/"><span class="bvc-tile__name">Aternos</span><span class="bvc-tile__text">The Addon on Aternos. BVC runs on your own machine.</span><span class="bvc-tile__fact bvc-tile__fact--warn">Domain required</span></a>
+<a class="bvc-tile" href="/wiki/server/realms/"><span class="bvc-tile__name">Realms</span><span class="bvc-tile__text">The no-net Addon and the BVC app. BVC runs on your own machine.</span><span class="bvc-tile__fact">No domain needed</span></a>
+<a class="bvc-tile" href="/wiki/server/powernukkitx/"><span class="bvc-tile__name">PowerNukkitX</span><span class="bvc-tile__text">A plugin. BVC runs inside your server.</span><span class="bvc-tile__fact">No domain needed</span></a>
+</div>
 
-The Java mod and the PowerNukkitX plugin can also run BVC inside the game server's JVM. You then do not need a separate BVC service. Use this for small servers that run all the time. Do not use it on low-end hosts or on hosts that suspend idle servers.
+## Java Edition
 
-## Installation order
+<div class="bvc-tiles not-content">
+<a class="bvc-tile" href="/wiki/server/fabric/"><span class="bvc-tile__name">Fabric</span><span class="bvc-tile__text">A mod. BVC runs inside your server. Geyser, Floodgate and Simple Voice Chat included.</span><span class="bvc-tile__fact">No domain needed</span></a>
+<a class="bvc-tile" href="/wiki/server/paper/"><span class="bvc-tile__name">Paper</span><span class="bvc-tile__text">A plugin. BVC runs inside your server. Geyser, Floodgate and Simple Voice Chat included.</span><span class="bvc-tile__fact">No domain needed</span></a>
+</div>
 
-Do these steps in order. If you do them out of order, a new installation can appear to do nothing.
+## Not listed?
 
-1. [Install the BVC server](/wiki/server/installation/). You need a host that clients can reach, and a TLS certificate. BVC can get and renew the certificate itself. See [TLS](/wiki/server/tls/).
-2. Install the [Bedrock Addon](/wiki/server/bedrock-addon/), the [Java mod](/wiki/server/java-mod/), or the [PowerNukkitX plugin](/wiki/server/powernukkitx/). Set it to the address of the BVC server.
-3. Let your players in. A player can sign in after they join your game server once, or after you [add them](/wiki/server/players-and-permissions/).
-4. Send your players to [Downloads](/wiki/start/downloads/).
-
-## References
-
-| Page | Contents |
-|---|---|
-| [BDS Addon](/wiki/server/bedrock-addon/) | The pack for Bedrock Dedicated Servers and Aternos. |
-| [No-net Addon](/wiki/server/nonet-addon/) | The pack for Realms and hosts without `@minecraft/server-net`. |
-| [PowerNukkitX](/wiki/server/powernukkitx/) | The plugin for PowerNukkitX servers. |
-| [Docker](/wiki/server/docker/) | Compose, volumes, health checks, configuration from environment variables. |
-| [Monitoring](/wiki/server/monitoring/) | Prometheus metrics, health endpoints, logs. |
-| [Troubleshooting](/wiki/server/troubleshooting/) | Problems seen from the operator side. |
-
-Realms, hosts without `@minecraft/server-net` and consoles need more setup. Start at [Where BVC works](/wiki/platforms/).
+- Other hosts and setups: [Where BVC works](/wiki/platforms/).
+- Your own domain or certificate: [Domains and certificates](/wiki/server/tls/).
+- Questions: [FAQ](/wiki/start/faq/). Every setting: [reference](/wiki/reference/).
+- Updating from an older release: [Upgrading](/wiki/upgrading/).
+- Every download in one place: [Server downloads](/wiki/reference/server-downloads/).

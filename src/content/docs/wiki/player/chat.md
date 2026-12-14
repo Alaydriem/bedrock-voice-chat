@@ -54,10 +54,10 @@ The message box shows the reason:
 
 ## For server operators
 
-Chat needs no setup on the BVC server. To turn chat off, see [`server.features`](/wiki/reference/configuration/#serverfeatures). For the game server setup, see the [Bedrock Addon](/wiki/server/bedrock-addon/), [Fabric](/wiki/server/java-mod/fabric/#chat-sync) or [PaperMC](/wiki/server/java-mod/papermc/#chat-sync) page.
+Chat needs no setup on BVC server. To turn chat off, see [`server.features`](/wiki/reference/configuration/#serverfeatures). For the game server setup, see the [Bedrock Addon](/wiki/reference/bedrock-addon/) or [Java mod](/wiki/reference/java-mod/#chat-sync) reference.
 
 ## Privacy
 
-The BVC server sends chat messages and does not store them. It stores a list of the worlds where it saw each player. Each entry has the player, the world, and the time. BVC uses this list to show the world list.
+BVC server sends chat messages and does not store them. It stores a list of the worlds where it saw each player. Each entry has the player, the world, and the time. BVC uses this list to show the world list.
 
 All players in the world can read your messages.

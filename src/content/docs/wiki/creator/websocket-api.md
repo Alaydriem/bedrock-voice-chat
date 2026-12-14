@@ -101,7 +101,7 @@ For a [Private Group](/wiki/player/groups/#private-groups), `joingroup` opens th
 
 ## Connect to a world
 
-`targets` lists the worlds that this client can join: saved servers, servers that the BVC server advertises, and your Realms. Each entry has an opaque `id`, a `name`, and a `kind` of `proxy` or `realm`.
+`targets` lists the worlds that this client can join: saved servers, servers that BVC server advertises, and your Realms. Each entry has an opaque `id`, a `name`, and a `kind` of `proxy` or `realm`.
 
 `connect` takes an `id` from that list. **Send the `id`, not the list position.** The list can change between `targets` and `connect`.
 

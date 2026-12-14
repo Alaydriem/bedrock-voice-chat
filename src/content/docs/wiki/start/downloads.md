@@ -1,52 +1,31 @@
 ---
-title: Downloads
-description: Every BVC download — client apps, the server, Addons, and companion tools.
+title: Get the app
+description: Download the Bedrock Voice Chat app for Android, iPhone, iPad, Windows, macOS or Linux.
 sidebar:
-  label: Downloads
+  label: Get the app
   order: 1
 ---
 
-## Client app
+Pick your device. When the app is installed, [sign in](/wiki/player/signing-in/).
 
-The Bedrock Voice Chat app lets you talk to other players in Minecraft Bedrock and Java Edition. It uses your microphone and speakers.
+## Phone and tablet
 
-| Platform | Where |
-|---|---|
-| **Windows** | [Microsoft Store](https://apps.microsoft.com/detail/9npxjk015fvt?hl=en-US&gl=US), or [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases). |
-| **Linux** | `.deb` and AppImage on [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases). |
-| **macOS** | [TestFlight](https://testflight.apple.com/join/JSG7bVqC). One build is for macOS and iOS. |
-| **iOS / iPadOS** | [TestFlight](https://testflight.apple.com/join/JSG7bVqC). |
-| **Android** | [Google Play Beta](https://play.google.com/store/apps/details?id=com.alaydriem.bvc.client). |
+<div class="bvc-tiles not-content">
+<a class="bvc-tile" href="https://play.google.com/store/apps/details?id=com.alaydriem.bvc.client"><span class="bvc-tile__name">Android</span><span class="bvc-tile__fact">Google Play Beta</span></a>
+<a class="bvc-tile" href="https://testflight.apple.com/join/JSG7bVqC"><span class="bvc-tile__name">iPhone and iPad</span><span class="bvc-tile__fact">TestFlight</span></a>
+<a class="bvc-tile bvc-tile--feature" href="/wiki/platforms/console-and-mobile/"><span class="bvc-tile__name">Playing on Xbox, PlayStation or Switch?</span><span class="bvc-tile__text">Use the app on a phone or tablet next to the console. It is your microphone and speaker.</span><span class="bvc-tile__fact">Console and mobile</span></a>
+</div>
 
-:::tip
-Console players on Xbox, PlayStation and Switch use the mobile app on a phone or tablet. The phone or tablet is the microphone and speaker. See [console and mobile](/wiki/platforms/console-and-mobile/).
+## Computer
 
-There is no Bedrock Voice Chat app for consoles. To help fund a console app, support Bedrock Voice Chat on Patreon or as a YouTube member.
-:::
+<div class="bvc-tiles bvc-tiles--three not-content">
+<a class="bvc-tile" href="https://apps.microsoft.com/detail/9npxjk015fvt?hl=en-US&gl=US"><span class="bvc-tile__name">Windows</span><span class="bvc-tile__fact">Microsoft Store</span></a>
+<a class="bvc-tile" href="https://testflight.apple.com/join/JSG7bVqC"><span class="bvc-tile__name">macOS</span><span class="bvc-tile__fact">TestFlight</span></a>
+<a class="bvc-tile" href="https://github.com/Alaydriem/bedrock-voice-chat/releases"><span class="bvc-tile__name">Linux</span><span class="bvc-tile__fact">GitHub Releases</span></a>
+</div>
 
-## Server
+Linux builds are `.deb` and AppImage. Windows builds are also on [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases).
 
-| Download | Where |
-|---|---|
-| BVC server | [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) |
-| Container image | `ghcr.io/alaydriem/bedrock-voice-chat/server` |
+## Next: sign in
 
-See [Installing the BVC server](/wiki/server/installation/).
-
-## Server Addons and mods
-
-| Type | Where |
-|---|---|
-| Bedrock Addon | For Bedrock Dedicated Server and Aternos. [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) (releases with a tag that starts with `mods-`) or [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/bedrock-voice-chat). |
-| Realms / no-net Addon | For Realms and other hosts that do not allow the `@minecraft/server-net` module. [GitHub Releases](https://github.com/Alaydriem/bedrock-voice-chat/releases) (releases with a tag that starts with `mods-`) or [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/bedrock-voice-chat-for-realms). |
-| Fabric and PaperMC | [Modrinth](https://modrinth.com/mod/bedrock-voice-chat). |
-
-:::tip
-To find the Addon that your host needs, see [Where BVC works](/wiki/platforms/).
-:::
-
-## Companion apps
-
-| App | Where |
-|---|---|
-| Stream Deck plugin | [Elgato Marketplace](https://marketplace.elgato.com/product/bedrock-voice-chat-c5a151d6-3669-487f-9548-bfe689e50203) |
+[Sign in](/wiki/player/signing-in/) with your Xbox account and the address of your server's BVC server.

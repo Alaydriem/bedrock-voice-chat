@@ -18,10 +18,12 @@ To help fund a console app, support Bedrock Voice Chat on Patreon or as a YouTub
 
 ## Get the app
 
-- **Android**: [Google Play](https://play.google.com/store/apps/details?id=com.alaydriem.bvc.client), open beta.
-- **iOS / iPadOS**: [TestFlight](https://testflight.apple.com/join/JSG7bVqC).
+<div class="bvc-tiles not-content">
+<a class="bvc-tile" href="https://play.google.com/store/apps/details?id=com.alaydriem.bvc.client"><span class="bvc-tile__name">Android</span><span class="bvc-tile__fact">Google Play Beta</span></a>
+<a class="bvc-tile" href="https://testflight.apple.com/join/JSG7bVqC"><span class="bvc-tile__name">iPhone and iPad</span><span class="bvc-tile__fact">TestFlight</span></a>
+</div>
 
-Sign in with the Xbox account that you play on.
+[Sign in](/wiki/player/signing-in/) with the Xbox account that you play on.
 
 ## On a Bedrock Dedicated Server
 
@@ -53,7 +55,7 @@ Do **not** enter your Realm or server address directly. If you do, Minecraft wor
 
 ## Playing on mobile
 
-If you play Minecraft on a phone or tablet, follow the steps on the [Realms](/wiki/platforms/realms/) and [hosts without server-net](/wiki/platforms/no-net-hosts/) pages. They are the same as on desktop.
+If you play Minecraft on a phone or tablet, follow the steps on the [Realms](/wiki/server/realms/) and [hosts without server-net](/wiki/platforms/no-net-hosts/) pages. They are the same as on desktop.
 
 ## Recording
 

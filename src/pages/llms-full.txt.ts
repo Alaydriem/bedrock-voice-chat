@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 
+import { expandIncludes } from '../plugins/includes.mjs';
+
 /** The whole wiki as one document, for agents that prefer one request to forty. */
 const SITE = 'https://www.bedrockvoicechat.com';
 
@@ -34,7 +36,7 @@ export const GET: APIRoute = async () => {
     const url = `${SITE}/${entry.id.replace(/\/?index$/, '')}`;
     out.push(`# ${entry.data.title}`, '');
     if (entry.data.description) out.push(`> ${entry.data.description}`, '');
-    out.push(`Source: ${url}`, '', (entry.body ?? '').trim(), '', '---', '');
+    out.push(`Source: ${url}`, '', expandIncludes(entry.body ?? '').trim(), '', '---', '');
   }
 
   return new Response(out.join('\n'), {

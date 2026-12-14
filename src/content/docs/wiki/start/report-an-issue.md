@@ -26,9 +26,9 @@ The troubleshooting pages have fixes for the most common problems.
 **If you run a server:**
 
 - The output of `curl https://<your-server>/api/config`.
-- If the UDP voice port is open, as well as TCP/443. A closed UDP port is the most common cause of missing audio.
+- If the UDP voice port is open, as well as TCP/28280. A closed UDP port is the most common cause of missing audio.
 - If `curl -H "Authorization: Bearer <token>" https://<your-server>/api/position` returns data. `<token>` is the value of `server.minecraft.access_token`.
-- How you run the BVC server: Docker, directly on the host, or inside the Java mod.
+- How you run BVC server: Docker, directly on the host, or inside the Java mod.
 
 **If the app crashed:** tell us what you were doing, and if the crash happens again. Attach the log file if you have it.
 

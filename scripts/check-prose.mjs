@@ -61,6 +61,18 @@ const RULES = [
     re: /\b(this page(?! is for\b)|what follows|the (section|page) below|as (mentioned|described) above|restate[sd]?|generated from (the )?source)\b/gi,
   },
   {
+    id: 'the-bvc-server',
+    hint: 'Write "BVC server", without "the". A possessive or a compound ("the BVC server log") is fine.',
+    re: /\bthe BVC server\b(?!['’]s|\s+(log|logs|terminal|directory|address|URL|config|configuration)\b)/gi,
+  },
+  {
+    id: 'filler',
+    hint: 'Cut it. It does not change what the reader types or clicks.',
+    // Phrases the operator removed by hand. Add to this list when another one is
+    // caught in review, so it cannot come back.
+    re: /\b(you need no domain|the error does not name|BVC checks that it can reach)\b/gi,
+  },
+  {
     id: 'moralizing',
     hint: 'Give the instruction directly.',
     // `be sure to` survives inside an aside. A :::caution or :::tip exists to

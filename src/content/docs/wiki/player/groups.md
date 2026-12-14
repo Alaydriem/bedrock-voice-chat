@@ -42,9 +42,19 @@ In a group, you hear all group members at full volume. You also hear players nea
 
 In a Private Group, players near you cannot hear you. You still hear them.
 
+## Simple Voice Chat groups
+
+On a Java server with Simple Voice Chat, groups in the BVC app and in Simple Voice Chat are linked. A group you create in the app also shows in Simple Voice Chat, and Java players there can join it. A group made in Simple Voice Chat shows in the app.
+
+- A Private Group never shows in Simple Voice Chat.
+- A Simple Voice Chat group with a password, or a hidden one, never shows in the app.
+- If you play Java with the BVC app open, join groups in the app, not in the Simple Voice Chat menu.
+
+See [Simple Voice Chat groups](/wiki/server/java-mod/integrations/simple-voice-chat/#groups).
+
 ## Private Groups
 
-A Private Group is end-to-end encrypted. The BVC server cannot hear what its members say.
+A Private Group is end-to-end encrypted. BVC server cannot hear what its members say.
 
 A player cannot join a Private Group alone. A member who is online must admit each new player. The new player and the member both see the same 8-digit code in the BVC app, and both confirm that it matches.
 

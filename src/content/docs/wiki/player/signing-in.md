@@ -17,7 +17,7 @@ The servers that you connect to store your gamertag and profile picture. Bedrock
 Join your Minecraft server in game before you sign in to Bedrock Voice Chat. BVC lets you sign in after the Minecraft server sends you to BVC.
 
 :::caution
-If you play on a Realm, or on another host with the no-net Addon, your server operator **MUST** add you on the BVC server **FIRST**. Then you can sign in.
+If you play on a Realm, or on another host with the no-net Addon, your server operator **MUST** add you on BVC server **FIRST**. Then you can sign in.
 :::
 
 ## Your server URL
@@ -43,3 +43,7 @@ Your server operator gives you this address.
 BVC shows the dashboard. Put on your headphones and play.
 
 <div class="window"><img src="/assets/wiki/signing-in-dashboard.jpg" alt="BVC dashboard immediately after a successful sign-in" /></div>
+
+## Next
+
+See the [player guides](/wiki/player/): voice range, groups, chat, settings and troubleshooting.

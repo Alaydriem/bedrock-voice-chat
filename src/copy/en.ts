@@ -64,7 +64,7 @@ export const en = {
       operator: {
         heading: { lead: 'Five minutes, and', strong: 'your world has voice.' },
         lead: "Add one addon to your world and run one binary next to your server. It's free, you host it yourself, and the source is public, and your world files stay exactly as they are.",
-        cta: { label: 'Read the install guide', href: '/wiki/server/installation/' },
+        cta: { label: 'Read the install guide', href: '/wiki/server/' },
       },
       creator: {
         heading: { lead: 'Powerful', strong: 'creator tools.' },
@@ -97,7 +97,7 @@ export const en = {
     compatibility: {
       eyebrow: 'Compatibility',
       heading: { lead: 'It works with', strong: 'the world you already have.' },
-      body: "Install the Bedrock Addon for your world, the no-net Addon for your Realm or Aternos Server, or the Java mod/plugin for Fabric or PaperMC.",
+      body: "Install the Bedrock Addon for your world or Aternos Server, the no-net Addon for your Realm, or the Java mod/plugin for Fabric or PaperMC.",
       facts: [
         'Bedrock Dedicated Server, Aternos, and any host you control',
         'Realms works through the client.',
@@ -341,7 +341,7 @@ export const en = {
       {
         title: 'Install the addon on your world',
         detail:
-          'Install an .mcpack for Bedrock Dedicated Server, a .mcpack for Realms and Aternos Servers, a mod for Fabric, or a plugin for PaperMC with 2 config file edits.',
+          'Install an .mcpack for Bedrock Dedicated Server and Aternos Servers, a .mcpack for Realms, a mod for Fabric, or a plugin for PaperMC with 2 config file edits.',
         time: '~1 min',
       },
       {
@@ -353,7 +353,7 @@ export const en = {
     ],
     note: "Not the person who runs your server? Send them this section",
     actions: {
-      guide: { label: 'Read the install guide', href: '/wiki/server/installation/' },
+      guide: { label: 'Read the install guide', href: '/wiki/server/' },
       bedrock: {
         label: 'Bedrock addon',
         href: 'https://www.curseforge.com/members/alaydriem/projects',
@@ -416,7 +416,7 @@ export const en = {
       {
         q: 'Does it run on Aternos?',
         a: 'Yes, when paired with BVC server',
-        link: { label: 'Aternos Install Guide', href: 'https://www.bedrockvoicechat.com/wiki/platforms/aternos/' },
+        link: { label: 'Aternos Install Guide', href: 'https://www.bedrockvoicechat.com/wiki/server/aternos/' },
       },
       {
         q: 'Does it work on Realms?',
@@ -430,7 +430,7 @@ export const en = {
       {
         q: 'Do I need to run a server?',
         a: "Yes. Bedrock Voice Chat server is an essential component of BVC that enables voice chat to work. Setup takes less than 5 minutes.",
-        link: { label: 'Install guide', href: '/wiki/server/installation/' },
+        link: { label: 'Install guide', href: '/wiki/server/' },
       },
       {
         q: 'My friend plays on Xbox / PlayStation / Switch. Can they use it?',
@@ -466,7 +466,7 @@ export const en = {
     },
     demo: { label: '', href: '#ladder' },
     download: { label: 'Download', href: '#download' },
-    installGuide: { label: 'Install guide', href: '/wiki/server/installation/' },
+    installGuide: { label: 'Install guide', href: '/wiki/server/' },
   },
 
   discordCallback: {
