@@ -1,10 +1,10 @@
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use hickory_proto::op::{Message, OpCode, Query, ResponseCode};
 use hickory_proto::rr::{Name, RData, Record, RecordType, TSigner};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpStream, UdpSocket};
+use tokio::net::{TcpSocket, TcpStream, UdpSocket};
 
 // A DNS client for tests: raw queries over UDP and TCP, and a zone-transfer reader that
 // checks the TSIG chain of every message.
@@ -23,6 +23,13 @@ impl DnsProbe {
         message
     }
 
+    // A query for `name` signed with `signer`, encoded and ready to send.
+    pub fn signed_query(name: &str, kind: RecordType, signer: &TSigner) -> Vec<u8> {
+        let mut request = Self::query(name, kind);
+        request.finalize(signer, Self::now()).expect("signs");
+        request.to_vec().expect("encodes")
+    }
+
     pub async fn udp(server: SocketAddr, request: &[u8]) -> Vec<u8> {
         let socket = UdpSocket::bind("127.0.0.1:0").await.expect("binds");
         socket.send_to(request, server).await.expect("sends");
@@ -36,10 +43,58 @@ impl DnsProbe {
         buffer
     }
 
+    // `None` when nothing comes back within `wait`.
+    pub async fn udp_within(server: SocketAddr, request: &[u8], wait: Duration) -> Option<Vec<u8>> {
+        let socket = UdpSocket::bind("127.0.0.1:0").await.expect("binds");
+        socket.send_to(request, server).await.expect("sends");
+
+        let mut buffer = vec![0u8; 4096];
+        let (length, _) = tokio::time::timeout(wait, socket.recv_from(&mut buffer))
+            .await
+            .ok()?
+            .expect("receives");
+        buffer.truncate(length);
+        Some(buffer)
+    }
+
     pub async fn tcp(server: SocketAddr, request: &[u8]) -> Vec<u8> {
         let mut stream = TcpStream::connect(server).await.expect("connects");
         Self::write_framed(&mut stream, request).await;
         Self::read_framed(&mut stream).await.expect("a reply")
+    }
+
+    pub async fn connect(server: SocketAddr) -> TcpStream {
+        TcpStream::connect(server).await.expect("connects")
+    }
+
+    // A connection whose local end is `local`, for tests that need distinct sources.
+    pub async fn connect_from(local: IpAddr, server: SocketAddr) -> TcpStream {
+        let socket = TcpSocket::new_v4().expect("a socket");
+        socket.bind(SocketAddr::new(local, 0)).expect("binds the local address");
+        socket.connect(server).await.expect("connects")
+    }
+
+    // `None` when the server closes the connection or does not answer in time.
+    pub async fn ask_on(stream: &mut TcpStream, request: &[u8]) -> Option<Vec<u8>> {
+        let length = (request.len() as u16).to_be_bytes();
+        stream.write_all(&length).await.ok()?;
+        stream.write_all(request).await.ok()?;
+        Self::read_framed(stream).await
+    }
+
+    // Sends `request` and reports whether the server closed the connection within `wait`
+    // without answering. A connection held open, or an answer, is `false`.
+    pub async fn closed_within(stream: &mut TcpStream, request: &[u8], wait: Duration) -> bool {
+        let length = (request.len() as u16).to_be_bytes();
+        if stream.write_all(&length).await.is_err() || stream.write_all(request).await.is_err() {
+            return true;
+        }
+
+        let mut byte = [0u8; 1];
+        match tokio::time::timeout(wait, stream.read(&mut byte)).await {
+            Ok(Ok(0)) | Ok(Err(_)) => true,
+            Ok(Ok(_)) | Err(_) => false,
+        }
     }
 
     pub async fn ask(server: SocketAddr, name: &str, kind: RecordType) -> Message {

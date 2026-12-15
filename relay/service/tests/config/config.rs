@@ -196,6 +196,20 @@ fn a_verbose_level_still_holds_the_transport_down() {
     assert!(directives.contains("iroh=info"));
 }
 
+// hickory-server logs per packet: every answer at `info`, and a spoofed source it cannot
+// answer at `warn`. At either level a packet flood would become a log flood.
+#[test]
+fn the_info_and_warn_levels_hold_hickory_per_packet_lines_down() {
+    for level in ["info", "warn"] {
+        let logger = bvc_relay_service::config::LoggerConfig {
+            level: level.to_string(),
+            path: "/tmp/logs".to_string(),
+        };
+
+        assert!(logger.directives().contains("hickory_server=error"), "{level}");
+    }
+}
+
 // An unrecognised level reads as `info` rather than as silence. A typo that turned
 // logging off would be discovered only when something needed diagnosing.
 #[test]
@@ -422,6 +436,79 @@ fn the_debug_form_of_the_play_config_redacts_the_tsig_secret() {
     let debug = format!("{:?}", config.play.expect("a play block"));
 
     assert!(!debug.contains("MDEyMzQ1"));
+}
+
+fn rate_limit(body: &str) -> Result<RelayConfig, bvc_relay_service::config::ConfigError> {
+    RelayConfig::from_hcl(&play_with_dns(&format!(
+        "bind = [\"127.0.0.1:53\"]\nrate_limit {{\n{body}\n}}"
+    )))
+}
+
+// An absent block is a limiter that is on, not one that is off.
+#[test]
+fn an_absent_rate_limit_block_takes_the_documented_defaults() {
+    let play = RelayConfig::from_hcl(&play_with_dns(r#"bind = ["127.0.0.1:53"]"#))
+        .expect("parses")
+        .play
+        .expect("a play block");
+    let limit = play.dns.rate_limit;
+
+    assert!(limit.enabled);
+    assert_eq!(limit.responses_per_second, 20);
+    assert_eq!(limit.nxdomains_per_second, 10);
+    assert_eq!(limit.errors_per_second, 5);
+    assert_eq!(limit.all_per_second, 100);
+    assert_eq!(limit.slip, 2);
+    assert_eq!(limit.ipv4_prefix_bits, 24);
+    assert_eq!(limit.ipv6_prefix_bits, 56);
+}
+
+// The default is true, so an explicit false must not be read as "not given".
+#[test]
+fn enabled_false_survives_parsing() {
+    let play = rate_limit("enabled = false").expect("parses").play.expect("a play block");
+
+    assert!(!play.dns.rate_limit.enabled);
+}
+
+#[test]
+fn an_ipv4_prefix_over_32_is_refused() {
+    assert!(rate_limit("ipv4_prefix_bits = 33").is_err());
+}
+
+#[test]
+fn an_ipv6_prefix_over_128_is_refused() {
+    assert!(rate_limit("ipv6_prefix_bits = 129").is_err());
+}
+
+#[test]
+fn a_zero_prefix_is_refused() {
+    assert!(rate_limit("ipv4_prefix_bits = 0").is_err());
+    assert!(rate_limit("ipv6_prefix_bits = 0").is_err());
+}
+
+#[test]
+fn a_zero_rate_on_an_enabled_limiter_is_refused() {
+    assert!(rate_limit("errors_per_second = 0").is_err());
+    assert!(rate_limit("enabled = false\nerrors_per_second = 0").is_ok());
+}
+
+fn tcp_limits(body: &str) -> Result<RelayConfig, bvc_relay_service::config::ConfigError> {
+    RelayConfig::from_hcl(&play_with_dns(&format!(
+        "bind = [\"127.0.0.1:53\"]\ntcp {{\n{body}\n}}"
+    )))
+}
+
+#[test]
+fn a_zero_tcp_cap_is_refused() {
+    assert!(tcp_limits("max_connections = 0").is_err());
+    assert!(tcp_limits("max_connections_per_source = 0").is_err());
+}
+
+#[test]
+fn a_per_source_tcp_cap_above_the_total_is_refused() {
+    assert!(tcp_limits("max_connections = 4\nmax_connections_per_source = 5").is_err());
+    assert!(tcp_limits("max_connections = 4\nmax_connections_per_source = 4").is_ok());
 }
 
 #[test]

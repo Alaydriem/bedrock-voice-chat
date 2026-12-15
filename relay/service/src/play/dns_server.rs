@@ -1,28 +1,28 @@
+use std::collections::HashMap;
 use std::net::SocketAddr;
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
 
 use common::curia;
 use hickory_server::Server;
 use tokio::net::{TcpListener, UdpSocket};
+use tokio::sync::Semaphore;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
 use super::dns_handler::PlayDnsHandler;
 use super::error::PlayError;
+use super::tcp::PlayDnsTcpListener;
 use super::zone::PlayZone;
 
-// The play zone's DNS listeners, UDP and TCP on every configured address.
+// The play zone's DNS listeners, UDP and TCP on every configured address. UDP is served
+// by hickory-server; TCP by the registry's own accept loop, which limits connections.
 pub struct PlayDnsServer {
     server: Server<PlayDnsHandler>,
+    tcp: Vec<PlayDnsTcpListener>,
     addrs: Vec<SocketAddr>,
 }
 
 impl PlayDnsServer {
-    // A TCP connection that sends nothing for this long is closed.
-    const TCP_TIMEOUT: Duration = Duration::from_secs(5);
-    // Bytes of outgoing responses buffered per TCP connection.
-    const TCP_BUFFER: usize = 1 << 16;
     // Draws of an ephemeral port before giving up on finding one free for both protocols.
     const EPHEMERAL_ATTEMPTS: usize = 16;
 
@@ -30,19 +30,29 @@ impl PlayDnsServer {
     // run without DNS: a stub resolver commonly holds 127.0.0.53:53, and carrying on
     // would leave every play name unresolvable behind a healthy-looking process.
     pub async fn bind(zone: Arc<PlayZone>, binds: &[SocketAddr]) -> Result<Self, PlayError> {
-        let handler = PlayDnsHandler::new(zone.clone(), zone.dns().clone());
-        let mut server = Server::new(handler);
+        let dns = zone.dns().clone();
+        let handler = PlayDnsHandler::new(zone.clone(), dns.clone());
+        let mut server = Server::new(handler.clone());
+        let sessions = Arc::new(Semaphore::new(dns.tcp.max_connections));
+        let per_source = Arc::new(Mutex::new(HashMap::new()));
+        let mut tcp = Vec::with_capacity(binds.len());
         let mut addrs = Vec::with_capacity(binds.len());
 
         for address in binds {
-            let (udp, tcp, bound) = Self::bind_pair(*address).await?;
+            let (udp, listener, bound) = Self::bind_pair(*address).await?;
 
             server.register_socket(udp);
-            server.register_listener(tcp, Self::TCP_TIMEOUT, Self::TCP_BUFFER);
+            tcp.push(PlayDnsTcpListener::new(
+                listener,
+                handler.clone(),
+                &dns,
+                sessions.clone(),
+                per_source.clone(),
+            ));
             addrs.push(bound);
         }
 
-        Ok(Self { server, addrs })
+        Ok(Self { server, tcp, addrs })
     }
 
     // UDP and TCP on one address. With port 0, TCP takes the port UDP got, so the pair is
@@ -79,6 +89,10 @@ impl PlayDnsServer {
 
     pub fn spawn(mut self, cancel: CancellationToken) -> JoinHandle<()> {
         let shutdown = self.server.shutdown_token().clone();
+
+        for listener in self.tcp.drain(..) {
+            listener.spawn(cancel.clone());
+        }
 
         tokio::spawn(async move {
             tokio::spawn(async move {

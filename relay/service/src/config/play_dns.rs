@@ -2,6 +2,8 @@ use std::net::SocketAddr;
 
 use serde::{Deserialize, Serialize};
 
+use super::play_dns_rate_limit::PlayDnsRateLimitConfig;
+use super::play_dns_tcp::PlayDnsTcpConfig;
 use super::play_secondary::PlaySecondaryConfig;
 use super::play_tsig::PlayTsigConfig;
 
@@ -24,6 +26,10 @@ pub struct PlayDnsConfig {
     pub tsig: Option<PlayTsigConfig>,
     #[serde(default = "PlayDnsConfig::default_notify_delay_secs")]
     pub notify_delay_secs: u64,
+    #[serde(default)]
+    pub rate_limit: PlayDnsRateLimitConfig,
+    #[serde(default)]
+    pub tcp: PlayDnsTcpConfig,
 }
 
 impl PlayDnsConfig {

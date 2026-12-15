@@ -93,6 +93,9 @@ impl PlayConfig {
             tsig.signer()?;
         }
 
+        self.dns.rate_limit.validate()?;
+        self.dns.tcp.validate()?;
+
         let names = std::iter::once(("play.zone", &self.zone))
             .chain(std::iter::once(("play.dns.primary", &self.dns.primary)))
             .chain(std::iter::once(("play.dns.hostmaster", &self.dns.hostmaster)))

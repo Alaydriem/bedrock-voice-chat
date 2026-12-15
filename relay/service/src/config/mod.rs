@@ -7,6 +7,8 @@ mod logger;
 mod play;
 mod play_ca;
 mod play_dns;
+mod play_dns_rate_limit;
+mod play_dns_tcp;
 mod play_secondary;
 mod play_tsig;
 
@@ -19,6 +21,8 @@ pub use logger::LoggerConfig;
 pub use play::PlayConfig;
 pub use play_ca::PlayCaConfig;
 pub use play_dns::PlayDnsConfig;
+pub use play_dns_rate_limit::PlayDnsRateLimitConfig;
+pub use play_dns_tcp::PlayDnsTcpConfig;
 pub use play_secondary::PlaySecondaryConfig;
 pub use play_tsig::PlayTsigConfig;
 
