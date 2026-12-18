@@ -16,5 +16,6 @@ mod keybinds;
 mod keyring;
 mod logging;
 mod network;
+mod platform;
 mod players;
 mod websocket;

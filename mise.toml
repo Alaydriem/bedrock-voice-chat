@@ -343,6 +343,64 @@ depends = ["bindings"]
 shell = "pwsh -NoLogo -Command"
 run = "yarn tauri build --debug --no-sign"
 
+[tasks.msix-dev]
+description = "Register the debug client as a local MSIX package, so it runs with package identity and MSIX file-system virtualization. Needs Developer Mode. Refuses while the Store build is installed."
+dir = "client"
+depends = ["build-client"]
+shell = "pwsh -NoLogo -Command"
+run = '''
+$name = "28603Erianna.BedrockVoiceChat"
+$store = Get-AppxPackage -Name $name | Where-Object { -not $_.IsDevelopmentMode }
+if ($store) {
+  Write-Host "The Microsoft Store build ($($store.Version)) is installed with the same package identity."
+  Write-Host "Windows allows only one. Uninstall the Store build first, then run this task again."
+  exit 1
+}
+$existing = Get-AppxPackage -Name $name | Where-Object { $_.IsDevelopmentMode }
+if ($existing) {
+  Write-Host "Removing the earlier development registration $($existing.PackageFullName)"
+  Remove-AppxPackage -Package $existing.PackageFullName
+}
+
+$exe = "..\target\debug\bedrock-voice-chat-client.exe"
+if (-not (Test-Path $exe)) {
+  Write-Host "Debug client not found at $exe"
+  exit 1
+}
+$stage = "..\target\msix-dev-stage"
+if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+New-Item -ItemType Directory -Path "$stage\Assets" | Out-Null
+Copy-Item $exe "$stage\bedrock-voice-chat-client.exe"
+Copy-Item "src-tauri\icons\Square44x44Logo.png" "$stage\Assets\Square44x44Logo.png"
+Copy-Item "src-tauri\icons\Square150x150Logo.png" "$stage\Assets\Square150x150Logo.png"
+Copy-Item "src-tauri\icons\StoreLogo.png" "$stage\Assets\StoreLogo.png"
+$manifest = (Get-Content "src-tauri\msix\AppxManifest.xml" -Raw).Replace("__VERSION_4PART__", "0.0.1.0")
+Set-Content -Path "$stage\AppxManifest.xml" -Value $manifest -Encoding UTF8
+
+Add-AppxPackage -Register (Resolve-Path "$stage\AppxManifest.xml")
+$registered = Get-AppxPackage -Name $name
+if (-not $registered) {
+  Write-Host "Registration did not produce a package"
+  exit 1
+}
+Write-Host "Registered $($registered.PackageFullName)"
+Write-Host "Start 'Bedrock Voice Chat' from the Start menu."
+Write-Host "Package data: $(Join-Path $env:LOCALAPPDATA "Packages\$($registered.PackageFamilyName)\LocalCache")"
+'''
+
+[tasks.msix-dev-remove]
+description = "Remove the local MSIX development registration made by msix-dev. Never touches a Store-installed build."
+shell = "pwsh -NoLogo -Command"
+run = '''
+$existing = Get-AppxPackage -Name "28603Erianna.BedrockVoiceChat" | Where-Object { $_.IsDevelopmentMode }
+if (-not $existing) {
+  Write-Host "No development registration to remove"
+  exit 0
+}
+Remove-AppxPackage -Package $existing.PackageFullName
+Write-Host "Removed $($existing.PackageFullName)"
+'''
+
 [tasks.dev-client]
 description = "Run the Tauri client against the vite dev server. Pass a target (android, ios) to run there instead of the desktop."
 dir = "client"

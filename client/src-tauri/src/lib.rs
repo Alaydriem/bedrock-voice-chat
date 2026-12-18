@@ -81,6 +81,7 @@ pub mod logging;
 // whose contract is that a demotion outlives the reconnect that produced it. That cannot
 // be observed from outside the crate any other way.
 pub mod network;
+pub mod platform;
 pub mod players;
 mod structs;
 #[cfg(feature = "e2e")]
@@ -147,6 +148,9 @@ pub fn run() {
             "build_number",
             option_env!("APP_BUILD_NUMBER").unwrap_or("local"),
         );
+        if let Some(source) = platform::InstallSource::current() {
+            scope.set_tag("install", source.tag());
+        }
     });
 
     #[cfg(desktop)]

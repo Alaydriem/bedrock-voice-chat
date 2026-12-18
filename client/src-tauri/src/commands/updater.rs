@@ -3,6 +3,8 @@ use std::time::Duration;
 use tauri_plugin_curia::curia;
 use tauri_plugin_updater::UpdaterExt;
 
+use crate::platform::InstallSource;
+
 pub(crate) struct UpdaterHelper;
 
 impl UpdaterHelper {
@@ -10,16 +12,6 @@ impl UpdaterHelper {
     // guard in the frontend's UpdateStatus while it waits, which makes the manual
     // "Check again" button do nothing until it resolves.
     const CHECK_TIMEOUT: Duration = Duration::from_secs(10);
-
-    fn is_msix_packaged() -> bool {
-        std::env::current_exe()
-            .ok()
-            .and_then(|p| {
-                p.to_str()
-                    .map(|s| s.to_lowercase().contains(r"\windowsapps\"))
-            })
-            .unwrap_or(false)
-    }
 
     fn endpoint() -> &'static str {
         let version = env!("CARGO_PKG_VERSION");
@@ -73,7 +65,7 @@ impl UpdaterHelper {
 
 #[tauri::command]
 pub(crate) async fn check_for_updates(app: tauri::AppHandle) -> Result<Option<String>, String> {
-    if UpdaterHelper::is_msix_packaged() {
+    if InstallSource::current() == Some(InstallSource::Msix) {
         curia::info!("updater disabled: MSIX-packaged build, updates delivered via Microsoft Store");
         return Ok(None);
     }
@@ -98,7 +90,7 @@ pub(crate) async fn check_for_updates(app: tauri::AppHandle) -> Result<Option<St
 
 #[tauri::command]
 pub(crate) async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
-    if UpdaterHelper::is_msix_packaged() {
+    if InstallSource::current() == Some(InstallSource::Msix) {
         return Err(
             "This build is distributed via the Microsoft Store. Updates are delivered automatically by the Store.".to_string(),
         );
