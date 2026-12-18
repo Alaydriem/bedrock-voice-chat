@@ -3,12 +3,15 @@ use std::path::{Path, PathBuf};
 
 use common::structs::recording::SessionManifest;
 
+use crate::platform::FileReplacer;
+
 // Reads and writes a session's `session.json`.
 //
 // The manifest is the only mutable thing about a finished recording, and the audio
-// beside it is irreplaceable. So a write goes to a sibling temp file and is renamed
-// over the original: a process that dies mid-write leaves the old manifest intact
-// rather than a truncated one that makes the whole session unreadable.
+// beside it is irreplaceable. So a write goes to a sibling temp file and replaces the
+// original through `FileReplacer`: a process that dies mid-write leaves the old manifest
+// intact rather than a truncated one that makes the whole session unreadable, except on a
+// packaged build that must fall back to writing in place.
 pub struct ManifestStore;
 
 impl ManifestStore {
@@ -43,10 +46,8 @@ impl ManifestStore {
             .map_err(|e| format!("Failed to serialise session.json: {}", e))?;
 
         let temp = path.with_extension("json.tmp");
-        fs::write(&temp, json).map_err(|e| format!("Failed to write session.json: {}", e))?;
-        fs::rename(&temp, path).map_err(|e| {
-            let _ = fs::remove_file(&temp);
-            format!("Failed to replace session.json: {}", e)
-        })
+        FileReplacer::system()
+            .replace(&temp, path, json.as_bytes())
+            .map_err(|e| format!("Failed to replace session.json: {}", e))
     }
 }

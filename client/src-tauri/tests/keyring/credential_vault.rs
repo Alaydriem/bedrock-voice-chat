@@ -150,6 +150,25 @@ fn a_failed_seal_keeps_the_previous_vault() {
     assert_eq!(json(&kept), json(&first));
 }
 
+// A crash during an in-place write leaves a short file. The next sign-in must seal over it.
+#[test]
+fn a_seal_replaces_a_truncated_vault() {
+    let dir = TempDir::new().expect("temp dir");
+    let vault = CredentialVault::new(dir.path().to_path_buf());
+    let key = VaultKey::generate().expect("key");
+    std::fs::write(vault.path_for(SERVER), [1u8, 2, 3]).expect("write a truncated vault");
+    assert!(vault.open::<LoginResponse>(SERVER, &key).is_err());
+
+    let stored = response();
+    vault.seal(SERVER, &key, &stored).expect("seal");
+
+    let opened = vault
+        .open::<LoginResponse>(SERVER, &key)
+        .expect("open")
+        .expect("the vault exists");
+    assert_eq!(json(&opened), json(&stored));
+}
+
 #[test]
 fn remove_deletes_the_vault() {
     let dir = TempDir::new().expect("temp dir");

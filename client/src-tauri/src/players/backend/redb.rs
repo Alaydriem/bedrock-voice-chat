@@ -9,6 +9,7 @@ use common::structs::players::{PlayerKey, PlayerSettingsRow};
 use tauri_plugin_curia::curia;
 
 use super::PlayerSettingsBackend;
+use crate::platform::FileReplacer;
 use redb::{
     Database, DatabaseError, ReadableDatabase, ReadableTable, StorageError, TableDefinition,
 };
@@ -195,7 +196,7 @@ impl RedbBackend {
             .and_then(|name| name.to_str())
             .unwrap_or("player_settings.redb");
         let aside = path.with_file_name(format!("{name}.corrupt-{stamp}"));
-        std::fs::rename(path, &aside)?;
+        FileReplacer::system().move_file(path, &aside)?;
         Ok(aside)
     }
 }

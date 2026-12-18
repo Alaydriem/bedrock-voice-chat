@@ -34,4 +34,14 @@ describe("keyring fault definitions", () => {
         expect(FaultCatalog.DEFINITIONS.AUTH03.severity).toBe("bad");
         expect(FaultCatalog.DEFINITIONS.AUTH04.severity).toBe("warn");
     });
+
+    /**
+     * AUTH03 can repeat on every retry when the device cannot write the file at all, so its copy
+     * must not tell the user the failure will pass by itself.
+     */
+    it("AUTH03 does not promise the failure is temporary", () => {
+        const message = FaultCatalog.DEFINITIONS.AUTH03.message.toLowerCase();
+        expect(message).not.toContain("usually temporary");
+        expect(message).toContain("restart");
+    });
 });

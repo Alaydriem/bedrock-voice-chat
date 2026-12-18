@@ -241,7 +241,7 @@ export default class FaultCatalog {
                 code: "AUTH03",
                 title: I18n.t("Credentials Could Not Be Saved"),
                 message: I18n.t(
-                    "You signed in, but this device could not save your credentials to its secure storage, so the sign-in could not be completed. This is usually temporary. Try again, and if it keeps happening, restart your device.",
+                    "You signed in, but this device could not save your credentials, so the sign-in could not be completed. Try again. If it fails again, restart your device and sign in once more. If it still fails, report the problem and include this error code.",
                 ),
                 icon: "shieldoff",
                 severity: "bad",

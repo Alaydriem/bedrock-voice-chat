@@ -1,4 +1,3 @@
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use aws_lc_rs::aead::{AES_256_GCM, Aad, LessSafeKey, NONCE_LEN, Nonce, UnboundKey};
@@ -7,6 +6,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use super::{KeyringError, VaultKey};
+use crate::platform::FileReplacer;
 
 /// One AES-256-GCM-encrypted file per server, holding one serialized value for that server.
 ///
@@ -70,12 +70,7 @@ impl CredentialVault {
         let path = self.path_for(server);
         let temporary = Self::temporary_for(&path);
 
-        let written = Self::write_file(&temporary, &contents)
-            .and_then(|()| std::fs::rename(&temporary, &path));
-        if let Err(e) = written {
-            let _ = std::fs::remove_file(&temporary);
-            return Err(e.into());
-        }
+        FileReplacer::system().replace(&temporary, &path, &contents)?;
         Ok(())
     }
 
@@ -136,12 +131,5 @@ impl CredentialVault {
         let mut name = path.as_os_str().to_owned();
         name.push(".tmp");
         PathBuf::from(name)
-    }
-
-    fn write_file(path: &Path, contents: &[u8]) -> std::io::Result<()> {
-        let mut file = std::fs::File::create(path)?;
-        file.write_all(contents)?;
-        file.flush()?;
-        file.sync_all()
     }
 }
