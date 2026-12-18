@@ -35,4 +35,9 @@ pub struct EventProperties {
     // described above.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub host_capability: Option<HostCapability>,
+    // Whether this server runs on a play name. On Server::Started, FirstSeen and Heartbeat.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub play: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub play_node: Option<String>,
 }

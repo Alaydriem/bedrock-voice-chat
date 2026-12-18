@@ -13,6 +13,7 @@ use super::dns_handler::PlayDnsHandler;
 use super::error::PlayError;
 use super::tcp::PlayDnsTcpListener;
 use super::zone::PlayZone;
+use crate::telemetry::RegistryUsageCounters;
 
 // The play zone's DNS listeners, UDP and TCP on every configured address. UDP is served
 // by hickory-server; TCP by the registry's own accept loop, which limits connections.
@@ -29,9 +30,13 @@ impl PlayDnsServer {
     // Fails on the first address that cannot be bound, naming it. The registry does not
     // run without DNS: a stub resolver commonly holds 127.0.0.53:53, and carrying on
     // would leave every play name unresolvable behind a healthy-looking process.
-    pub async fn bind(zone: Arc<PlayZone>, binds: &[SocketAddr]) -> Result<Self, PlayError> {
+    pub async fn bind(
+        zone: Arc<PlayZone>,
+        binds: &[SocketAddr],
+        usage: Arc<RegistryUsageCounters>,
+    ) -> Result<Self, PlayError> {
         let dns = zone.dns().clone();
-        let handler = PlayDnsHandler::new(zone.clone(), dns.clone());
+        let handler = PlayDnsHandler::new(zone.clone(), dns.clone(), usage.clone());
         let mut server = Server::new(handler.clone());
         let sessions = Arc::new(Semaphore::new(dns.tcp.max_connections));
         let per_source = Arc::new(Mutex::new(HashMap::new()));
@@ -48,6 +53,7 @@ impl PlayDnsServer {
                 &dns,
                 sessions.clone(),
                 per_source.clone(),
+                usage.clone(),
             ));
             addrs.push(bound);
         }

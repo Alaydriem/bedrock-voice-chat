@@ -55,6 +55,7 @@ fn build_batch_maps_events_without_player_identity() {
         "1.2.3".to_string(),
         "abc123".to_string(),
         HostKind::Standalone,
+        false,
     );
     let t1 = chrono::Utc.with_ymd_and_hms(2026, 7, 6, 10, 0, 0).unwrap();
     let t2 = chrono::Utc.with_ymd_and_hms(2026, 7, 6, 10, 5, 0).unwrap();
@@ -96,6 +97,7 @@ fn build_batch_carries_the_host_on_every_event() {
         "1.2.3".to_string(),
         "abc123".to_string(),
         HostKind::Paper,
+        false,
     );
     let at = chrono::Utc.with_ymd_and_hms(2026, 7, 6, 10, 0, 0).unwrap();
 
@@ -109,12 +111,63 @@ fn build_batch_carries_the_host_on_every_event() {
     assert_eq!(json.matches("\"host\":\"paper\"").count(), 3, "batch:\n{json}");
 }
 
+fn play_client(play: bool) -> PosthogClient {
+    PosthogClient::new(
+        "https://us.i.posthog.com".to_string(),
+        "phc_x".to_string(),
+        "server-abc".to_string(),
+        "1.2.3".to_string(),
+        "abc123".to_string(),
+        HostKind::Paper,
+        play,
+    )
+}
+
+// The event joins the registry's on the node hash and carries nothing that names the server.
+#[test]
+fn build_batch_play_name_received_carries_only_the_node_hash() {
+    let at = chrono::Utc.with_ymd_and_hms(2026, 12, 17, 10, 0, 0).unwrap();
+    let play_node = common::telemetry::NodeHash::of("node-public-key");
+
+    let batch = play_client(true).build_batch(&[TelemetryEvent::PlayNameReceived {
+        at,
+        play_node: play_node.clone(),
+    }]);
+
+    let json = serde_json::to_value(&batch).unwrap();
+    let event = &json["batch"][0];
+    assert_eq!(event["event"], "Server::PlayNameReceived");
+    assert_eq!(event["properties"]["play_node"], play_node);
+    let text = json.to_string();
+    assert!(!text.contains("play.bedrockvc.stream"), "{text}");
+    assert!(!text.contains("node-public-key"), "{text}");
+}
+
+#[test]
+fn started_and_first_seen_carry_play() {
+    let at = chrono::Utc.with_ymd_and_hms(2026, 12, 17, 10, 0, 0).unwrap();
+
+    let batch = play_client(true).build_batch(&[
+        TelemetryEvent::ServerStarted { at },
+        TelemetryEvent::FirstSeen { at },
+        TelemetryEvent::PlayerConnected { at },
+    ]);
+    let json = serde_json::to_value(&batch).unwrap();
+
+    assert_eq!(json["batch"][0]["properties"]["play"], true);
+    assert_eq!(json["batch"][1]["properties"]["play"], true);
+    assert!(json["batch"][2]["properties"].get("play").is_none());
+
+    let off = serde_json::to_value(play_client(false).build_batch(&[TelemetryEvent::ServerStarted { at }])).unwrap();
+    assert_eq!(off["batch"][0]["properties"]["play"], false);
+}
+
 // End-to-end render: emit through the metrics-rs fanout and assert the real
 // PrometheusHandle exposition contains every family, with no player identity.
 #[tokio::test]
 async fn render_exposes_all_metric_families_without_identity() {
     let path = ca_dir("bvc-metrics-render-ca");
-    let (svc, _posthog) = MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone);
+    let (svc, _posthog) = MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone, false);
 
     svc.record_connect("alice", TransportKind::Quic);
     svc.record_disconnect("alice", std::time::Duration::from_secs(5), TransportKind::Quic);
@@ -155,7 +208,7 @@ async fn render_exposes_all_metric_families_without_identity() {
 #[tokio::test]
 async fn disabled_telemetry_spawns_no_posthog_task() {
     let path = ca_dir("bvc-metrics-disabled-ca");
-    let (_svc, handle) = MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone);
+    let (_svc, handle) = MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone, false);
     assert!(handle.is_none());
 }
 
@@ -185,6 +238,7 @@ async fn posthog_client_flushes_events_over_http() {
         "1.2.3".to_string(),
         "abc123".to_string(),
         HostKind::Standalone,
+        false,
     );
     let (tx, rx) = tokio::sync::mpsc::channel(8);
     let run = tokio::spawn(async move {
@@ -243,7 +297,7 @@ async fn posthog_client_flushes_events_over_http() {
 #[tokio::test]
 async fn peak_players_holds_the_high_water_mark() {
     let path = ca_dir("bvc-metrics-peak-ca");
-    let (svc, _posthog) = MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone);
+    let (svc, _posthog) = MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone, false);
 
     svc.set_active_players(3);
     svc.set_active_players(9);
@@ -258,7 +312,7 @@ async fn peak_players_holds_the_high_water_mark() {
 #[tokio::test]
 async fn resetting_peak_players_drops_to_the_current_count() {
     let path = ca_dir("bvc-metrics-peak-reset-ca");
-    let (svc, _posthog) = MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone);
+    let (svc, _posthog) = MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone, false);
 
     svc.set_active_players(9);
     svc.set_active_players(4);
@@ -285,6 +339,7 @@ async fn heartbeat_closes_the_window_and_publishes_interaction_gauges() {
         true,
         None,
         HostKind::Standalone,
+        false,
     );
 
     svc.set_active_players(5);
@@ -321,7 +376,7 @@ async fn heartbeat_closes_the_window_and_publishes_interaction_gauges() {
 async fn heartbeat_resets_peak_on_a_new_utc_day() {
     let path = ca_dir("bvc-metrics-heartbeat-day-ca");
     let (svc, _posthog) =
-        MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone);
+        MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone, false);
 
     svc.set_active_players(9);
     svc.set_active_players(2);
@@ -340,7 +395,7 @@ async fn heartbeat_resets_peak_on_a_new_utc_day() {
 async fn a_reconnect_within_the_window_is_reported_as_a_reconnect() {
     let path = ca_dir("bvc-metrics-reconnect-ca");
     let (svc, _posthog) =
-        MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone);
+        MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone, false);
 
     assert!(!svc.saw_recent_disconnect("alice"));
 
@@ -356,7 +411,7 @@ async fn a_reconnect_within_the_window_is_reported_as_a_reconnect() {
 async fn an_unrelated_player_connecting_is_not_a_reconnect() {
     let path = ca_dir("bvc-metrics-reconnect-other-ca");
     let (svc, _posthog) =
-        MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone);
+        MetricsService::new_shared(false, &path, "/nonexistent-cert.pem", Vec::new(), false, true, None, HostKind::Standalone, false);
 
     svc.record_disconnect("alice", std::time::Duration::from_secs(30), TransportKind::Quic);
     svc.record_connect("bob", TransportKind::Quic);
@@ -395,6 +450,7 @@ async fn cancelling_the_drain_does_not_discard_queued_events() {
         "1.2.3".to_string(),
         "abc123".to_string(),
         HostKind::Standalone,
+        false,
     );
     let (tx, rx) = tokio::sync::mpsc::channel(64);
     let shutdown = tokio_util::sync::CancellationToken::new();
@@ -454,6 +510,7 @@ async fn heartbeat_reports_the_recording_capability_and_no_live_recording() {
         true,
         Some(states.clone()),
         HostKind::Standalone,
+        false,
     );
 
     assert!(svc.recording_enabled());
@@ -492,6 +549,7 @@ async fn heartbeat_reports_a_live_recording() {
         false,
         Some(states.clone()),
         HostKind::Standalone,
+        false,
     );
 
     assert!(
@@ -513,6 +571,7 @@ async fn recording_active_is_false_without_a_state_cache() {
         true,
         None,
         HostKind::Standalone,
+        false,
     );
 
     assert!(!svc.recording_active());

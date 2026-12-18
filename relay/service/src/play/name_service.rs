@@ -16,6 +16,7 @@ use crate::entity::{play_issuance, play_name, play_zone_state};
 use crate::naming::NameGenerator;
 
 use super::check_in::PlayCheckIn;
+use super::claimed::PlayClaimed;
 use super::error::PlayError;
 use super::zone_entry::PlayZoneEntry;
 
@@ -73,15 +74,20 @@ impl PlayNameService {
     // Returns the bare label. A node that already holds a live name gets it back, so a
     // retry or a fast restart never spends a second name.
     pub async fn claim(&self, node_id: &str, observed: IpAddr) -> Result<String, PlayError> {
+        Ok(self.claim_kind(node_id, observed).await?.label)
+    }
+
+    /// The node's label, and whether this claim created it.
+    pub async fn claim_kind(&self, node_id: &str, observed: IpAddr) -> Result<PlayClaimed, PlayError> {
         if let Some(label) = self.name_for(node_id).await? {
-            return Ok(label);
+            return Ok(PlayClaimed { label, new: false });
         }
 
         let _guard = self.claim_lock.lock().await;
 
         // A claim from this node may have finished while this one waited.
         if let Some(label) = self.name_for(node_id).await? {
-            return Ok(label);
+            return Ok(PlayClaimed { label, new: false });
         }
 
         self.enforce_limits(observed).await?;
@@ -93,13 +99,13 @@ impl PlayNameService {
             match self.store_claim(node_id, &label, observed).await {
                 Ok(()) => {
                     curia::info!("Play name assigned", { "name": label.clone() });
-                    return Ok(label);
+                    return Ok(PlayClaimed { label, new: true });
                 }
                 Err(e) => {
                     // A concurrent claim from this node, or another node drawing the
                     // same label. The first is answered by the stored name.
                     if let Some(stored) = self.name_for(node_id).await? {
-                        return Ok(stored);
+                        return Ok(PlayClaimed { label: stored, new: false });
                     }
                     last_error = Some(e);
                 }
@@ -176,7 +182,8 @@ impl PlayNameService {
 
     // Counts a certificate request against the node's daily allowance. Called before the
     // CA is asked, so a request the CA refuses still counts: it costs the CA a token.
-    pub async fn admit_issuance(&self, node_id: &str) -> Result<(), PlayError> {
+    /// Records one admitted request and returns its row, to mark signed once the CA signs.
+    pub async fn admit_issuance(&self, node_id: &str) -> Result<i64, PlayError> {
         let _guard = self.issuance_lock.lock().await;
         let now = Self::now();
 
@@ -190,15 +197,40 @@ impl PlayNameService {
             return Err(PlayError::RateLimited);
         }
 
-        play_issuance::ActiveModel {
+        let row = play_issuance::ActiveModel {
             id: ActiveValue::NotSet,
             node_id: ActiveValue::Set(node_id.to_string()),
             issued_at: ActiveValue::Set(now),
+            succeeded: ActiveValue::Set(false),
+            not_after: ActiveValue::Set(None),
         }
         .insert(self.conn.as_ref())
         .await?;
 
+        Ok(row.id)
+    }
+
+    /// Marks an admitted request as signed, with the leaf's `notAfter` in Unix seconds.
+    pub async fn record_signed(&self, id: i64, not_after: i64) -> Result<(), PlayError> {
+        play_issuance::ActiveModel {
+            id: ActiveValue::Unchanged(id),
+            succeeded: ActiveValue::Set(true),
+            not_after: ActiveValue::Set(Some(not_after)),
+            ..Default::default()
+        }
+        .update(self.conn.as_ref())
+        .await?;
         Ok(())
+    }
+
+    /// Whether this node was ever issued a play certificate, under any name.
+    pub async fn has_succeeded_issuance(&self, node_id: &str) -> Result<bool, PlayError> {
+        let count = play_issuance::Entity::find()
+            .filter(play_issuance::Column::NodeId.eq(node_id))
+            .filter(play_issuance::Column::Succeeded.eq(true))
+            .count(self.conn.as_ref())
+            .await?;
+        Ok(count > 0)
     }
 
     // Returns the zone serial. Publishing the endpoint already published leaves the

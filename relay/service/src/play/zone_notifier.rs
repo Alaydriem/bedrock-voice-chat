@@ -11,7 +11,9 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
 use crate::config::PlayDnsConfig;
+use crate::telemetry::RegistryUsageCounters;
 
+use super::tsig_keyring::PlayTsigKeyring;
 use super::zone::PlayZone;
 
 // Tells the secondaries the zone changed, so they pull it now rather than at the next
@@ -23,10 +25,11 @@ use super::zone::PlayZone;
 pub struct PlayZoneNotifier {
     zone: Arc<PlayZone>,
     dns: PlayDnsConfig,
-    signer: Option<TSigner>,
+    keyring: PlayTsigKeyring,
     // Taken when the notifier is built, not when its task starts, so a change made in
     // between is still seen.
     changes: watch::Receiver<u32>,
+    usage: Arc<RegistryUsageCounters>,
 }
 
 impl PlayZoneNotifier {
@@ -37,16 +40,17 @@ impl PlayZoneNotifier {
         Duration::from_secs(8),
     ];
 
-    pub fn new(zone: Arc<PlayZone>, dns: PlayDnsConfig) -> Self {
-        let signer = dns.tsig.as_ref().and_then(|tsig| tsig.signer().ok());
+    pub fn new(zone: Arc<PlayZone>, dns: PlayDnsConfig, usage: Arc<RegistryUsageCounters>) -> Self {
+        let keyring = PlayTsigKeyring::new(&dns);
 
         let changes = zone.subscribe();
 
         Self {
             zone,
             dns,
-            signer,
+            keyring,
             changes,
+            usage,
         }
     }
 
@@ -90,8 +94,8 @@ impl PlayZoneNotifier {
 
             let serial = *changes.borrow_and_update();
             // Together, so a secondary that never answers does not hold up the others.
-            let attempts = self.dns.secondaries.iter().map(|secondary| async move {
-                if !self.notify(secondary.notify, serial).await {
+            let attempts = self.dns.secondaries.iter().enumerate().map(|(index, secondary)| async move {
+                if !self.notify(index, secondary.notify, serial).await {
                     curia::warn!("Play zone secondary did not acknowledge NOTIFY", { "secondary": secondary.notify.to_string(), "serial": serial.to_string() });
                 }
             });
@@ -103,14 +107,14 @@ impl PlayZoneNotifier {
     }
 
     // Sends NOTIFY until the secondary acknowledges. False when it never does.
-    async fn notify(&self, target: SocketAddr, serial: u32) -> bool {
+    async fn notify(&self, index: usize, target: SocketAddr, serial: u32) -> bool {
         let bind = if target.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" };
         let Ok(socket) = UdpSocket::bind(bind).await else {
             return false;
         };
 
         let id = Self::message_id();
-        let Some(bytes) = self.encode(id, serial) else {
+        let Some(bytes) = self.encode(id, serial, self.keyring.signer_for(index)) else {
             return false;
         };
 
@@ -119,6 +123,7 @@ impl PlayZoneNotifier {
             if socket.send_to(&bytes, target).await.is_err() {
                 return false;
             }
+            self.usage.notify_sent();
 
             let acknowledged = tokio::time::timeout(wait, async {
                 loop {
@@ -140,7 +145,8 @@ impl PlayZoneNotifier {
         false
     }
 
-    fn encode(&self, id: u16, serial: u32) -> Option<Vec<u8>> {
+    // Signed with the secondary's own key, else the shared key.
+    fn encode(&self, id: u16, serial: u32, signer: Option<&TSigner>) -> Option<Vec<u8>> {
         let mut message = Message::new(id, MessageType::Query, OpCode::Notify);
         message.metadata.authoritative = true;
 
@@ -151,7 +157,7 @@ impl PlayZoneNotifier {
         message.add_query(query);
         message.add_answer(self.zone.soa_record_at(serial));
 
-        if let Some(signer) = &self.signer {
+        if let Some(signer) = signer {
             message.finalize(signer, Self::now()).ok()?;
         }
 

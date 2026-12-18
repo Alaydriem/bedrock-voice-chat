@@ -8,8 +8,10 @@ use tokio_util::sync::CancellationToken;
 
 use super::address_probe::PlayAddressProbe;
 use super::check_in::PlayCheckIn;
+use super::claimed::PlayClaimed;
 use super::error::PlayError;
 use super::issuance_service::PlayIssuanceService;
+use super::issued::PlayIssued;
 use super::name_service::PlayNameService;
 use super::preflight_service::PlayPreflightService;
 use super::zone::PlayZone;
@@ -65,10 +67,13 @@ impl PlayPlane {
         &self.preflight
     }
 
-    // The node's fully qualified play name.
-    pub async fn claim(&self, node_id: &str, observed: IpAddr) -> Result<String, PlayError> {
-        let label = self.names.claim(node_id, observed).await?;
-        Ok(self.names.fqdn(&label))
+    // The node's fully qualified play name, and whether this claim created it.
+    pub async fn claim(&self, node_id: &str, observed: IpAddr) -> Result<PlayClaimed, PlayError> {
+        let claimed = self.names.claim_kind(node_id, observed).await?;
+        Ok(PlayClaimed {
+            label: self.names.fqdn(&claimed.label),
+            new: claimed.new,
+        })
     }
 
     // True when it logged a warning about the signing certificate.
@@ -76,7 +81,7 @@ impl PlayPlane {
         self.issuance.check_intermediate_expiry(now)
     }
 
-    pub async fn issue(&self, node_id: &str, csr_der: &[u8]) -> Result<String, PlayError> {
+    pub async fn issue(&self, node_id: &str, csr_der: &[u8]) -> Result<PlayIssued, PlayError> {
         self.issuance.issue(node_id, csr_der).await
     }
 

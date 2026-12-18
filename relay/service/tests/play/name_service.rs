@@ -59,6 +59,18 @@ async fn a_second_claim_returns_the_same_name() {
     assert_eq!(first, second);
 }
 
+#[tokio::test]
+async fn a_repeat_claim_is_not_new() {
+    let (_conn, service) = service().await;
+
+    let first = service.claim_kind("node-a", address("203.0.113.7")).await.expect("claims");
+    let second = service.claim_kind("node-a", address("203.0.113.7")).await.expect("claims");
+
+    assert!(first.new);
+    assert!(!second.new);
+    assert_eq!(first.label, second.label);
+}
+
 // A fast restart, or a retry that overlaps a slow reply, claims twice at once. Both
 // must be told the same name and only one row may exist.
 #[tokio::test]

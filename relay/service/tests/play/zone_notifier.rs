@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use bvc_relay_service::config::PlayConfig;
 use bvc_relay_service::play::{PlayZone, PlayZoneEntry, PlayZoneNotifier};
+use bvc_relay_service::telemetry::RegistryUsageCounters;
 use hickory_proto::op::{Message, MessageType};
 use hickory_proto::rr::RData;
 use tokio::net::UdpSocket;
@@ -32,7 +33,7 @@ async fn secondary(delay_secs: u64) -> (UdpSocket, PlayConfig) {
 fn start(config: &PlayConfig) -> (Arc<PlayZone>, CancellationToken) {
     let zone = PlayZone::new_shared(config.zone.clone(), config.dns.clone());
     let cancel = CancellationToken::new();
-    PlayZoneNotifier::new(zone.clone(), config.dns.clone()).spawn(cancel.clone());
+    PlayZoneNotifier::new(zone.clone(), config.dns.clone(), RegistryUsageCounters::new_shared()).spawn(cancel.clone());
     (zone, cancel)
 }
 
@@ -78,6 +79,34 @@ async fn three_changes_inside_the_delay_send_one_notify_with_the_last_serial() {
 }
 
 #[tokio::test]
+async fn notify_is_signed_with_the_secondarys_key() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.expect("binds");
+    let mut config = PlayFixture::config();
+    config.dns.notify_delay_secs = 0;
+    config.dns.secondaries = vec![PlayFixture::keyed_secondary(
+        IpAddr::V4(Ipv4Addr::LOCALHOST),
+        socket.local_addr().expect("an address"),
+        "key-b",
+        PlayFixture::OTHER_SECRET,
+    )];
+    let (zone, cancel) = start(&config);
+
+    zone.publish("name-a", address(1), 10);
+
+    let (bytes, _) = next_datagram(&socket, Duration::from_secs(5))
+        .await
+        .expect("a NOTIFY arrives");
+    PlayFixture::tsig("key-b", PlayFixture::OTHER_SECRET)
+        .signer()
+        .expect("a valid key")
+        .verify_message_byte(&bytes, None, true)
+        .expect("the NOTIFY is signed with the secondary's own key");
+    assert!(PlayFixture::signer().verify_message_byte(&bytes, None, true).is_err());
+
+    cancel.cancel();
+}
+
+#[tokio::test]
 async fn an_unacknowledged_notify_is_retried() {
     let (socket, config) = secondary(0).await;
     let (zone, cancel) = start(&config);
@@ -104,6 +133,8 @@ async fn a_silent_secondary_does_not_delay_the_others() {
     config.dns.secondaries.push(bvc_relay_service::config::PlaySecondaryConfig {
         transfer_from: vec![IpAddr::V4(Ipv4Addr::LOCALHOST)],
         notify: responsive.local_addr().expect("an address"),
+        query: None,
+        tsig: None,
     });
     let (zone, cancel) = start(&config);
 
@@ -120,7 +151,8 @@ async fn no_secondaries_means_no_notifier() {
     let config = PlayFixture::config();
     let zone = PlayZone::new_shared(config.zone.clone(), config.dns.clone());
 
-    let handle = PlayZoneNotifier::new(zone, config.dns.clone()).spawn(CancellationToken::new());
+    let handle = PlayZoneNotifier::new(zone, config.dns.clone(), RegistryUsageCounters::new_shared())
+        .spawn(CancellationToken::new());
 
     tokio::time::timeout(Duration::from_secs(2), handle)
         .await

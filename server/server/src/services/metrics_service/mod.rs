@@ -86,6 +86,7 @@ impl MetricsService {
         recording_enabled: bool,
         player_state: Option<crate::stream::quic::PlayerStateCache>,
         host_kind: HostKind,
+        play: bool,
     ) -> (Arc<Self>, Option<JoinHandle<()>>) {
         let version = env!("CARGO_PKG_VERSION");
         let prometheus = Self::global_prometheus_handle();
@@ -106,6 +107,7 @@ impl MetricsService {
                     version.to_string(),
                     hostname_sha.clone(),
                     host_kind,
+                    play,
                 );
                 let drain = CancellationToken::new();
                 let drain_child = drain.clone();
@@ -381,6 +383,14 @@ impl MetricsService {
             at: Utc::now(),
             uptime_secs: self.started_at.elapsed().as_secs(),
             stop_reason: "graceful",
+        });
+    }
+
+    /// This server received a play name. `play_node` is `NodeHash::of` the node id.
+    pub fn record_play_name_received(&self, play_node: String) {
+        self.emit(TelemetryEvent::PlayNameReceived {
+            at: Utc::now(),
+            play_node,
         });
     }
 

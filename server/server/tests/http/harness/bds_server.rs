@@ -117,6 +117,7 @@ impl BdsServer {
             config.voice.recording.enabled,
             None,
             bvc_server_lib::services::HostKind::Standalone,
+            false,
         );
         let access_token_service =
             AccessTokenService::new_shared(db.clone(), Some(BDS_TOKEN.to_string()), true);

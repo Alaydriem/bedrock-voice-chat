@@ -16,4 +16,5 @@ pub mod registry;
 pub mod runtime;
 pub mod scheduler;
 pub mod storage;
+pub mod telemetry;
 pub mod validation;

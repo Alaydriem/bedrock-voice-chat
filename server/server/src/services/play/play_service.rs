@@ -11,10 +11,13 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
 use super::{
-    PlayAuthority, PlayBackoff, PlayError, PlayNameStore, PlayPreflightReport, PlayPreflightRequest,
-    PlayPreflightResponder, PreflightLogGate,
+    PlayAuthority, PlayBackoff, PlayError, PlayHelpLink, PlayNameStore, PlayPreflightReport,
+    PlayPreflightRequest, PlayPreflightResponder, PlayStageJudge, PlayStageVerdict,
+    PreflightLogGate,
 };
+use crate::runtime::ServerStatusSlot;
 use crate::services::{CurrentNonce, EnrollmentError};
+use common::structs::server::{PreflightStatus, ServerPhase};
 use crate::services::acme::{AcmeCertPaths, AcmeStorage, CertificateExpiry};
 
 /// Takes a play-zone name and a certificate for it from the registry, and renews it.
@@ -26,6 +29,7 @@ pub struct PlayService {
     authority: PlayAuthority,
     conn: Arc<DatabaseConnection>,
     certs_path: String,
+    status: ServerStatusSlot,
 }
 
 impl PlayService {
@@ -63,6 +67,14 @@ impl PlayService {
     // admits the request. A retry sooner than that is refused as rate limited.
     pub const PREFLIGHT_BACKOFF_INITIAL: Duration = Duration::from_secs(15);
 
+    /// Counted refusals a boot stage takes before it gives up. Each stage counts its own.
+    pub const MAX_STAGE_FAILURES: u32 = 3;
+
+    // Status names for preflight attempts that have no outcome from the registry's probe.
+    const REQUEST_REFUSED: &'static str = "RequestRefused";
+    const REGISTRY_ERROR: &'static str = "RegistryError";
+    const REGISTRY_TIMEOUT: &'static str = "RegistryTimeout";
+
     /// How long to wait after the registry answers `RateLimited`. Never less than the
     /// registry's per-node window: a request refused for want of a free probe has still
     /// started that window.
@@ -70,11 +82,17 @@ impl PlayService {
         Duration::from_secs(retry_after_secs.max(1)).max(Self::PREFLIGHT_BACKOFF_INITIAL)
     }
 
-    pub fn new(authority: PlayAuthority, conn: Arc<DatabaseConnection>, certs_path: &str) -> Self {
+    pub fn new(
+        authority: PlayAuthority,
+        conn: Arc<DatabaseConnection>,
+        certs_path: &str,
+        status: ServerStatusSlot,
+    ) -> Self {
         Self {
             authority,
             conn,
             certs_path: certs_path.to_string(),
+            status,
         }
     }
 
@@ -82,8 +100,9 @@ impl PlayService {
         authority: PlayAuthority,
         conn: Arc<DatabaseConnection>,
         certs_path: &str,
+        status: ServerStatusSlot,
     ) -> Arc<Self> {
-        Arc::new(Self::new(authority, conn, certs_path))
+        Arc::new(Self::new(authority, conn, certs_path, status))
     }
 
     /// The store play material for `name` lives in.
@@ -180,6 +199,7 @@ impl PlayService {
         let mut gate = PreflightLogGate::new();
         let mut rate_limit_noted = false;
         let declared = request.address.is_some();
+        let mut counted = 0u32;
         loop {
             let timed = tokio::time::timeout(
                 Self::PREFLIGHT_TIMEOUT,
@@ -197,6 +217,7 @@ impl PlayService {
             let retry_in = match asked {
                 Ok(Ok(outcome @ PlayPreflightOutcome::Reachable { .. })) => {
                     PlayPreflightReport::log_outcome(&outcome, request.quic_port, declared);
+                    self.note_preflight(request.port, counted, outcome.kind(), false, None, Self::outcome_address(&outcome), None);
                     return Ok(());
                 }
                 Ok(Ok(outcome)) => {
@@ -205,23 +226,52 @@ impl PlayService {
                         rate_limit_noted |= rate_limited;
                         PlayPreflightReport::log_outcome(&outcome, request.quic_port, declared);
                     }
-                    match outcome {
-                        PlayPreflightOutcome::RateLimited { retry_after_secs } => {
-                            Self::rate_limited_wait(retry_after_secs)
+                    let address = Self::outcome_address(&outcome);
+                    match (PlayStageJudge::judge_outcome(&outcome), &outcome) {
+                        (_, PlayPreflightOutcome::RateLimited { retry_after_secs }) => {
+                            let retry_in = Self::rate_limited_wait(*retry_after_secs);
+                            self.note_preflight(request.port, counted, outcome.kind(), false, Some(retry_in), address, None);
+                            retry_in
+                        }
+                        (PlayStageVerdict::Counts, _) => {
+                            counted += 1;
+                            let help = Some(PlayHelpLink::for_outcome(outcome.kind()));
+                            if counted >= Self::MAX_STAGE_FAILURES {
+                                self.note_preflight(request.port, counted, outcome.kind(), true, None, address, help);
+                                return Err(Self::preflight_gave_up(&outcome, request));
+                            }
+                            let retry_in = backoff.next();
+                            self.note_preflight(request.port, counted, outcome.kind(), true, Some(retry_in), address, help);
+                            retry_in
                         }
                         _ => backoff.next(),
                     }
                 }
                 Ok(Err(error)) => {
+                    let verdict = PlayStageJudge::judge_error(&error);
+                    let was = counted;
+                    let gave_up = Self::count_failure(&mut counted, &error, verdict, |max, reason, help_url| {
+                        PlayError::PreflightRequestGaveUp { max, reason, help_url }
+                    });
+                    let refused = counted > was;
+                    let kind = if refused { Self::REQUEST_REFUSED } else { Self::REGISTRY_ERROR };
+                    let help = refused.then_some(PlayHelpLink::GENERAL);
+                    if let Err(error) = gave_up {
+                        self.note_preflight(request.port, counted, kind, refused, None, None, help);
+                        return Err(error);
+                    }
                     let retry_in = backoff.next();
-                    Self::log_failure("Play preflight request failed. Retrying.", &error, retry_in);
+                    self.note_preflight(request.port, counted, kind, refused, Some(retry_in), None, help);
+                    Self::log_failure("Play preflight request failed. Retrying.", &error, verdict, retry_in);
                     retry_in
                 }
                 Err(_) => {
                     let retry_in = backoff.next();
+                    self.note_preflight(request.port, counted, Self::REGISTRY_TIMEOUT, false, Some(retry_in), None, None);
                     Self::log_failure(
                         "Play preflight request failed. Retrying.",
                         &anyhow::Error::from(PlayError::RegistryTimeout(Self::PREFLIGHT_TIMEOUT)),
+                        PlayStageVerdict::Uncounted,
                         retry_in,
                     );
                     retry_in
@@ -229,6 +279,70 @@ impl PlayService {
             };
 
             Self::wait(retry_in, cancel, "waiting for a play preflight").await?;
+        }
+    }
+
+    // Writes one preflight attempt to the status an embedder reads. `probed_port` is the
+    // port the registry is asked to probe, which is the one an operator must open.
+    fn note_preflight(
+        &self,
+        probed_port: u16,
+        attempt: u32,
+        outcome: &str,
+        counted: bool,
+        retry_in: Option<Duration>,
+        address: Option<String>,
+        help_url: Option<&'static str>,
+    ) {
+        self.status.record_preflight(
+            PreflightStatus {
+                attempt,
+                max: Self::MAX_STAGE_FAILURES,
+                last_outcome: Some(outcome.to_string()),
+                probed_port: Some(probed_port),
+                retry_in_secs: retry_in.map(|wait| wait.as_secs()),
+                counted,
+            },
+            address,
+            help_url,
+        );
+    }
+
+    fn outcome_address(outcome: &PlayPreflightOutcome) -> Option<String> {
+        match outcome {
+            PlayPreflightOutcome::Reachable { address, .. }
+            | PlayPreflightOutcome::TimedOut { address, .. }
+            | PlayPreflightOutcome::Refused { address, .. }
+            | PlayPreflightOutcome::WrongService { address, .. }
+            | PlayPreflightOutcome::AddressNotPublic { address }
+            | PlayPreflightOutcome::AddressCgnat { address } => Some(address.clone()),
+            PlayPreflightOutcome::RateLimited { .. } => None,
+        }
+    }
+
+    // The error for the last counted outcome. Outcomes about the address carry no port, so
+    // the request's port stands in.
+    fn preflight_gave_up(outcome: &PlayPreflightOutcome, request: &PlayPreflightRequest) -> PlayError {
+        let (address, tcp_port) = match outcome {
+            PlayPreflightOutcome::Reachable { address, port }
+            | PlayPreflightOutcome::TimedOut { address, port }
+            | PlayPreflightOutcome::Refused { address, port }
+            | PlayPreflightOutcome::WrongService { address, port } => (address.clone(), *port),
+            PlayPreflightOutcome::AddressNotPublic { address }
+            | PlayPreflightOutcome::AddressCgnat { address } => (address.clone(), request.port),
+            PlayPreflightOutcome::RateLimited { .. } => {
+                (request.address.clone().unwrap_or_default(), request.port)
+            }
+        };
+
+        PlayError::PreflightGaveUp {
+            max: Self::MAX_STAGE_FAILURES,
+            outcome_kind: outcome.kind(),
+            sentence: PlayPreflightReport::sentence(outcome, request.address.is_some()),
+            address,
+            tcp_port,
+            udp_port: request.quic_port,
+            help_url: PlayHelpLink::for_outcome(outcome.kind()),
         }
     }
 
@@ -248,16 +362,20 @@ impl PlayService {
         cancel: &CancellationToken,
     ) -> Result<String> {
         if let Some(name) = PlayNameStore::read(self.conn.as_ref()).await? {
+            self.status.set_play_name(&name);
             return Ok(name);
         }
 
         let mut backoff = PlayBackoff::new(Self::BOOT_BACKOFF_INITIAL, Self::BOOT_BACKOFF_CAP);
         let mut preflight_reran = false;
+        let mut counted = 0u32;
         loop {
+            self.status.set_phase(ServerPhase::ClaimingName);
             let error = match tokio::time::timeout(Self::AUTHORITY_TIMEOUT, self.authority.claim())
                 .await
             {
                 Ok(Ok(name)) => {
+                    self.status.set_play_name(&name);
                     PlayNameStore::write(self.conn.as_ref(), &name).await?;
                     curia::info!("Play name assigned", { "name": name.clone() });
                     return Ok(name);
@@ -281,9 +399,41 @@ impl PlayService {
                 continue;
             }
 
+            let verdict = PlayStageJudge::judge_error(&error);
+            Self::count_failure(&mut counted, &error, verdict, |max, reason, help_url| {
+                PlayError::ClaimGaveUp { max, reason, help_url }
+            })?;
             let retry_in = backoff.next();
-            Self::log_failure("Play name claim failed. Retrying.", &error, retry_in);
+            Self::log_failure("Play name claim failed. Retrying.", &error, verdict, retry_in);
             Self::wait(retry_in, cancel, "claiming a play name").await?;
+        }
+    }
+
+    // Records one failed attempt of a stage. Fails when the stage must end: the cause cannot
+    // clear by retrying, or the stage has taken its counted refusals.
+    fn count_failure(
+        counted: &mut u32,
+        error: &anyhow::Error,
+        verdict: PlayStageVerdict,
+        gave_up: impl FnOnce(u32, String, &'static str) -> PlayError,
+    ) -> Result<(), PlayError> {
+        match verdict {
+            PlayStageVerdict::Stops(cause) => Err(PlayError::PlayNotOffered {
+                cause,
+                help_url: PlayHelpLink::GENERAL,
+            }),
+            PlayStageVerdict::Counts => {
+                *counted += 1;
+                if *counted >= Self::MAX_STAGE_FAILURES {
+                    return Err(gave_up(
+                        Self::MAX_STAGE_FAILURES,
+                        PlayStageJudge::reason(error),
+                        PlayHelpLink::GENERAL,
+                    ));
+                }
+                Ok(())
+            }
+            PlayStageVerdict::Waits | PlayStageVerdict::Uncounted => Ok(()),
         }
     }
 
@@ -302,6 +452,7 @@ impl PlayService {
         cancel: &CancellationToken,
     ) -> Result<AcmeCertPaths> {
         let storage = self.storage(name);
+        self.status.set_play_name(name);
 
         match storage.load_certificate_any().await? {
             Some(pem) => match CertificateExpiry::is_expired(&pem) {
@@ -333,13 +484,19 @@ impl PlayService {
         }
 
         let mut backoff = PlayBackoff::new(Self::BOOT_BACKOFF_INITIAL, Self::BOOT_BACKOFF_CAP);
+        let mut counted = 0u32;
+        self.status.set_phase(ServerPhase::IssuingCertificate);
         loop {
             match self.issue(name).await {
                 Ok(()) => return Ok(Self::paths(&storage)),
                 Err(error) if Self::name_forgotten(&error) => return Err(error),
                 Err(error) => {
+                    let verdict = PlayStageJudge::judge_error(&error);
+                    Self::count_failure(&mut counted, &error, verdict, |max, reason, help_url| {
+                        PlayError::IssuanceGaveUp { max, reason, help_url }
+                    })?;
                     let retry_in = backoff.next();
-                    Self::log_failure("Play certificate request failed. Retrying.", &error, retry_in);
+                    Self::log_failure("Play certificate request failed. Retrying.", &error, verdict, retry_in);
                     Self::wait(retry_in, cancel, "obtaining a play certificate").await?;
                 }
             }
@@ -445,7 +602,7 @@ impl PlayService {
                                 }
                                 curia::error!("Registry no longer holds the play name. Restart the server to claim a new one.", { "name": name.clone() });
                             } else {
-                                Self::log_failure("Play certificate renewal failed. Retrying.", &error, retry_in);
+                                Self::log_failure("Play certificate renewal failed. Retrying.", &error, PlayStageJudge::judge_error(&error), retry_in);
                             }
                             if Self::wait(retry_in, &cancel, "retrying a renewal").await.is_err() {
                                 return;
@@ -504,28 +661,13 @@ impl PlayService {
             == Some(EnrollRefuseReason::NoPlayName)
     }
 
-    // A cause that retrying does not fix: the registry is too old, or does not offer play.
-    fn permanent_cause(error: &anyhow::Error) -> Option<&'static str> {
-        match error.downcast_ref::<EnrollmentError>()? {
-            EnrollmentError::PlayNotOffered { .. } => {
-                Some("Registry is older than enrollment version 3 and has no play names. Upgrade the registry.")
-            }
-            EnrollmentError::Refused {
-                reason: EnrollRefuseReason::PlayUnavailable,
-                ..
-            } => Some("Registry does not offer play names."),
-            _ => None,
-        }
-    }
-
-    // A failure that will not clear by itself is an error naming its cause. The retry stays
-    // slow either way, so the server comes up on its own once the registry changes.
-    fn log_failure(message: &str, error: &anyhow::Error, retry_in: Duration) {
-        match Self::permanent_cause(error) {
-            Some(cause) => {
+    // A failure that will not clear by itself is an error naming its cause.
+    fn log_failure(message: &str, error: &anyhow::Error, verdict: PlayStageVerdict, retry_in: Duration) {
+        match verdict {
+            PlayStageVerdict::Stops(cause) => {
                 curia::error!(message, { "cause": cause, "error": format!("{error:#}"), "retry_in": retry_in.as_secs() });
             }
-            None => {
+            _ => {
                 curia::warn!(message, { "error": format!("{error:#}"), "retry_in": retry_in.as_secs() });
             }
         }

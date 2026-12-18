@@ -11,8 +11,10 @@ use hickory_server::net::xfer::Protocol;
 use hickory_server::server::{Request, RequestHandler, ResponseHandler, ResponseInfo};
 
 use crate::config::PlayDnsConfig;
+use crate::telemetry::RegistryUsageCounters;
 
 use super::rate_limit::{PlayDnsRateBucket, PlayDnsRateDecision, PlayDnsRateLimiter};
+use super::tsig_signed::PlayTsigSigned;
 use super::zone::PlayZone;
 use super::zone_entry::PlayZoneEntry;
 use super::zone_location::ZoneLocation;
@@ -32,21 +34,28 @@ pub struct PlayDnsHandler {
     // Spoofed UDP reaches both warn sites at line rate, so each logs once per interval.
     signature_log: Arc<LogThrottle>,
     transfer_log: Arc<LogThrottle>,
+    usage: Arc<RegistryUsageCounters>,
 }
 
 impl PlayDnsHandler {
     const LOG_INTERVAL: Duration = Duration::from_secs(60);
 
-    pub fn new(zone: Arc<PlayZone>, dns: PlayDnsConfig) -> Self {
+    pub fn new(zone: Arc<PlayZone>, dns: PlayDnsConfig, usage: Arc<RegistryUsageCounters>) -> Self {
         let limiter = PlayDnsRateLimiter::new_shared(dns.rate_limit.clone());
-        let transfer = Arc::new(PlayZoneTransfer::new(zone.clone(), dns));
+        let transfer = Arc::new(PlayZoneTransfer::new(zone.clone(), dns, usage.clone()));
         Self {
             zone,
             transfer,
             limiter,
             signature_log: Arc::new(LogThrottle::new(Self::LOG_INTERVAL)),
             transfer_log: Arc::new(LogThrottle::new(Self::LOG_INTERVAL)),
+            usage,
         }
+    }
+
+    fn count(&self, request: &Request, code: ResponseCode) {
+        let qtype = request.request_info().ok().map(|info| info.query.query_type());
+        self.usage.dns_query(request.protocol(), qtype, code);
     }
 
     async fn answer<R: ResponseHandler>(&self, request: &Request, mut handle: R) -> ResponseInfo {
@@ -59,7 +68,7 @@ impl PlayDnsHandler {
                 return self.reply(request, &mut handle, None, true, ResponseCode::Refused, Vec::new(), Vec::new()).await;
             }
         };
-        let mac = mac.as_deref();
+        let mac = mac.as_ref();
 
         if request.metadata.op_code != OpCode::Query {
             return self.reply(request, &mut handle, mac, true, ResponseCode::NotImp, Vec::new(), Vec::new()).await;
@@ -139,7 +148,7 @@ impl PlayDnsHandler {
         &self,
         request: &Request,
         handle: &mut R,
-        mac: Option<&[u8]>,
+        mac: Option<&PlayTsigSigned>,
         answers: Vec<Record>,
     ) -> ResponseInfo {
         let authority = if answers.is_empty() {
@@ -155,9 +164,9 @@ impl PlayDnsHandler {
         &self,
         request: &Request,
         handle: &mut R,
-        mac: Option<&[u8]>,
+        mac: Option<&PlayTsigSigned>,
     ) -> ResponseInfo {
-        if !self.transfer.permits(request, mac.is_some()) {
+        if !self.transfer.permits(request, mac) {
             if let Some(suppressed) = self.transfer_log.should_log() {
                 curia::warn!("Play zone transfer refused", { "source": request.src().to_string(), "signed": mac.is_some().to_string(), "suppressed": suppressed.to_string() });
             }
@@ -166,6 +175,11 @@ impl PlayDnsHandler {
 
         // Not through `reply`: a permitted transfer is signed and over TCP, so the rate
         // limit never applies to it.
+        self.count(request, ResponseCode::NoError);
+        match request.request_info().ok().map(|info| info.query.query_type()) {
+            Some(RecordType::IXFR) => self.usage.ixfr(),
+            _ => self.usage.axfr(),
+        }
         self.transfer
             .respond(request, handle, mac, true, ResponseCode::NoError, self.transfer.stream())
             .await
@@ -176,12 +190,14 @@ impl PlayDnsHandler {
         &self,
         request: &Request,
         handle: &mut R,
-        mac: Option<&[u8]>,
+        mac: Option<&PlayTsigSigned>,
         authoritative: bool,
         code: ResponseCode,
         answers: Vec<Record>,
         authority: Vec<Record>,
     ) -> ResponseInfo {
+        self.count(request, code);
+
         // UDP from an unverified source is where a spoofed query lands; TCP needs a
         // handshake and a signed request comes from a secondary.
         if request.protocol() == Protocol::Udp && mac.is_none() {
@@ -191,12 +207,16 @@ impl PlayDnsHandler {
             match self.limiter.admit(request.src().ip(), bucket, Instant::now()) {
                 PlayDnsRateDecision::Send => {}
                 PlayDnsRateDecision::Slip => {
+                    self.usage.rrl_slipped();
                     return self
                         .transfer
                         .respond_truncated(request, handle, authoritative, code)
                         .await;
                 }
-                PlayDnsRateDecision::Drop => return PlayZoneTransfer::unsent(request, code),
+                PlayDnsRateDecision::Drop => {
+                    self.usage.rrl_dropped();
+                    return PlayZoneTransfer::unsent(request, code);
+                }
             }
         }
 

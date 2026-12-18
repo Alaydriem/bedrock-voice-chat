@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit
  * shares it, so the mod holds one client and reports a broken TLS setup once.
  */
 class ExternalServerLink private constructor(
+    val server: String,
     val transport: NativeHttpTransport,
     val reporter: TlsFailureReporter,
     val handler: HttpRequestHandler,
@@ -51,7 +52,7 @@ class ExternalServerLink private constructor(
             }
             executor.execute { ExternalStartupCheck(transport, reporter, warn).run() }
 
-            return ExternalServerLink(transport, reporter, HttpRequestHandler(transport, reporter, executor), executor)
+            return ExternalServerLink(server, transport, reporter, HttpRequestHandler(transport, reporter, executor), executor)
         }
     }
 

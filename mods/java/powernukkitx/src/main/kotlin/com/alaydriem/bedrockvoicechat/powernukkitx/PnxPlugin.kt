@@ -31,6 +31,8 @@ import com.alaydriem.bedrockvoicechat.powernukkitx.chat.PnxChatListener
 import com.alaydriem.bedrockvoicechat.powernukkitx.chat.PnxMessageTranslator
 import com.alaydriem.bedrockvoicechat.powernukkitx.commands.BvcCommand
 import com.alaydriem.bedrockvoicechat.server.BvcServerManager
+import com.alaydriem.bedrockvoicechat.server.StatusColour
+import com.alaydriem.bedrockvoicechat.server.StatusReport
 import com.alaydriem.bedrockvoicechat.svc.RelayWorld
 import org.powernukkitx.event.EventHandler
 import org.powernukkitx.event.Listener
@@ -173,6 +175,9 @@ class PnxPlugin : PluginBase(), Listener {
             canonicalName = playerDataProvider::resolveCanonicalName,
             onlinePlayers = { getServer().getOnlinePlayers().values },
             onServerThread = { task -> getServer().getScheduler().scheduleTask(this, task) },
+            statusReport = {
+                StatusReport.build(embeddedServer?.status(), externalLink?.server, externalLink?.handler?.health)
+            },
         )
         if (!getServer().getCommandMap().register("bedrockvoicechat", command)) {
             getLogger().warning("/bvc is taken by another plugin; use /bedrockvoicechat:bvc")
@@ -310,7 +315,13 @@ class PnxPlugin : PluginBase(), Listener {
 
     @EventHandler
     fun onPlayerJoin(event: PlayerJoinEvent) {
-        playerDataProvider.addPlayer(event.getPlayer())
+        val player = event.getPlayer()
+        playerDataProvider.addPlayer(player)
+        if (player.isOp()) {
+            embeddedServer?.notRunningNotice?.let {
+                player.sendMessage(BvcCommand.formatting(StatusColour.RED) + it)
+            }
+        }
     }
 
     @EventHandler

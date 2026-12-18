@@ -33,4 +33,51 @@ pub enum PlayError {
     SigningLeaf(rcgen::Error),
     #[error("the scripted authority is set to fail")]
     ScriptedFailure,
+    #[error("{sentence} Tried {max} times. Address {address}, TCP {tcp_port}, UDP {udp_port}. See {help_url}, then restart the server.")]
+    PreflightGaveUp {
+        max: u32,
+        outcome_kind: &'static str,
+        sentence: &'static str,
+        address: String,
+        tcp_port: u16,
+        udp_port: u16,
+        help_url: &'static str,
+    },
+    #[error("The registry refused the play preflight request {max} times ({reason}). See {help_url}, then restart the server.")]
+    PreflightRequestGaveUp {
+        max: u32,
+        reason: String,
+        help_url: &'static str,
+    },
+    #[error("The registry refused the play name claim {max} times ({reason}). See {help_url}, then restart the server.")]
+    ClaimGaveUp {
+        max: u32,
+        reason: String,
+        help_url: &'static str,
+    },
+    #[error("The registry refused the play certificate {max} times ({reason}). See {help_url}, then restart the server.")]
+    IssuanceGaveUp {
+        max: u32,
+        reason: String,
+        help_url: &'static str,
+    },
+    #[error("{cause} See {help_url}.")]
+    PlayNotOffered {
+        cause: &'static str,
+        help_url: &'static str,
+    },
+}
+
+impl PlayError {
+    /// The wiki page for a failure that stopped play, if this is one.
+    pub fn help_url(&self) -> Option<&'static str> {
+        match self {
+            Self::PreflightGaveUp { help_url, .. }
+            | Self::PreflightRequestGaveUp { help_url, .. }
+            | Self::ClaimGaveUp { help_url, .. }
+            | Self::IssuanceGaveUp { help_url, .. }
+            | Self::PlayNotOffered { help_url, .. } => Some(help_url),
+            _ => None,
+        }
+    }
 }

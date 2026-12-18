@@ -38,6 +38,7 @@ async fn app_with_claim() -> (axum::Router, String) {
         registry,
         claims,
         IdentitySource::Fixed("member-1".to_string()),
+        None,
     );
     (Router::build(state), id)
 }

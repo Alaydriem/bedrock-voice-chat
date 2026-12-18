@@ -2,6 +2,7 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
 use bvc_relay_service::config::PlayConfig;
 use bvc_relay_service::play::{PlayDnsServer, PlayZone, PlayZoneEntry, PlayZoneTransfer};
+use bvc_relay_service::telemetry::RegistryUsageCounters;
 use hickory_proto::op::{Message, ResponseCode};
 use hickory_proto::rr::{RData, RecordType};
 use tokio_util::sync::CancellationToken;
@@ -36,7 +37,7 @@ async fn serve(config: PlayConfig, names: usize) -> (SocketAddr, CancellationTok
         .collect();
     zone.load(records, 1000);
 
-    let server = PlayDnsServer::bind(zone, &config.dns.bind)
+    let server = PlayDnsServer::bind(zone, &config.dns.bind, RegistryUsageCounters::new_shared())
         .await
         .expect("binds");
     let address = server.local_addrs()[0];
@@ -187,7 +188,7 @@ fn a_transfer_carries_each_published_port_as_srv() {
         },
         1000,
     );
-    let transfer = PlayZoneTransfer::new(zone, config.dns.clone());
+    let transfer = PlayZoneTransfer::new(zone, config.dns.clone(), RegistryUsageCounters::new_shared());
 
     let records: Vec<_> = transfer.stream().into_iter().flat_map(|(answers, _)| answers).collect();
 
@@ -227,7 +228,7 @@ fn a_label_without_a_port_has_no_srv_in_a_transfer() {
         },
         1000,
     );
-    let transfer = PlayZoneTransfer::new(zone, config.dns.clone());
+    let transfer = PlayZoneTransfer::new(zone, config.dns.clone(), RegistryUsageCounters::new_shared());
 
     let records: Vec<_> = transfer.stream().into_iter().flat_map(|(answers, _)| answers).collect();
 

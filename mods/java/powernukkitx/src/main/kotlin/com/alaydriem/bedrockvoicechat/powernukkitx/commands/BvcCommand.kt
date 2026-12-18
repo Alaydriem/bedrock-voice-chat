@@ -6,6 +6,9 @@ import com.alaydriem.bedrockvoicechat.control.ControlAction
 import com.alaydriem.bedrockvoicechat.control.ControlSender
 import com.alaydriem.bedrockvoicechat.control.JoinReply
 import com.alaydriem.bedrockvoicechat.powernukkitx.audio.PnxDisc
+import com.alaydriem.bedrockvoicechat.server.StatusColour
+import com.alaydriem.bedrockvoicechat.server.StatusReport
+import org.powernukkitx.utils.TextFormat
 import org.cloudburstmc.protocol.bedrock.data.command.CommandParamType
 import org.powernukkitx.Player
 import org.powernukkitx.command.Command
@@ -40,6 +43,7 @@ class BvcCommand(
     private val onlinePlayers: () -> Collection<Player>,
     private val onServerThread: (Runnable) -> Unit,
     private val createDisc: (String) -> Item = PnxDisc::create,
+    private val statusReport: () -> StatusReport = { StatusReport.build(null, null, null) },
 ) : Command("bvc", "Bedrock Voice Chat commands") {
 
     init {
@@ -72,6 +76,7 @@ class BvcCommand(
             CommandParameter.newEnum("action", AdminAction.entries.map { it.value }.toTypedArray()),
             CommandParameter.newType("gamertag", CommandParamType.RAW_TEXT, StringNode()),
         )
+        commandParameters[STATUS] = arrayOf(literal("status"))
         enableParamTree()
     }
 
@@ -117,6 +122,7 @@ class BvcCommand(
             GROUP_JOIN -> dispatch(sender, ControlAction.JoinGroup(params.getResult(2)))
             GROUP_LEAVE -> dispatch(sender, ControlAction.LeaveGroup)
             ADMIN -> admin(sender, params.getResult(1), params.getResult(2))
+            STATUS -> status(sender)
             else -> 0
         }
     }
@@ -230,7 +236,22 @@ class BvcCommand(
         return 1
     }
 
+    // Operators and the console only. The first line is coloured in game, plain in the console.
+    private fun status(sender: CommandSender): Int {
+        if (!sender.isOp()) {
+            sender.sendMessage("You do not have permission to use /bvc status")
+            return 0
+        }
+        val report = statusReport()
+        report.lines.forEachIndexed { index, line ->
+            val prefix = if (index == 0 && sender is Player) formatting(report.colour) else ""
+            sender.sendMessage(prefix + line)
+        }
+        return 1
+    }
+
     companion object {
+        private const val STATUS = "status"
         private const val DISC = "disc"
         private const val GIVE = "give"
         private const val MUTE = "mute"
@@ -247,6 +268,12 @@ class BvcCommand(
 
         private const val DISC_PERMISSION = "bvc.disc"
         private const val GIVE_PERMISSION = "bvc.disc.give"
+
+        fun formatting(colour: StatusColour): String = when (colour) {
+            StatusColour.GREEN -> TextFormat.GREEN.toString()
+            StatusColour.YELLOW -> TextFormat.YELLOW.toString()
+            StatusColour.RED -> TextFormat.RED.toString()
+        }
 
         private fun literal(name: String): CommandParameter = CommandParameter.newEnum(name, arrayOf(name))
 

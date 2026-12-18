@@ -28,6 +28,7 @@ object BvcNative {
         fun bvc_server_start(handle: Pointer): Int
         fun bvc_server_stop(handle: Pointer): Int
         fun bvc_server_is_ready(handle: Pointer): Int
+        fun bvc_server_status(handle: Pointer): Pointer?
         fun bvc_server_destroy(handle: Pointer): Int
         fun bvc_update_positions(handle: Pointer, gameDataJson: String): Int
         fun bvc_audio_play(handle: Pointer, playJson: String): Pointer?
@@ -263,6 +264,9 @@ object BvcNative {
             getLib().bvc_free_string(ptr)
         }
     }
+
+    /** The embedded server's status JSON, or null when the handle is invalid. */
+    fun serverStatus(handle: Pointer): String? = readOwned(getLib().bvc_server_status(handle))
 
     /** The JSON `GroupLinkDrain` after [after], or null on error. */
     fun groupLinkDrain(handle: Pointer, after: Long): String? =
