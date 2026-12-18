@@ -1,3 +1,16 @@
+# [1.0.0-beta.36](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.35...v1.0.0-beta.36) (2026-12-18)
+
+
+### Bug Fixes
+
+* reduces rocket 0.6 logging to warning rather than info so it's not ([db8a9ca](https://github.com/Alaydriem/bedrock-voice-chat/commit/db8a9ca0a3153cb1926f07b63eb90faa51404475))
+* save credentials on Microsoft Store builds (AUTH03) ([#310](https://github.com/Alaydriem/bedrock-voice-chat/issues/310)) ([3908b53](https://github.com/Alaydriem/bedrock-voice-chat/commit/3908b533e1cb5e9d4ddd465c7af4e9020112d70d))
+
+
+### Features
+
+* rate limit and cap the registry's play-zone DNS server ([#308](https://github.com/Alaydriem/bedrock-voice-chat/issues/308)) ([edcb44a](https://github.com/Alaydriem/bedrock-voice-chat/commit/edcb44afa3f47b0f66ffab947383837fe8eeff2f))
+
 # [1.0.0-beta.35](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.34...v1.0.0-beta.35) (2026-12-14)
 
 
