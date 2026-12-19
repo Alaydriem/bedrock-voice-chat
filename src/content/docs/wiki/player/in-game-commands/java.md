@@ -64,6 +64,26 @@ Only a player can run `/bvc disc`. To give a disc from the server console, use t
 /bvc give <player> <audio_id>
 ```
 
+## Server status
+
+```
+/bvc status
+```
+
+Shows the state of the voice server: running, still starting, or stopped with a reason. Operators and the server console can run it. On PaperMC it needs the `bvc.status` permission, which operators have by default. On Fabric it needs permission level 2. On PowerNukkitX it needs operator status.
+
+| First line | Meaning |
+|---|---|
+| `RUNNING` | Voice chat works. The next lines show the address players connect to, the ports, the certificate and the number of players connected. |
+| `PREFLIGHT` | The server is waiting for the [play preflight](/wiki/server/troubleshooting/#play-preflight). The next line shows the try number and what the last try found. |
+| `CLAIMING NAME`, `ISSUING CERTIFICATE` | The server is getting its play name and certificate. |
+| `FAILED` | Voice chat did not start. The `Help:` line links to the page that explains the cause. |
+| `STOPPED` | The voice server stopped. |
+
+With an external BVC server, the command shows `LINKED` or `NOT LINKED`, and when the mod last reached the server.
+
+When the voice server failed to start, an operator who joins the game sees `Bedrock Voice Chat is not running. Run /bvc status.`
+
 ## Admin
 
 These commands are for server operators. You can run them only from the server console. Players and command blocks cannot run or see them.
