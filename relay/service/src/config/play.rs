@@ -1,3 +1,4 @@
+use common::curia;
 use serde::{Deserialize, Serialize};
 
 use super::error::ConfigError;
@@ -61,13 +62,26 @@ impl PlayConfig {
         60
     }
 
-    // A secondary pulls and is notified with the TSIG key, so secondaries without
-    // one could neither transfer nor be told of a change.
+    // A secondary pulls and is notified with a TSIG key, its own or the shared one, so a
+    // secondary with neither could neither transfer nor be told of a change.
     pub fn validate(&self) -> Result<(), ConfigError> {
-        if !self.dns.secondaries.is_empty() && self.dns.tsig.is_none() {
-            return Err(ConfigError::Parse(
-                "play.dns.secondaries requires play.dns.tsig".to_string(),
-            ));
+        for (index, secondary) in self.dns.secondaries.iter().enumerate() {
+            match &secondary.tsig {
+                Some(tsig) => {
+                    tsig.signer()?;
+                }
+                None if self.dns.tsig.is_none() => {
+                    return Err(ConfigError::Parse(format!(
+                        "play.dns.secondaries[{index}] needs tsig, or play.dns.tsig must be set"
+                    )));
+                }
+                None => {}
+            }
+        }
+
+        // Development and tests run with one; production with one has no redundancy.
+        if self.dns.nameservers.len() == 1 {
+            curia::warn!("play.dns.nameservers names one server. The play zone has no redundancy.");
         }
 
         if !self.zone.trim_end_matches('.').eq_ignore_ascii_case(Self::ZONE) {

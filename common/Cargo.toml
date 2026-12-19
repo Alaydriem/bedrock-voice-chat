@@ -45,6 +45,10 @@ default = ["net"]
 # where a second HTTP stack it never calls is dead weight per platform.
 net = ["dep:reqwest"]
 
+# The PostHog batch sender, shared by the server and the registry. Needs only reqwest, so a
+# consumer without `net` (the registry) can still send telemetry.
+posthog = ["dep:reqwest"]
+
 # SRV lookup for `_bvc._tcp.<host>`: the record types and the resolver that reads them.
 srv = ["net", "dep:hickory-proto", "dep:hickory-resolver"]
 

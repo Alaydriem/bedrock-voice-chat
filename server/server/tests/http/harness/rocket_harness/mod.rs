@@ -94,6 +94,7 @@ impl RocketHarness {
             config.voice.recording.enabled,
             None,
             bvc_server_lib::services::HostKind::Standalone,
+            false,
         );
 
         // Kept for the relay peering routes (offer / peer-redeem / peer-link), which

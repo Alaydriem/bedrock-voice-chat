@@ -91,6 +91,8 @@ pub struct RuntimeHandle {
     host_kind: HostKindSlot,
     /// Whether the server has finished booting, readable while `bvc_server_start` holds the runtime
     ready: Arc<AtomicBool>,
+    /// What the boot is doing, readable while `bvc_server_start` holds the runtime
+    status: crate::runtime::ServerStatusSlot,
 }
 
 
@@ -179,6 +181,7 @@ pub unsafe extern "C" fn bvc_server_create(config_json: *const c_char) -> *mut R
     let webhook_receiver = runtime.get_webhook_receiver();
     let cache_manager = runtime.get_cache_manager();
     let ready = runtime.ready_flag();
+    let status = runtime.status_slot();
     let player_registrar = runtime.get_player_registrar();
     let admin_permission_service = runtime.get_admin_permission_service();
     let identity_service = runtime.get_identity_service();
@@ -234,6 +237,7 @@ pub unsafe extern "C" fn bvc_server_create(config_json: *const c_char) -> *mut R
         recording_enabled: AtomicBool::new(recording_enabled),
         host_kind: HostKindSlot::new(),
         ready,
+        status,
     });
 
     Box::into_raw(handle)
@@ -302,12 +306,65 @@ pub unsafe extern "C" fn bvc_server_start(handle: *mut RuntimeHandle) -> c_int {
     handle_ref.ready.store(false, Ordering::SeqCst);
 
     match result {
-        Ok(_) => 0,
+        Ok(_) => {
+            handle_ref.status.set_stopped();
+            0
+        }
         Err(e) => {
-            FfiError::set_last_error(&crate::runtime::StartupFailureReport::render(&e, host));
+            let report = crate::runtime::StartupFailureReport::render(&e, host);
+            handle_ref
+                .status
+                .set_failed(report.clone(), crate::services::play::PlayHelpLink::for_error(&e));
+            FfiError::set_last_error(&report);
             -1
         }
     }
+    })
+}
+
+/// The embedded server's status as JSON: its phase, the play preflight's progress and, after a
+/// failure, the reason and a help link.
+///
+/// Readable at any time from create to destroy, including while `bvc_server_start` blocks.
+///
+/// # Returns
+/// * A JSON string to free with `bvc_free_string`
+/// * Null when `handle` is null or the status cannot be encoded (see `bvc_get_last_error`)
+///
+/// # Safety
+/// * `handle` must be null or a valid pointer from `bvc_server_create()`
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn bvc_server_status(handle: *mut RuntimeHandle) -> *mut c_char {
+    ffi_guard!("bvc_server_status", ptr::null_mut(), {
+        if handle.is_null() {
+            FfiError::set_last_error("handle is null");
+            return ptr::null_mut();
+        }
+        let handle_ref = unsafe { &*handle };
+
+        let mut status = handle_ref.status.snapshot();
+        if status.phase == common::structs::server::ServerPhase::Running {
+            status.players_connected = handle_ref
+                .metrics
+                .read()
+                .ok()
+                .and_then(|metrics| metrics.as_ref().map(|m| m.active_players()));
+        }
+
+        let json = match serde_json::to_string(&status) {
+            Ok(json) => json,
+            Err(e) => {
+                FfiError::set_last_error(&format!("Failed to encode status: {}", e));
+                return ptr::null_mut();
+            }
+        };
+        match CString::new(json) {
+            Ok(text) => text.into_raw(),
+            Err(e) => {
+                FfiError::set_last_error(&format!("Failed to build C string: {}", e));
+                ptr::null_mut()
+            }
+        }
     })
 }
 

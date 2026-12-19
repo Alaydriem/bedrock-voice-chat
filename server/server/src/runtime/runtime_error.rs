@@ -38,6 +38,20 @@ pub enum RuntimeError {
     WebhookReceiverUnavailable,
     #[error("the baked-in BVC_REGISTRY_PEERLINK is not a peer link: {0}")]
     BakedPeerLink(PeerTicketError),
-    #[error("play mode did not start; the play preflight error above says why")]
-    PlayPreflightStopped,
+    // The address check's own sentence, with its help link.
+    #[error("{message} See {help_url}.")]
+    PlayPreflightStopped {
+        message: &'static str,
+        help_url: &'static str,
+    },
+}
+
+impl RuntimeError {
+    /// The wiki page for a failure that names one.
+    pub fn help_url(&self) -> Option<&'static str> {
+        match self {
+            Self::PlayPreflightStopped { help_url, .. } => Some(help_url),
+            _ => None,
+        }
+    }
 }

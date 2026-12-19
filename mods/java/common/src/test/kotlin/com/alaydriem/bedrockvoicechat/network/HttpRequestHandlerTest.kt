@@ -13,7 +13,7 @@ class HttpRequestHandlerTest {
     private val reporter = TlsFailureReporter { errors += it }
 
     // Runs async work on the calling thread, so a test sees its effect at once.
-    private fun handler(transport: FakeTransport) = HttpRequestHandler(transport, reporter) { it.run() }
+    private fun handler(transport: FakeTransport) = HttpRequestHandler(transport, reporter, { it.run() })
 
     @Test
     fun `live clients are read from a successful answer`() {

@@ -8,9 +8,12 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use bvc_server_lib::runtime::ServerStatusSlot;
 use bvc_server_lib::services::acme::{AcmeStorage, CertificateExpiry};
+use common::structs::server::{ServerPhase, TlsSource};
 use bvc_server_lib::services::play::{
-    PlayAuthority, PlayNameStore, PlayPreflightRequest, PlayService, ScriptedPlayAuthority,
+    PlayAuthority, PlayError, PlayHelpLink, PlayNameStore, PlayPreflightRequest, PlayService,
+    ScriptedPlayAuthority,
 };
 use common::structs::relay::enroll::{EnrollRefuseReason, PlayPreflightOutcome};
 use common::crypto::{CertificateRequest, MlDsaSigningKey, X509SignatureVerifier};
@@ -29,6 +32,7 @@ const NAME: &str = "brave-otter-mesa-0042.play.bedrockvc.stream";
 struct Rig {
     db: DatabaseFixture,
     certs: TempDir,
+    status: ServerStatusSlot,
 }
 
 impl Rig {
@@ -38,6 +42,7 @@ impl Rig {
                 .await
                 .expect("database fixture"),
             certs: tempfile::tempdir().expect("certs directory"),
+            status: ServerStatusSlot::new(TlsSource::Play, 443, 443),
         }
     }
 
@@ -50,6 +55,7 @@ impl Rig {
             PlayAuthority::Scripted(authority.clone()),
             Arc::new(self.db.connection.clone()),
             self.certs_path(),
+            self.status.clone(),
         )
     }
 
@@ -441,22 +447,302 @@ fn timed_out() -> PlayPreflightOutcome {
     }
 }
 
+fn refused() -> PlayPreflightOutcome {
+    PlayPreflightOutcome::Refused {
+        address: "203.0.113.9".to_string(),
+        port: 443,
+    }
+}
+
+fn reachable() -> PlayPreflightOutcome {
+    PlayPreflightOutcome::Reachable {
+        address: "203.0.113.9".to_string(),
+        port: 443,
+    }
+}
+
+fn rate_limited() -> PlayPreflightOutcome {
+    PlayPreflightOutcome::RateLimited { retry_after_secs: 1 }
+}
+
+// The play error a failed boot ended with.
+fn play_error(error: &anyhow::Error) -> &PlayError {
+    error
+        .chain()
+        .find_map(|cause| cause.downcast_ref::<PlayError>())
+        .unwrap_or_else(|| panic!("not a play error: {error:#}"))
+}
+
 // Nothing the registry hands out may be requested until the registry has reached this server.
 #[tokio::test]
 async fn a_failed_preflight_claims_nothing() {
     let rig = Rig::new().await;
     let authority = ScriptedPlayAuthority::new(NAME, 0).with_preflight(vec![timed_out()]);
+    tokio::time::pause();
+
+    let error = rig
+        .service(&authority)
+        .boot(&Rig::request(), &CancellationToken::new())
+        .await
+        .expect_err("preflight gives up");
+
+    assert!(matches!(play_error(&error), PlayError::PreflightGaveUp { .. }), "{error:#}");
+    assert_eq!(authority.preflights(), 3);
+    assert_eq!(authority.claimed(), 0);
+    assert_eq!(authority.issued(), 0);
+}
+
+#[tokio::test]
+async fn three_refused_preflights_give_up() {
+    let rig = Rig::new().await;
+    let authority = ScriptedPlayAuthority::new(NAME, 0).with_preflight(vec![refused()]);
+    tokio::time::pause();
+
+    let error = rig
+        .service(&authority)
+        .boot(&Rig::request(), &CancellationToken::new())
+        .await
+        .expect_err("preflight gives up");
+
+    match play_error(&error) {
+        PlayError::PreflightGaveUp { max, outcome_kind, address, tcp_port, udp_port, help_url, .. } => {
+            assert_eq!(*max, 3);
+            assert_eq!(*outcome_kind, "Refused");
+            assert_eq!(address, "203.0.113.9");
+            assert_eq!((*tcp_port, *udp_port), (443, 443));
+            assert_eq!(*help_url, PlayHelpLink::NOTHING_ANSWERED);
+        }
+        other => panic!("unexpected error: {other}"),
+    }
+    assert!(error.to_string().contains(PlayHelpLink::NOTHING_ANSWERED), "{error}");
+    assert_eq!(authority.preflights(), 3);
+}
+
+#[tokio::test]
+async fn rate_limited_between_refusals_does_not_count() {
+    let rig = Rig::new().await;
+    let authority = ScriptedPlayAuthority::new(NAME, 0).with_preflight(vec![
+        refused(),
+        rate_limited(),
+        refused(),
+        rate_limited(),
+        refused(),
+    ]);
+    tokio::time::pause();
+
+    let error = rig
+        .service(&authority)
+        .preflight(&Rig::request(), &CancellationToken::new())
+        .await
+        .expect_err("preflight gives up");
+
+    assert!(matches!(play_error(&error), PlayError::PreflightGaveUp { .. }), "{error:#}");
+    assert_eq!(authority.preflights(), 5);
+}
+
+// A registry that restarts mid-boot answers some requests and drops others. The dropped
+// ones must neither count nor reset the count.
+#[tokio::test]
+async fn transport_errors_between_refusals_neither_count_nor_reset() {
+    let rig = Rig::new().await;
+    let authority = ScriptedPlayAuthority::new(NAME, 0).with_preflight_errors(vec![
+        Some(refused()),
+        None,
+        Some(refused()),
+        None,
+        Some(refused()),
+    ]);
+    tokio::time::pause();
+
+    let error = rig
+        .service(&authority)
+        .preflight(&Rig::request(), &CancellationToken::new())
+        .await
+        .expect_err("preflight gives up");
+
+    assert!(matches!(play_error(&error), PlayError::PreflightGaveUp { .. }), "{error:#}");
+    assert_eq!(authority.preflights(), 5);
+}
+
+#[tokio::test]
+async fn reachable_after_two_refusals_succeeds() {
+    let rig = Rig::new().await;
+    let authority = ScriptedPlayAuthority::new(NAME, 0)
+        .with_preflight(vec![refused(), refused(), reachable()]);
+    tokio::time::pause();
+
+    rig.service(&authority)
+        .preflight(&Rig::request(), &CancellationToken::new())
+        .await
+        .expect("the third preflight passes");
+
+    assert_eq!(authority.preflights(), 3);
+}
+
+// The runtime marks the boot failed; the play service leaves the last preflight for it to show.
+#[tokio::test]
+async fn status_after_a_gave_up_preflight_names_the_attempt_and_help() {
+    let rig = Rig::new().await;
+    let authority = ScriptedPlayAuthority::new(NAME, 0).with_preflight(vec![refused()]);
+    tokio::time::pause();
+
+    boot_error(&rig, &authority).await;
+
+    let status = rig.status.snapshot();
+    assert_eq!(status.phase, ServerPhase::Preflight);
+    let preflight = status.preflight.expect("a preflight was recorded");
+    assert_eq!((preflight.attempt, preflight.max), (3, 3));
+    assert_eq!(preflight.last_outcome.as_deref(), Some("Refused"));
+    assert!(preflight.counted);
+    assert_eq!(preflight.retry_in_secs, None);
+    assert_eq!(preflight.probed_port, Some(Rig::request().port));
+    assert_eq!(status.address.as_deref(), Some("203.0.113.9"));
+    assert_eq!(status.help_url.as_deref(), Some(PlayHelpLink::NOTHING_ANSWERED));
+}
+
+#[tokio::test]
+async fn status_reports_claiming_and_issuing() {
+    let rig = Rig::new().await;
+    let authority = ScriptedPlayAuthority::new(NAME, 0);
+    tokio::time::pause();
+
+    rig.service(&authority)
+        .boot(&Rig::request(), &CancellationToken::new())
+        .await
+        .expect("boot succeeds");
+
+    assert_eq!(
+        rig.status.phases_seen(),
+        vec![
+            ServerPhase::Starting,
+            ServerPhase::Preflight,
+            ServerPhase::ClaimingName,
+            ServerPhase::IssuingCertificate,
+        ]
+    );
+    assert_eq!(rig.status.snapshot().play_name.as_deref(), Some(NAME));
+}
+
+async fn boot_error(rig: &Rig, authority: &ScriptedPlayAuthority) -> anyhow::Error {
+    rig.service(authority)
+        .boot(&Rig::request(), &CancellationToken::new())
+        .await
+        .expect_err("the boot gives up")
+}
+
+#[tokio::test]
+async fn three_refused_claims_give_up() {
+    let rig = Rig::new().await;
+    let authority =
+        ScriptedPlayAuthority::new(NAME, 0).refusing_claims(EnrollRefuseReason::Internal, 3);
+    tokio::time::pause();
+
+    let error = boot_error(&rig, &authority).await;
+
+    match play_error(&error) {
+        PlayError::ClaimGaveUp { max, reason, help_url } => {
+            assert_eq!(*max, 3);
+            assert_eq!(reason, "Internal");
+            assert_eq!(*help_url, PlayHelpLink::GENERAL);
+        }
+        other => panic!("unexpected error: {other}"),
+    }
+    assert_eq!(authority.claimed(), 3);
+    assert_eq!(authority.issued(), 0);
+}
+
+#[tokio::test]
+async fn a_rate_limited_claim_does_not_count() {
+    let rig = Rig::new().await;
+    let authority =
+        ScriptedPlayAuthority::new(NAME, 0).refusing_claims(EnrollRefuseReason::RateLimited, 5);
+    tokio::time::pause();
+
+    rig.service(&authority)
+        .boot(&Rig::request(), &CancellationToken::new())
+        .await
+        .expect("a rate-limited claim waits and then succeeds");
+
+    assert_eq!(authority.claimed(), 6);
+}
+
+#[tokio::test]
+async fn three_refused_issues_give_up() {
+    let rig = Rig::new().await;
+    let authority =
+        ScriptedPlayAuthority::new(NAME, 0).refusing_issues(EnrollRefuseReason::CsrRejected, 3);
+    tokio::time::pause();
+
+    let error = boot_error(&rig, &authority).await;
+
+    match play_error(&error) {
+        PlayError::IssuanceGaveUp { max, reason, .. } => {
+            assert_eq!(*max, 3);
+            assert_eq!(reason, "CsrRejected");
+        }
+        other => panic!("unexpected error: {other}"),
+    }
+    assert_eq!(authority.issued(), 0);
+}
+
+// The scripted failure stands for a registry that could not be reached.
+#[tokio::test]
+async fn transport_failures_never_stop_issuance() {
+    let rig = Rig::new().await;
+    PlayNameStore::write(&rig.db.connection, NAME).await.unwrap();
+    let authority = ScriptedPlayAuthority::new(NAME, 6);
+    tokio::time::pause();
+
+    rig.service(&authority)
+        .ensure_certificate(NAME, &CancellationToken::new())
+        .await
+        .expect("issuance succeeds once the registry answers");
+
+    assert_eq!(authority.issued(), 1);
+}
+
+#[tokio::test]
+async fn play_unavailable_stops_at_once() {
+    let rig = Rig::new().await;
+    let authority =
+        ScriptedPlayAuthority::new(NAME, 0).refusing_claims(EnrollRefuseReason::PlayUnavailable, 1);
+    tokio::time::pause();
+
+    let error = boot_error(&rig, &authority).await;
+
+    assert!(matches!(play_error(&error), PlayError::PlayNotOffered { .. }), "{error:#}");
+    assert_eq!(authority.claimed(), 1);
+}
+
+#[tokio::test]
+async fn preflight_required_rerun_has_its_own_count() {
+    let rig = Rig::new().await;
+    let authority = ScriptedPlayAuthority::new(NAME, 0)
+        .refusing_claims(EnrollRefuseReason::PreflightRequired, 1)
+        .with_preflight(vec![reachable(), refused(), refused(), refused()]);
+    tokio::time::pause();
+
+    let error = boot_error(&rig, &authority).await;
+
+    assert!(matches!(play_error(&error), PlayError::PreflightGaveUp { .. }), "{error:#}");
+    assert_eq!(authority.preflights(), 4);
+    assert_eq!(authority.claimed(), 1);
+}
+
+// A registry that never answers is an outage, not a refusal: the server keeps waiting.
+#[tokio::test]
+async fn hanging_preflight_never_gives_up() {
+    let rig = Rig::new().await;
+    let authority = ScriptedPlayAuthority::new(NAME, 0).with_hanging_preflight();
     let cancel = CancellationToken::new();
     tokio::time::pause();
 
     let boot = Rig::boot_in_background(rig.service(&authority), &cancel);
-    Rig::wait_for_preflights(&authority, 2).await;
-    cancel.cancel();
+    Rig::wait_for_preflights(&authority, 4).await;
 
+    assert!(!boot.is_finished(), "a silent registry must not stop the boot");
+    cancel.cancel();
     boot.await.unwrap().expect_err("a cancelled boot is an error");
-    assert!(authority.preflights() >= 2, "{}", authority.preflights());
-    assert_eq!(authority.claimed(), 0);
-    assert_eq!(authority.issued(), 0);
 }
 
 #[tokio::test]

@@ -11,6 +11,7 @@ mod play_dns_rate_limit;
 mod play_dns_tcp;
 mod play_secondary;
 mod play_tsig;
+mod telemetry;
 
 pub use acme::AcmeConfig;
 pub use cloudflare::CloudflareConfig;
@@ -25,6 +26,7 @@ pub use play_dns_rate_limit::PlayDnsRateLimitConfig;
 pub use play_dns_tcp::PlayDnsTcpConfig;
 pub use play_secondary::PlaySecondaryConfig;
 pub use play_tsig::PlayTsigConfig;
+pub use telemetry::TelemetryConfig;
 
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
@@ -69,6 +71,10 @@ pub struct RelayConfig {
     // Absent leaves all three off.
     #[serde(default)]
     pub play: Option<PlayConfig>,
+
+    // Where the registry reports its own use and cost. Absent sends nothing.
+    #[serde(default)]
+    pub telemetry: Option<TelemetryConfig>,
 }
 
 impl RelayConfig {

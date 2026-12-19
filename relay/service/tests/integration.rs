@@ -15,4 +15,5 @@ mod registry;
 mod runtime;
 mod scheduler;
 mod storage;
+mod telemetry;
 mod validation;

@@ -5,7 +5,7 @@ use bvc_relay_service::db::Db;
 use bvc_relay_service::play::{
     LocalSigner, PlayError, PlayIssuanceService, PlayNameService, PlaySigner,
 };
-use sea_orm::{ConnectionTrait, DatabaseConnection};
+use sea_orm::{ConnectionTrait, DatabaseConnection, EntityTrait};
 use x509_parser::extensions::GeneralName;
 use x509_parser::pem::parse_x509_pem;
 
@@ -54,6 +54,7 @@ async fn a_node_with_a_play_name_gets_a_leaf_whose_only_san_is_that_name() {
         .await
         .expect("issues");
 
+    let chain = chain.chain_pem;
     let (_, pem) = parse_x509_pem(chain.as_bytes()).expect("the chain starts with a certificate");
     let leaf = pem.parse_x509().expect("the leaf parses");
     let san = leaf
@@ -158,7 +159,7 @@ async fn a_csr_whose_common_name_is_the_play_name_is_accepted() {
         .await
         .expect("issues");
 
-    assert!(chain.contains("BEGIN CERTIFICATE"));
+    assert!(chain.chain_pem.contains("BEGIN CERTIFICATE"));
 }
 
 // The CA is shared infrastructure: a node looping on certificate requests would fill its
@@ -178,6 +179,54 @@ async fn a_node_beyond_its_daily_certificate_allowance_is_refused() {
         setup.issuance.issue("node-a", &request).await,
         Err(PlayError::RateLimited)
     ));
+}
+
+#[tokio::test]
+async fn a_first_issue_is_not_a_renewal_and_a_second_is() {
+    let setup = setup().await;
+    let fqdn = claim(&setup, "node-a").await;
+    let request = CsrFixture::for_names(&[&fqdn]);
+
+    let first = setup.issuance.issue("node-a", &request).await.expect("first");
+    let second = setup.issuance.issue("node-a", &request).await.expect("second");
+
+    assert!(!first.renewal);
+    assert!(second.renewal);
+}
+
+// A request admitted to the CA counts against the daily allowance, but only a signed one
+// counts as issued.
+#[tokio::test]
+async fn an_admitted_request_is_not_issued_until_signed() {
+    let setup = setup().await;
+    claim(&setup, "node-a").await;
+
+    let admitted = setup.names.admit_issuance("node-a").await.expect("admits");
+    assert!(!setup.names.has_succeeded_issuance("node-a").await.expect("reads"));
+
+    setup.names.record_signed(admitted, 4_000_000_000).await.expect("records");
+    assert!(setup.names.has_succeeded_issuance("node-a").await.expect("reads"));
+}
+
+#[tokio::test]
+async fn an_issue_records_the_leaf_expiry() {
+    let setup = setup().await;
+    let fqdn = claim(&setup, "node-a").await;
+    let issued = setup
+        .issuance
+        .issue("node-a", &CsrFixture::for_names(&[&fqdn]))
+        .await
+        .expect("issues");
+
+    let (_, pem) = parse_x509_pem(issued.chain_pem.as_bytes()).expect("parses");
+    let leaf_not_after = pem.parse_x509().expect("leaf").validity().not_after.timestamp();
+    let row = bvc_relay_service::entity::play_issuance::Entity::find()
+        .one(setup.conn.as_ref())
+        .await
+        .expect("reads")
+        .expect("one row");
+    assert!(row.succeeded);
+    assert_eq!(row.not_after, Some(leaf_not_after));
 }
 
 #[tokio::test]

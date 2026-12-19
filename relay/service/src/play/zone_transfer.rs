@@ -1,4 +1,3 @@
-use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -14,8 +13,11 @@ use hickory_server::server::{Request, ResponseHandler, ResponseInfo};
 use hickory_server::zone_handler::MessageResponseBuilder;
 
 use crate::config::PlayDnsConfig;
+use crate::telemetry::RegistryUsageCounters;
 
 use super::error::PlayError;
+use super::tsig_keyring::PlayTsigKeyring;
+use super::tsig_signed::PlayTsigSigned;
 use super::zone::PlayZone;
 
 // Zone transfers, and the TSIG signing every response to a signed request needs.
@@ -26,10 +28,10 @@ use super::zone::PlayZone;
 // RFC 1995 permits.
 pub struct PlayZoneTransfer {
     zone: Arc<PlayZone>,
-    dns: PlayDnsConfig,
-    signer: Option<TSigner>,
+    keyring: PlayTsigKeyring,
     // A send fails per packet when the peer is gone, so the line is logged once per interval.
     send_log: LogThrottle,
+    usage: Arc<RegistryUsageCounters>,
 }
 
 impl PlayZoneTransfer {
@@ -40,45 +42,28 @@ impl PlayZoneTransfer {
     const EDNS_PAYLOAD: u16 = 1232;
     const LOG_INTERVAL: Duration = Duration::from_secs(60);
 
-    pub fn new(zone: Arc<PlayZone>, dns: PlayDnsConfig) -> Self {
-        let signer = dns.tsig.as_ref().and_then(|tsig| match tsig.signer() {
-            Ok(signer) => Some(signer),
-            Err(e) => {
-                curia::error!("Play TSIG key is unusable. Zone transfers are refused.", { "error": e.to_string() });
-                None
-            }
-        });
-
+    pub fn new(zone: Arc<PlayZone>, dns: PlayDnsConfig, usage: Arc<RegistryUsageCounters>) -> Self {
         Self {
             zone,
-            dns,
-            signer,
+            keyring: PlayTsigKeyring::new(&dns),
             send_log: LogThrottle::new(Self::LOG_INTERVAL),
+            usage,
         }
     }
 
-    // `Ok(None)` for an unsigned request, `Ok(Some(mac))` for one signed with the
-    // configured key inside the time window, and an error for anything else.
-    pub fn verify(&self, request: &Request) -> Result<Option<Vec<u8>>, PlayError> {
-        if request.signature.is_none() {
-            return Ok(None);
-        }
-
-        let Some(signer) = &self.signer else {
-            return Err(PlayError::Dns("no TSIG key is configured".to_string()));
-        };
-
-        match signer.verify_message_byte(request.as_slice(), None, true) {
-            Ok((mac, _time, window)) if window.contains(&Self::now()) => Ok(Some(mac)),
-            Ok(_) => Err(PlayError::Dns("the TSIG time is outside the window".to_string())),
-            Err(e) => Err(PlayError::Dns(format!("TSIG verification failed: {e}"))),
-        }
+    // `Ok(None)` for an unsigned request, the MAC and key for one signed with a configured
+    // key inside the time window, and an error for anything else.
+    pub fn verify(&self, request: &Request) -> Result<Option<PlayTsigSigned>, PlayError> {
+        self.keyring
+            .verify(request.as_slice(), request.signature.is_some(), Self::now())
     }
 
-    // Whether this request may pull the zone: over TCP, from a secondary's address, and
-    // with a verified signature.
-    pub fn permits(&self, request: &Request, signed: bool) -> bool {
-        signed && request.protocol() == Protocol::Tcp && self.is_secondary(request.src().ip())
+    // Whether this request may pull the zone: over TCP, signed, and from an address of the
+    // secondary the verifying key belongs to.
+    pub fn permits(&self, request: &Request, signed: Option<&PlayTsigSigned>) -> bool {
+        signed.is_some_and(|signed| {
+            request.protocol() == Protocol::Tcp && self.keyring.permits(request.src().ip(), signed.key)
+        })
     }
 
     // The records of a full transfer, split into messages: the SOA, the apex NS set, every
@@ -121,15 +106,16 @@ impl PlayZoneTransfer {
         &self,
         request: &Request,
         handle: &mut R,
-        request_mac: Option<&[u8]>,
+        signed: Option<&PlayTsigSigned>,
         authoritative: bool,
         code: ResponseCode,
         messages: Vec<(Vec<Record>, Vec<Record>)>,
     ) -> ResponseInfo {
         let edns = Self::response_edns(request);
 
-        let signer = request_mac.and(self.signer.as_ref());
-        let mut previous_mac = request_mac.map(<[u8]>::to_vec).unwrap_or_default();
+        // Signed with the key that verified the request.
+        let signer = signed.and_then(|signed| self.keyring.signer(signed.key));
+        let mut previous_mac = signed.map(|signed| signed.mac.clone()).unwrap_or_default();
         let mut last = None;
 
         for (index, (answers, authority)) in messages.iter().enumerate() {
@@ -151,6 +137,15 @@ impl PlayZoneTransfer {
                 }
                 response
             };
+
+            // Response bytes are the registry's outbound cost on UDP. Measuring them encodes
+            // the response once more, so only when someone reads the count.
+            if request.protocol() == Protocol::Udp && self.usage.is_enabled() {
+                let mut encoded = Vec::new();
+                if build(None).destructive_emit(&mut BinEncoder::new(&mut encoded)).is_ok() {
+                    self.usage.udp_bytes(encoded.len());
+                }
+            }
 
             let result = match signer {
                 None => handle.send_response(build(None)).await,
@@ -265,13 +260,6 @@ impl PlayZoneTransfer {
         );
 
         Ok((Box::new(make_tsig_record(signer.signer_name().clone(), tsig)), mac))
-    }
-
-    fn is_secondary(&self, source: IpAddr) -> bool {
-        self.dns
-            .secondaries
-            .iter()
-            .any(|secondary| secondary.transfer_from.contains(&source))
     }
 
     // Advertised only when the request carried EDNS.

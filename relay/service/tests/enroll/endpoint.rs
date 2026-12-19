@@ -15,6 +15,7 @@ use bvc_relay_service::play::{
 };
 use bvc_relay_service::registry::{ClaimService, RegistryEndpoint, RegistryService};
 use bvc_relay_service::scheduler::DailyScheduler;
+use bvc_relay_service::telemetry::RegistryTelemetry;
 use bvc_relay_service::validation::{AddressProbe, AddressVerifier, ValidationChecker};
 use common::structs::relay::enroll::{
     EnrollFrame, EnrollRefuseReason, EnrollVersion, PlayPreflightOutcome,
@@ -55,6 +56,7 @@ pub struct Harness {
     _endpoint: Arc<RegistryEndpoint>,
     play_zone: Option<Arc<PlayZone>>,
     play_names: Option<Arc<PlayNameService>>,
+    telemetry: Arc<RegistryTelemetry>,
 }
 
 // A live registry, for tests that need one but none of the enrollment state.
@@ -73,17 +75,22 @@ impl Harness {
 
     // `scheduler_roles` are what a check-in's evaluation sees, as opposed to enrollment.
     pub async fn start_with(roles: Vec<String>, scheduler_roles: Vec<String>, ceiling: u32) -> Self {
-        Self::boot(roles, scheduler_roles, ceiling, false, false).await
+        Self::boot(roles, scheduler_roles, ceiling, false, false, RegistryTelemetry::new_recording()).await
     }
 
     // A registry with the play plane: a local signing CA and a probe that always succeeds.
     pub async fn start_with_play(roles: Vec<String>) -> Self {
-        Self::boot(roles.clone(), roles, 50, true, true).await
+        Self::boot(roles.clone(), roles, 50, true, true, RegistryTelemetry::new_recording()).await
     }
 
     // A registry with the play plane where no node has passed a preflight yet.
     pub async fn start_with_play_unpreflighted(roles: Vec<String>) -> Self {
-        Self::boot(roles.clone(), roles, 50, true, false).await
+        Self::boot(roles.clone(), roles, 50, true, false, RegistryTelemetry::new_recording()).await
+    }
+
+    // A play registry reporting to `telemetry`.
+    pub async fn start_with_play_telemetry(roles: Vec<String>, telemetry: Arc<RegistryTelemetry>) -> Self {
+        Self::boot(roles.clone(), roles, 50, true, true, telemetry).await
     }
 
     async fn boot(
@@ -92,6 +99,7 @@ impl Harness {
         ceiling: u32,
         with_play: bool,
         preflighted: bool,
+        telemetry: Arc<RegistryTelemetry>,
     ) -> Self {
         let dir = TempDir::new().expect("tempdir");
         let client_dir = TempDir::new().expect("tempdir");
@@ -150,6 +158,7 @@ impl Harness {
             scheduler,
             None,
             play,
+            telemetry.clone(),
         )
         .await
         .expect("binds");
@@ -192,6 +201,7 @@ impl Harness {
             _endpoint: endpoint,
             play_zone,
             play_names,
+            telemetry,
         }
     }
 
@@ -364,6 +374,145 @@ async fn a_play_claim_over_iroh_returns_a_play_fqdn() {
         harness.play_names().name_for(&harness.node_id()).await.expect("reads"),
         harness.play_names().label_of(&name)
     );
+}
+
+// The recorded events of one test, as (name, properties).
+fn recorded(harness: &Harness) -> Vec<(String, serde_json::Value)> {
+    harness
+        .telemetry
+        .recorded()
+        .into_iter()
+        .map(|event| (event.event, serde_json::to_value(&event.properties).expect("serializes")))
+        .collect()
+}
+
+#[tokio::test]
+async fn each_play_frame_records_one_event_with_its_outcome() {
+    let harness = Harness::start_with_play(vec!["role-a".to_string()]).await;
+    let name = match harness.request(&EnrollFrame::PlayClaim).await {
+        EnrollFrame::PlayAssigned { name } => name,
+        other => panic!("expected a play name, got {other:?}"),
+    };
+    harness.request(&EnrollFrame::PlayClaim).await;
+    for _ in 0..2 {
+        harness
+            .request(&EnrollFrame::PlayCertificate {
+                csr_der: CsrFixture::for_names(&[&name]),
+            })
+            .await;
+    }
+    harness
+        .request(&EnrollFrame::PlayCertificate {
+            csr_der: CsrFixture::for_names(&["brave-otter-mesa.play.bedrockvc.stream"]),
+        })
+        .await;
+
+    let events = recorded(&harness);
+    let names: Vec<&str> = events.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(
+        names,
+        vec![
+            "Registry::PlayPreflight",
+            "Registry::PlayNameClaimed",
+            "Registry::PlayNameClaimed",
+            "Registry::PlayCertificateIssued",
+            "Registry::PlayCertificateIssued",
+            "Registry::PlayCertificateIssued",
+        ]
+    );
+    assert_eq!(events[0].1["outcome"], "Reachable");
+    assert_eq!(events[0].1["address_declared"], true);
+    assert_eq!(events[0].1["address_family"], "ipv4");
+    assert_eq!(events[1].1["claim"], "new");
+    assert_eq!(events[2].1["claim"], "existing");
+    assert_eq!(events[3].1["issue"], "first");
+    assert_eq!(events[4].1["issue"], "renewal");
+    assert_eq!(events[5].1["outcome"], "refused");
+    assert_eq!(events[5].1["refuse_reason"], "CsrRejected");
+    for (_, properties) in &events {
+        assert_eq!(properties["$process_person_profile"], false);
+    }
+    let distinct = common::telemetry::NodeHash::of(&harness.node_id());
+    assert!(harness.telemetry.recorded().iter().all(|event| event.distinct_id == distinct));
+}
+
+#[tokio::test]
+async fn a_refused_enrollment_records_its_reason() {
+    let harness = Harness::start(vec!["role-a".to_string()]).await;
+
+    harness
+        .request(&EnrollFrame::Enroll { token: "not-a-token".to_string() })
+        .await;
+
+    let events = recorded(&harness);
+    assert_eq!(events.len(), 1, "{events:?}");
+    assert_eq!(events[0].0, "Registry::Enrolled");
+    assert_eq!(events[0].1["outcome"], "refused");
+    assert_eq!(events[0].1["refuse_reason"], "UnknownToken");
+}
+
+#[tokio::test]
+async fn a_claim_without_a_passed_preflight_records_the_refusal() {
+    let harness = Harness::start_with_play_unpreflighted(vec!["role-a".to_string()]).await;
+
+    harness.request(&EnrollFrame::PlayClaim).await;
+
+    let events = recorded(&harness);
+    assert_eq!(events[0].0, "Registry::PlayNameClaimed");
+    assert_eq!(events[0].1["refuse_reason"], "PreflightRequired");
+    assert!(events[0].1.get("claim").is_none());
+}
+
+#[tokio::test]
+async fn no_property_carries_an_address_port_name_or_token() {
+    let harness = Harness::start_with_play(vec!["role-a".to_string()]).await;
+    let name = match harness.request(&EnrollFrame::PlayClaim).await {
+        EnrollFrame::PlayAssigned { name } => name,
+        other => panic!("expected a play name, got {other:?}"),
+    };
+    harness
+        .request(&EnrollFrame::PlayCertificate {
+            csr_der: CsrFixture::for_names(&[&name]),
+        })
+        .await;
+    let token = harness.registry.issue_token("member-1").await.expect("issues");
+    harness.request(&EnrollFrame::Enroll { token: token.clone() }).await;
+
+    let label = name.split('.').next().expect("a label").to_string();
+    let events = harness.telemetry.recorded();
+    assert!(events.len() >= 4, "{}", events.len());
+    for event in events {
+        assert_ne!(event.distinct_id, harness.node_id());
+        let properties = serde_json::to_value(&event.properties).expect("serializes");
+        let values: Vec<String> = properties
+            .as_object()
+            .expect("an object")
+            .values()
+            .map(|value| value.to_string())
+            .collect();
+        for value in &values {
+            for secret in ["203.0.113.9", label.as_str(), token.as_str(), harness.node_id().as_str()] {
+                assert!(!value.contains(secret), "{secret} leaked in {value}");
+            }
+            assert_ne!(value, "443", "a port leaked");
+        }
+    }
+}
+
+// PostHog being slow or down never delays an answer: a full queue drops the event.
+#[tokio::test]
+async fn a_full_telemetry_queue_never_blocks_a_frame() {
+    let (telemetry, _receiver) = RegistryTelemetry::new_stalled(1);
+    let harness = Harness::start_with_play_telemetry(vec!["role-a".to_string()], telemetry).await;
+
+    let answered = tokio::time::timeout(Duration::from_secs(5), async {
+        for _ in 0..10 {
+            harness.request(&EnrollFrame::PlayClaim).await;
+        }
+    })
+    .await;
+
+    assert!(answered.is_ok(), "frames waited on a full telemetry queue");
 }
 
 #[tokio::test]

@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use crate::config::{DiscordConfig, HttpConfig};
 use crate::discord::IdentitySource;
+use crate::play::PlayFreshnessBoard;
 use crate::registry::{ClaimService, RegistryService};
 
 // Everything the routes share.
@@ -15,6 +16,8 @@ pub struct HttpState {
     pub registry: Arc<RegistryService>,
     pub claims: Arc<ClaimService>,
     pub identity: IdentitySource,
+    // Play-zone secondary freshness, when the registry runs a play zone.
+    pub secondaries: Option<Arc<PlayFreshnessBoard>>,
 }
 
 impl HttpState {
@@ -24,6 +27,7 @@ impl HttpState {
         registry: Arc<RegistryService>,
         claims: Arc<ClaimService>,
         identity: IdentitySource,
+        secondaries: Option<Arc<PlayFreshnessBoard>>,
     ) -> Self {
         Self {
             http,
@@ -31,6 +35,7 @@ impl HttpState {
             registry,
             claims,
             identity,
+            secondaries,
         }
     }
 
@@ -40,7 +45,8 @@ impl HttpState {
         registry: Arc<RegistryService>,
         claims: Arc<ClaimService>,
         identity: IdentitySource,
+        secondaries: Option<Arc<PlayFreshnessBoard>>,
     ) -> Arc<Self> {
-        Arc::new(Self::new(http, discord, registry, claims, identity))
+        Arc::new(Self::new(http, discord, registry, claims, identity, secondaries))
     }
 }

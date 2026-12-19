@@ -21,7 +21,8 @@ import java.util.concurrent.atomic.AtomicReference
 class HttpRequestHandler(
     private val transport: BvcHttpTransport,
     private val reporter: TlsFailureReporter,
-    private val executor: Executor
+    private val executor: Executor,
+    val health: LinkHealth = LinkHealth()
 ) {
     companion object {
         private val GSON = Gson()
@@ -41,8 +42,14 @@ class HttpRequestHandler(
     ): TransportResult {
         val result = transport.send(method, path, body, accept, contentType)
         when (result) {
-            is TransportResult.Response -> reporter.success()
-            is TransportResult.Failure -> if (result.report.isTls) reporter.failure(result.report)
+            is TransportResult.Response -> {
+                reporter.success()
+                health.recordOk()
+            }
+            is TransportResult.Failure -> {
+                if (result.report.isTls) reporter.failure(result.report)
+                health.recordError(result.report.message)
+            }
         }
         return result
     }

@@ -7,6 +7,7 @@ use x509_parser::extensions::{GeneralName, ParsedExtension};
 use x509_parser::prelude::FromDer;
 
 use super::error::PlayError;
+use super::issued::PlayIssued;
 use super::name_service::PlayNameService;
 use super::signer::PlaySigner;
 
@@ -33,8 +34,8 @@ impl PlayIssuanceService {
         self.signer.check_expiry(now)
     }
 
-    // The chain as PEM, leaf first.
-    pub async fn issue(&self, node_id: &str, csr_der: &[u8]) -> Result<String, PlayError> {
+    // The chain as PEM, leaf first, and whether the node held a play certificate before.
+    pub async fn issue(&self, node_id: &str, csr_der: &[u8]) -> Result<PlayIssued, PlayError> {
         let label = self
             .names
             .name_for(node_id)
@@ -43,13 +44,20 @@ impl PlayIssuanceService {
         let fqdn = self.names.fqdn(&label);
 
         Self::check(csr_der, &fqdn)?;
-        self.names.admit_issuance(node_id).await?;
+        let renewal = self.names.has_succeeded_issuance(node_id).await?;
+        let admitted = self.names.admit_issuance(node_id).await?;
 
         let chain = self.signer.sign(csr_der, &fqdn)?;
+        self.names
+            .record_signed(admitted, Self::leaf_not_after(&chain))
+            .await?;
 
         curia::info!("Play certificate issued", { "name": label, "node": node_id.to_string(), "serial": Self::leaf_serial(&chain) });
 
-        Ok(chain)
+        Ok(PlayIssued {
+            chain_pem: chain,
+            renewal,
+        })
     }
 
     // The certificate serial of the first certificate in the chain, for the audit trail.
@@ -60,6 +68,19 @@ impl PlayIssuanceService {
                 pem.parse_x509()
                     .ok()
                     .map(|leaf| leaf.raw_serial_as_string())
+            })
+            .unwrap_or_default()
+    }
+
+    // The first certificate's notAfter in Unix seconds. The signer has just produced the
+    // chain, so it parses; zero would read as already expired.
+    fn leaf_not_after(chain: &str) -> i64 {
+        x509_parser::pem::parse_x509_pem(chain.as_bytes())
+            .ok()
+            .and_then(|(_, pem)| {
+                pem.parse_x509()
+                    .ok()
+                    .map(|leaf| leaf.validity().not_after.timestamp())
             })
             .unwrap_or_default()
     }
