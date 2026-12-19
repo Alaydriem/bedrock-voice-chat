@@ -634,7 +634,7 @@ async fn boot_error(rig: &Rig, authority: &ScriptedPlayAuthority) -> anyhow::Err
 async fn three_refused_claims_give_up() {
     let rig = Rig::new().await;
     let authority =
-        ScriptedPlayAuthority::new(NAME, 0).refusing_claims(EnrollRefuseReason::Internal, 3);
+        ScriptedPlayAuthority::new(NAME, 0).refusing_claims(EnrollRefuseReason::NotRegistered, 3);
     tokio::time::pause();
 
     let error = boot_error(&rig, &authority).await;
@@ -642,7 +642,7 @@ async fn three_refused_claims_give_up() {
     match play_error(&error) {
         PlayError::ClaimGaveUp { max, reason, help_url } => {
             assert_eq!(*max, 3);
-            assert_eq!(reason, "Internal");
+            assert_eq!(reason, "NotRegistered");
             assert_eq!(*help_url, PlayHelpLink::GENERAL);
         }
         other => panic!("unexpected error: {other}"),
@@ -662,6 +662,21 @@ async fn a_rate_limited_claim_does_not_count() {
         .boot(&Rig::request(), &CancellationToken::new())
         .await
         .expect("a rate-limited claim waits and then succeeds");
+
+    assert_eq!(authority.claimed(), 6);
+}
+
+#[tokio::test]
+async fn internal_registry_failures_on_claim_do_not_count() {
+    let rig = Rig::new().await;
+    let authority =
+        ScriptedPlayAuthority::new(NAME, 0).refusing_claims(EnrollRefuseReason::Internal, 5);
+    tokio::time::pause();
+
+    rig.service(&authority)
+        .boot(&Rig::request(), &CancellationToken::new())
+        .await
+        .expect("internal registry failures retry and then succeed");
 
     assert_eq!(authority.claimed(), 6);
 }

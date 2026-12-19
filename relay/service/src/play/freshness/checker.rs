@@ -8,7 +8,8 @@ use tokio::net::UdpSocket;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
-use super::{PlayFreshnessBoard, PlayZone};
+use super::PlayFreshnessBoard;
+use crate::play::PlayZone;
 use crate::config::PlayDnsConfig;
 
 /// Asks each secondary for the zone's SOA and records how far behind it is.

@@ -2,24 +2,18 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 use super::PlaySecondaryFreshness;
-
-#[derive(Clone, Copy, Default)]
-struct Entry {
-    serial_lag: Option<u32>,
-    last_in_sync: Option<Instant>,
-    reachable: bool,
-}
+use super::entry::FreshnessEntry;
 
 /// The latest freshness of every configured secondary, written by the checker and read by
 /// the health route and the 15-minute report.
 pub struct PlayFreshnessBoard {
-    entries: Mutex<Vec<Entry>>,
+    entries: Mutex<Vec<FreshnessEntry>>,
 }
 
 impl PlayFreshnessBoard {
     pub fn new(secondaries: usize) -> Self {
         Self {
-            entries: Mutex::new(vec![Entry::default(); secondaries]),
+            entries: Mutex::new(vec![FreshnessEntry::default(); secondaries]),
         }
     }
 

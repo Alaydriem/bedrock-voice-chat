@@ -6,28 +6,18 @@ use common::curia;
 use common::structs::analytics::posthog::CaptureEvent;
 use common::telemetry::{NodeHash, PosthogTransport};
 use tokio::sync::mpsc;
-use tokio::task::JoinHandle;
 
-use super::{RegistryEvent, RegistryEventProperties, RegistryUsageCounters};
+use super::{RegistryEvent, RegistryEventProperties, RegistryUsageCounters, TelemetrySink};
 use crate::config::TelemetryConfig;
 
 type Capture = CaptureEvent<RegistryEventProperties>;
-
-// Where captured events go.
-enum Sink {
-    // No telemetry block: nothing is captured.
-    Off,
-    PostHog(mpsc::Sender<Capture>),
-    // Kept in memory, for tests that read what would have been sent.
-    Recording(Mutex<Vec<Capture>>),
-}
 
 /// The registry's reports to PostHog: one event per request it answers, and its own usage.
 ///
 /// Recording never waits: an event that does not fit the queue is dropped, so a slow or
 /// unreachable PostHog never delays a frame.
 pub struct RegistryTelemetry {
-    sink: Sink,
+    sink: TelemetrySink,
     registry_id: String,
     usage: Arc<RegistryUsageCounters>,
 }
@@ -39,51 +29,48 @@ impl RegistryTelemetry {
 
     /// Starts the sender when `config` is set. `registry_node_id` is this registry's own
     /// node id; its hash identifies the registry's aggregate events.
-    pub fn new_shared(
-        config: Option<&TelemetryConfig>,
-        registry_node_id: &str,
-    ) -> (Arc<Self>, Option<JoinHandle<()>>) {
+    pub fn new_shared(config: Option<&TelemetryConfig>, registry_node_id: &str) -> Arc<Self> {
         let registry_id = Self::registry_id(registry_node_id);
         let Some(config) = config.filter(|config| !config.posthog_key.trim().is_empty()) else {
             curia::info!("Registry telemetry disabled: no telemetry block or no key");
-            return (Self::assemble(Sink::Off, registry_id), None);
+            return Self::assemble(TelemetrySink::Off, registry_id);
         };
 
         let (sender, receiver) = mpsc::channel(Self::QUEUE);
         let transport = PosthogTransport::new(config.host.clone(), config.posthog_key.clone());
-        let handle = tokio::spawn(Self::drain(transport, receiver));
+        tokio::spawn(Self::drain(transport, receiver));
         curia::info!("Registry telemetry enabled");
-        (Self::assemble(Sink::PostHog(sender), registry_id), Some(handle))
+        Self::assemble(TelemetrySink::PostHog(sender), registry_id)
     }
 
     /// Captures into memory instead of sending.
     pub fn new_recording() -> Arc<Self> {
-        Self::assemble(Sink::Recording(Mutex::new(Vec::new())), Self::registry_id("recording"))
+        Self::assemble(TelemetrySink::Recording(Mutex::new(Vec::new())), Self::registry_id("recording"))
     }
 
     /// A sender whose queue holds `capacity` events and is never drained, to show that a
     /// full queue drops events rather than waiting.
     pub fn new_stalled(capacity: usize) -> (Arc<Self>, mpsc::Receiver<Capture>) {
         let (sender, receiver) = mpsc::channel(capacity.max(1));
-        (Self::assemble(Sink::PostHog(sender), Self::registry_id("stalled")), receiver)
+        (Self::assemble(TelemetrySink::PostHog(sender), Self::registry_id("stalled")), receiver)
     }
 
-    fn assemble(sink: Sink, registry_id: String) -> Arc<Self> {
+    fn assemble(sink: TelemetrySink, registry_id: String) -> Arc<Self> {
         let usage = RegistryUsageCounters::new_shared();
-        usage.set_enabled(!matches!(sink, Sink::Off));
+        usage.set_enabled(!matches!(sink, TelemetrySink::Off));
         Arc::new(Self { sink, registry_id, usage })
     }
 
     /// Everything captured so far, when recording.
     pub fn recorded(&self) -> Vec<Capture> {
         match &self.sink {
-            Sink::Recording(events) => events.lock().map(|events| events.clone()).unwrap_or_default(),
+            TelemetrySink::Recording(events) => events.lock().map(|events| events.clone()).unwrap_or_default(),
             _ => Vec::new(),
         }
     }
 
     pub fn is_enabled(&self) -> bool {
-        !matches!(self.sink, Sink::Off)
+        !matches!(self.sink, TelemetrySink::Off)
     }
 
     /// An event about the node `node_id` (the iroh `PublicKey::to_string()` form).
@@ -151,13 +138,13 @@ impl RegistryTelemetry {
 
     fn push(&self, capture: Capture) {
         match &self.sink {
-            Sink::Off => {}
-            Sink::PostHog(sender) => {
+            TelemetrySink::Off => {}
+            TelemetrySink::PostHog(sender) => {
                 if sender.try_send(capture).is_err() {
                     curia::debug!("Registry telemetry queue full; an event was dropped");
                 }
             }
-            Sink::Recording(events) => {
+            TelemetrySink::Recording(events) => {
                 if let Ok(mut events) = events.lock() {
                     events.push(capture);
                 }

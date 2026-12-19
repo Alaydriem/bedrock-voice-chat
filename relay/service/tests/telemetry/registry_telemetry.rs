@@ -5,11 +5,10 @@ use common::structs::relay::enroll::EnrollRefuseReason;
 
 #[tokio::test]
 async fn absent_telemetry_block_sends_nothing() {
-    let (telemetry, task) = RegistryTelemetry::new_shared(None, "registry-node");
+    let telemetry = RegistryTelemetry::new_shared(None, "registry-node");
 
     telemetry.record("node-a", RegistryEvent::Enrolled { outcome: RequestOutcome::Ok });
 
-    assert!(task.is_none());
     assert!(!telemetry.is_enabled());
     assert!(telemetry.recorded().is_empty());
 }

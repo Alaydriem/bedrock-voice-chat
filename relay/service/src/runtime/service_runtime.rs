@@ -80,7 +80,7 @@ impl ServiceRuntime {
         let cancel = CancellationToken::new();
 
         // Before the play plane, whose DNS path counts what it serves.
-        let (telemetry, _telemetry_task) = RegistryTelemetry::new_shared(
+        let telemetry = RegistryTelemetry::new_shared(
             self.config.telemetry.as_ref(),
             &identity.node_id().to_string(),
         );

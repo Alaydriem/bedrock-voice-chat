@@ -1,11 +1,10 @@
+mod state;
+
 use std::sync::{Arc, RwLock};
 
 use common::structs::server::{PreflightStatus, ServerPhase, ServerStatus, TlsSource};
 
-struct SlotState {
-    status: ServerStatus,
-    phases_seen: Vec<ServerPhase>,
-}
+use state::SlotState;
 
 /// The status an embedded mod reads while the server boots, runs and after it stops.
 ///

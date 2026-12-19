@@ -8,7 +8,7 @@ mod preflight_service;
 mod rate_limit;
 mod root_pin;
 mod tcp;
-mod freshness_checker;
+mod freshness;
 mod tsig_keyring;
 mod zone;
 mod zone_notifier;
