@@ -27,6 +27,8 @@ impl PlayStageJudge {
                         PlayStageVerdict::Stops(Self::NO_COMMON_VERSION)
                     }
                     EnrollRefuseReason::RateLimited => PlayStageVerdict::Waits,
+                    // The registry answers Internal for its own failures, such as a database outage
+                    EnrollRefuseReason::Internal => PlayStageVerdict::Uncounted,
                     _ => PlayStageVerdict::Counts,
                 },
                 EnrollmentError::Connect(_)

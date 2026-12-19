@@ -39,7 +39,6 @@ fn a_rate_limited_refusal_waits() {
 #[test]
 fn other_refusals_count() {
     for reason in [
-        EnrollRefuseReason::Internal,
         EnrollRefuseReason::CsrRejected,
         EnrollRefuseReason::NoObservedAddress,
         EnrollRefuseReason::AddressCgnat,
@@ -74,6 +73,14 @@ fn transport_errors_and_timeouts_never_count() {
         PlayStageVerdict::Uncounted
     );
     assert_eq!(judge(PlayError::ScriptedFailure), PlayStageVerdict::Uncounted);
+}
+
+#[test]
+fn a_registry_internal_failure_never_counts() {
+    assert_eq!(
+        judge(EnrollmentError::refused(EnrollRefuseReason::Internal)),
+        PlayStageVerdict::Uncounted
+    );
 }
 
 #[test]
