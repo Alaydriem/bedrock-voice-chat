@@ -31,8 +31,9 @@ pub struct ScriptedPlayAuthority {
     issued: Arc<AtomicU32>,
     requests: Arc<Mutex<Vec<Vec<u8>>>>,
     issuer: Arc<CertifiedIssuer<'static, KeyPair>>,
-    // Answers to preflight in order. The last one repeats.
-    preflight_outcomes: Arc<Mutex<Vec<PlayPreflightOutcome>>>,
+    // Answers to preflight in order. The last one repeats. `None` is a request that fails
+    // before the registry answers.
+    preflight_outcomes: Arc<Mutex<Vec<Option<PlayPreflightOutcome>>>>,
     preflights: Arc<AtomicU32>,
     // When set, a preflight never answers, like a registry that accepted the request and went
     // quiet.
@@ -40,6 +41,9 @@ pub struct ScriptedPlayAuthority {
     // Claims to refuse with `claim_refusal` before answering.
     claim_refusal: Arc<Mutex<EnrollRefuseReason>>,
     claim_refusals_left: Arc<AtomicU32>,
+    // Certificate requests to refuse with `issue_refusal` before signing.
+    issue_refusal: Arc<Mutex<EnrollRefuseReason>>,
+    issue_refusals_left: Arc<AtomicU32>,
 }
 
 impl ScriptedPlayAuthority {
@@ -88,12 +92,29 @@ impl ScriptedPlayAuthority {
             preflight_hangs: Arc::new(AtomicBool::new(false)),
             claim_refusal: Arc::new(Mutex::new(EnrollRefuseReason::Internal)),
             claim_refusals_left: Arc::new(AtomicU32::new(0)),
+            issue_refusal: Arc::new(Mutex::new(EnrollRefuseReason::Internal)),
+            issue_refusals_left: Arc::new(AtomicU32::new(0)),
         }
+    }
+
+    /// Refuses the next `count` certificate requests with `reason`.
+    pub fn refusing_issues(self, reason: EnrollRefuseReason, count: u32) -> Self {
+        if let Ok(mut scripted) = self.issue_refusal.lock() {
+            *scripted = reason;
+        }
+        self.issue_refusals_left.store(count, Ordering::SeqCst);
+        self
     }
 
     /// Answers each preflight with the next of `outcomes`, repeating the last. With none
     /// scripted, every preflight is reachable.
     pub fn with_preflight(self, outcomes: Vec<PlayPreflightOutcome>) -> Self {
+        self.with_preflight_errors(outcomes.into_iter().map(Some).collect())
+    }
+
+    /// Like `with_preflight`, where `None` is a request that fails as if the registry could
+    /// not be reached.
+    pub fn with_preflight_errors(self, outcomes: Vec<Option<PlayPreflightOutcome>>) -> Self {
         if let Ok(mut scripted) = self.preflight_outcomes.lock() {
             *scripted = outcomes;
         }
@@ -130,14 +151,14 @@ impl ScriptedPlayAuthority {
             .lock()
             .map_err(|_| PlayError::ScriptedOutcomesPoisoned)?;
 
-        Ok(outcomes
-            .get(index)
-            .or_else(|| outcomes.last())
-            .cloned()
-            .unwrap_or(PlayPreflightOutcome::Reachable {
+        match outcomes.get(index).or_else(|| outcomes.last()).cloned() {
+            Some(Some(outcome)) => Ok(outcome),
+            Some(None) => Err(PlayError::ScriptedFailure),
+            None => Ok(PlayPreflightOutcome::Reachable {
                 address: "127.0.0.1".to_string(),
                 port: 0,
-            }))
+            }),
+        }
     }
 
     /// How many certificates have been signed.
@@ -188,6 +209,17 @@ impl ScriptedPlayAuthority {
             return Err(
                 EnrollmentError::refused(EnrollRefuseReason::NoPlayName).into()
             );
+        }
+        let refusing = self
+            .issue_refusals_left
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |left| left.checked_sub(1))
+            .is_ok();
+        if refusing {
+            let reason = *self
+                .issue_refusal
+                .lock()
+                .map_err(|_| PlayError::ScriptedRefusalPoisoned)?;
+            return Err(EnrollmentError::refused(reason).into());
         }
         self.fail_while_scripted()?;
 

@@ -34,7 +34,7 @@ bundled-sqlite = []
 dial9 = ["dep:dial9"]
 
 [dependencies]
-common = { path = "../../common", features = ["quic", "server", "openapi", "srv"] }
+common = { path = "../../common", features = ["quic", "server", "openapi", "srv", "posthog"] }
 entity = { path = "../entity" }
 migration = { path = "../migration" }
 sea-orm = { workspace = true }

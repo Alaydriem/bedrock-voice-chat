@@ -10,6 +10,7 @@ pub mod secret_store;
 pub mod position_updater;
 pub mod startup_failure_report;
 pub mod state;
+pub mod status_slot;
 use crate::config::ApplicationConfig;
 use crate::http::manager::{RocketListener, RocketManager};
 use crate::services::{
@@ -26,6 +27,7 @@ pub use readiness::ReadinessState;
 pub use runtime_error::RuntimeError;
 pub use startup_failure_report::StartupFailureReport;
 pub use state::RuntimeState;
+pub use status_slot::ServerStatusSlot;
 
 use common::curia;
 use sea_orm::{ConnectOptions, Database, DatabaseConnection};
@@ -67,12 +69,16 @@ pub struct ServerRuntime {
     /// Set once every component an embedder calls into exists. An embedded mod reads it
     /// to wait out the boot, which can take minutes while a certificate is issued.
     ready: Arc<AtomicBool>,
+    /// What the boot is doing, readable by an embedder without the runtime's lock.
+    status: ServerStatusSlot,
 }
 
 impl ServerRuntime {
     /// Create a new runtime with ApplicationConfig
     pub fn new(config: ApplicationConfig) -> Result<Self, anyhow::Error> {
+        let status = Self::initial_status(&config);
         Ok(Self {
+            status,
             config,
             state: RuntimeState::Stopped,
             shutdown_flag: Arc::new(AtomicBool::new(false)),
@@ -90,6 +96,47 @@ impl ServerRuntime {
             host_kind: HostKind::Standalone,
             ready: Arc::new(AtomicBool::new(false)),
         })
+    }
+
+    // The certificate source, by the precedence the boot uses, and the ports players dial.
+    fn initial_status(config: &ApplicationConfig) -> ServerStatusSlot {
+        let server = &config.server;
+        let tls_source = if server.tls.play.is_some() {
+            common::structs::server::TlsSource::Play
+        } else if server.enrollment.token.as_deref().is_some_and(|t| !t.is_empty()) {
+            common::structs::server::TlsSource::Enrolled
+        } else if server.tls.acme.is_some() {
+            common::structs::server::TlsSource::Acme
+        } else {
+            common::structs::server::TlsSource::Manual
+        };
+        let tcp_port = u16::try_from(server.port).unwrap_or(0);
+        let quic_port = server
+            .quic_ports()
+            .first()
+            .and_then(|port| u16::try_from(*port).ok())
+            .unwrap_or(0);
+
+        ServerStatusSlot::new(tls_source, tcp_port, quic_port)
+    }
+
+    // What a player types to reach this server: its first TLS name and the port players dial.
+    fn connect_address(&self) -> String {
+        let server = &self.config.server;
+        let port = server
+            .enrollment
+            .port(server.port)
+            .map(u32::from)
+            .unwrap_or(server.port);
+        match server.tls.names.first() {
+            Some(name) => format!("{name}:{port}"),
+            None => format!("{}:{port}", server.unbracketed_listen()),
+        }
+    }
+
+    /// The boot status, shared: writes by the runtime are seen by every clone.
+    pub fn status_slot(&self) -> ServerStatusSlot {
+        self.status.clone()
     }
 
     /// Set what process hosts this server. Must be called before `start`.
@@ -178,6 +225,7 @@ impl ServerRuntime {
         }
 
         self.state = RuntimeState::Starting;
+        self.status.set_phase(common::structs::server::ServerPhase::Starting);
 
         // Setup logging
         self.setup_logging()?;
@@ -294,7 +342,11 @@ impl ServerRuntime {
             if let Err(problem) = crate::services::play::PlayAddressCheck::check(configured) {
                 crate::services::play::PlayPreflightReport::log_problem(&problem);
                 self.state = RuntimeState::Stopped;
-                return Err(RuntimeError::PlayPreflightStopped.into());
+                return Err(RuntimeError::PlayPreflightStopped {
+                    message: crate::services::play::PlayPreflightReport::problem_sentence(&problem),
+                    help_url: crate::services::play::PlayPreflightReport::problem_help(&problem),
+                }
+                .into());
             }
             if let Some(problem) = crate::services::play::PlayAddressCheck::advisory(
                 configured,
@@ -559,6 +611,10 @@ impl ServerRuntime {
         if self.config.server.tls.acme.is_some() {
             features_enabled.push("acme".to_string());
         }
+        let play = self.config.server.tls.play.is_some();
+        if play {
+            features_enabled.push("play".to_string());
+        }
         // Gauges are pushed into the service by ConnectionRegistry on change. The
         // heartbeat task below owns the only other periodic work; the channel reaper
         // runs as an arm of the main event loop (structured cancellation — no detached
@@ -573,8 +629,17 @@ impl ServerRuntime {
             self.config.voice.recording.enabled,
             Some(cache_manager.player_state().clone()),
             self.host_kind,
+            play,
         );
         connection_registry.set_metrics(metrics.clone());
+        // Sent here rather than when the name arrived: the play boot runs before telemetry
+        // exists, because the CA it hashes for the server id is created after it.
+        if play_renewal.is_some() {
+            let node_id = bvc_relay::node::NodeIdentity::from_secret_bytes(&node_secret)
+                .node_id()
+                .to_string();
+            metrics.record_play_name_received(common::telemetry::NodeHash::of(&node_id));
+        }
 
         let capacity = crate::stream::quic::connection::CapacityPolicy::new(
             self.config.voice.limits.connections,
@@ -876,6 +941,10 @@ impl ServerRuntime {
         rocket_manager.set_ca_rotation(ca_rotation.clone());
 
         self.state = RuntimeState::Running;
+        self.status.set_running(
+            self.connect_address(),
+            ServerStatusSlot::certificate_expires(&self.config.server.tls.certificate),
+        );
         self.ready.store(true, Ordering::SeqCst);
 
         for entry in &self.config.server.bedrock.servers {
@@ -1487,6 +1556,7 @@ impl ServerRuntime {
             crate::services::play::PlayAuthority::Relay(client),
             db_conn,
             &self.config.server.tls.certs_path,
+            self.status.clone(),
         );
 
         curia::info!("Requesting play name from registry");

@@ -9,8 +9,7 @@ package com.alaydriem.bedrockvoicechat.server
 object StartupFailureLog {
     private val SEPARATOR = "=".repeat(62)
     private const val NO_REASON = "Bedrock Voice Chat did not start, and gave no reason."
-    private const val CONSEQUENCE =
-        "Voice chat and the Simple Voice Chat bridge are off until this is fixed."
+    private const val CONSEQUENCE = "Voice chat is off until this is fixed."
 
     fun lines(lastError: String?): List<String> {
         val report = lastError?.takeIf { it.isNotBlank() }?.lines() ?: listOf(NO_REASON)

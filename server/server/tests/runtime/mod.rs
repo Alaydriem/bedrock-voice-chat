@@ -8,4 +8,5 @@ mod node_key;
 mod position_updater;
 mod secret_store;
 mod startup_failure_report;
+mod status_slot;
 mod upgrade;

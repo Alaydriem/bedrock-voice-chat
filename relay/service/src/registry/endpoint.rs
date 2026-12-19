@@ -18,6 +18,7 @@ use crate::entity::RegistrationState;
 use crate::play::PlayPlane;
 use crate::registry::{RegistryError, RegistryService};
 use crate::scheduler::DailyScheduler;
+use crate::telemetry::{RegistryEvent, RegistryTelemetry, RequestOutcome};
 
 use crate::enroll::EnrollError;
 
@@ -30,6 +31,7 @@ pub struct RegistryEndpoint {
     admission: AdmissionControl,
     // Absent when the registry is not configured for play names.
     play: Option<Arc<PlayPlane>>,
+    telemetry: Arc<RegistryTelemetry>,
 }
 
 impl RegistryEndpoint {
@@ -56,6 +58,7 @@ impl RegistryEndpoint {
         scheduler: Arc<DailyScheduler>,
         port: Option<u16>,
         play: Option<Arc<PlayPlane>>,
+        telemetry: Arc<RegistryTelemetry>,
     ) -> Result<Arc<Self>, EnrollError> {
         let endpoint = PeerEndpoint::bind_with_alpns(
             identity,
@@ -73,6 +76,7 @@ impl RegistryEndpoint {
             scheduler,
             admission: AdmissionControl::new(Self::MAX_UNAUTHORIZED),
             play,
+            telemetry,
         }))
     }
 
@@ -188,12 +192,15 @@ impl RegistryEndpoint {
             EnrollFrame::Enroll { token } => {
                 match self.registry.redeem(&token, &node.to_string()).await {
                     Ok(name) => {
+                        self.report(node, RegistryEvent::Enrolled { outcome: RequestOutcome::Ok });
                         let name = self.zone.address_fqdn(&name);
                         Self::write(send, &EnrollFrame::Assigned { name }).await
                     }
                     Err(e) => {
                         curia::info!("refusing an enrollment", { "node": node.to_string(), "reason": e.to_string() });
-                        Self::refuse(send, e.refuse_reason()).await
+                        let reason = e.refuse_reason();
+                        self.report(node, RegistryEvent::Enrolled { outcome: RequestOutcome::refused(reason) });
+                        Self::refuse(send, reason).await
                     }
                 }
             }
@@ -206,6 +213,7 @@ impl RegistryEndpoint {
             | EnrollFrame::PlayPreflight { .. }
                 if version < Self::PLAY_VERSION =>
             {
+                self.report_play_refusal(node, &frame, EnrollRefuseReason::PlayUnavailable);
                 Self::refuse(send, EnrollRefuseReason::PlayUnavailable).await
             }
             EnrollFrame::PlayPreflight { address, port } => {
@@ -269,24 +277,93 @@ impl RegistryEndpoint {
         send: &mut SendStream,
     ) -> Result<(), EnrollError> {
         let Some(play) = &self.play else {
-            return Self::refuse(send, EnrollRefuseReason::PlayUnavailable).await;
+            return self.refuse_claim(node, send, EnrollRefuseReason::PlayUnavailable).await;
         };
         let Some(observed) = observed else {
             curia::info!("Play claim refused: no direct address observed", { "node": node.to_string() });
-            return Self::refuse(send, EnrollRefuseReason::NoObservedAddress).await;
+            return self.refuse_claim(node, send, EnrollRefuseReason::NoObservedAddress).await;
         };
 
         if !play.preflight().has_passed(&node.to_string()) {
             curia::info!("Play claim refused: no passed preflight", { "node": node.to_string() });
-            return Self::refuse(send, EnrollRefuseReason::PreflightRequired).await;
+            return self.refuse_claim(node, send, EnrollRefuseReason::PreflightRequired).await;
         }
 
         match play.claim(&node.to_string(), observed).await {
-            Ok(name) => Self::write(send, &EnrollFrame::PlayAssigned { name }).await,
+            Ok(claimed) => {
+                let claim = if claimed.new { "new" } else { "existing" };
+                self.report(node, RegistryEvent::PlayNameClaimed { outcome: RequestOutcome::Ok, claim: Some(claim) });
+                Self::write(send, &EnrollFrame::PlayAssigned { name: claimed.label }).await
+            }
             Err(e) => {
                 curia::info!("Play claim refused", { "node": node.to_string(), "reason": e.to_string() });
-                Self::refuse(send, e.refuse_reason()).await
+                self.refuse_claim(node, send, e.refuse_reason()).await
             }
+        }
+    }
+
+    async fn refuse_claim(
+        &self,
+        node: PublicKey,
+        send: &mut SendStream,
+        reason: EnrollRefuseReason,
+    ) -> Result<(), EnrollError> {
+        self.report(node, RegistryEvent::PlayNameClaimed { outcome: RequestOutcome::refused(reason), claim: None });
+        Self::refuse(send, reason).await
+    }
+
+    async fn refuse_certificate(
+        &self,
+        node: PublicKey,
+        send: &mut SendStream,
+        reason: EnrollRefuseReason,
+    ) -> Result<(), EnrollError> {
+        self.report(node, RegistryEvent::PlayCertificateIssued { outcome: RequestOutcome::refused(reason), issue: None });
+        Self::refuse(send, reason).await
+    }
+
+    // A preflight request refused before any probe ran.
+    async fn refuse_preflight(
+        &self,
+        node: PublicKey,
+        send: &mut SendStream,
+        reason: EnrollRefuseReason,
+        address_declared: bool,
+    ) -> Result<(), EnrollError> {
+        self.report(node, RegistryEvent::PlayPreflight {
+            outcome_kind: RegistryEvent::REQUEST_REFUSED,
+            address_declared,
+            address_family: "unknown",
+            refuse_reason: Some(reason),
+        });
+        Self::refuse(send, reason).await
+    }
+
+    fn report_play_refusal(&self, node: PublicKey, frame: &EnrollFrame, reason: EnrollRefuseReason) {
+        let outcome = RequestOutcome::refused(reason);
+        let event = match frame {
+            EnrollFrame::PlayClaim => RegistryEvent::PlayNameClaimed { outcome, claim: None },
+            EnrollFrame::PlayCertificate { .. } => RegistryEvent::PlayCertificateIssued { outcome, issue: None },
+            EnrollFrame::PlayPreflight { address, .. } => RegistryEvent::PlayPreflight {
+                outcome_kind: RegistryEvent::REQUEST_REFUSED,
+                address_declared: address.is_some(),
+                address_family: "unknown",
+                refuse_reason: Some(reason),
+            },
+            _ => return,
+        };
+        self.report(node, event);
+    }
+
+    fn report(&self, node: PublicKey, event: RegistryEvent) {
+        self.telemetry.record(&node.to_string(), event);
+    }
+
+    fn address_family(address: IpAddr) -> &'static str {
+        match address {
+            IpAddr::V4(_) => "ipv4",
+            IpAddr::V6(v6) if v6.to_ipv4_mapped().is_some() => "ipv4",
+            IpAddr::V6(_) => "ipv6",
         }
     }
 
@@ -300,8 +377,11 @@ impl RegistryEndpoint {
         port: u16,
         send: &mut SendStream,
     ) -> Result<(), EnrollError> {
+        let address_declared = address.is_some();
         let Some(play) = &self.play else {
-            return Self::refuse(send, EnrollRefuseReason::PlayUnavailable).await;
+            return self
+                .refuse_preflight(node, send, EnrollRefuseReason::PlayUnavailable, address_declared)
+                .await;
         };
 
         let declared = match address.as_deref().map(str::parse::<IpAddr>).transpose() {
@@ -310,13 +390,17 @@ impl RegistryEndpoint {
                 let outcome = PlayPreflightOutcome::AddressNotPublic {
                     address: address.unwrap_or_default(),
                 };
+                self.report_preflight(node, &outcome, address_declared, "unknown");
                 return Self::write(send, &EnrollFrame::PlayPreflightResult { outcome }).await;
             }
         };
         let Some(candidate) = declared.or(observed) else {
             curia::info!("Play preflight refused: no address declared or observed", { "node": node.to_string() });
-            return Self::refuse(send, EnrollRefuseReason::NoObservedAddress).await;
+            return self
+                .refuse_preflight(node, send, EnrollRefuseReason::NoObservedAddress, address_declared)
+                .await;
         };
+        let family = Self::address_family(candidate);
 
         if declared.is_none()
             && !play.preflight().allows_private_targets()
@@ -330,6 +414,7 @@ impl RegistryEndpoint {
         match preflight.prepare(&node_id, candidate, observed, port) {
             Err(outcome) => {
                 curia::info!("Play preflight refused", { "node": node_id.clone(), "outcome": outcome.kind(), "address": candidate.to_string() });
+                self.report_preflight(node, &outcome, address_declared, family);
                 Self::write(send, &EnrollFrame::PlayPreflightResult { outcome }).await
             }
             Ok(ticket) => {
@@ -341,9 +426,31 @@ impl RegistryEndpoint {
                 )
                 .await?;
                 let outcome = preflight.run(&node_id, &ticket).await;
+                if !matches!(outcome, PlayPreflightOutcome::RateLimited { .. }) {
+                    self.telemetry.usage().probe_run();
+                }
+                self.report_preflight(node, &outcome, address_declared, family);
                 Self::write(send, &EnrollFrame::PlayPreflightResult { outcome }).await
             }
         }
+    }
+
+    fn report_preflight(
+        &self,
+        node: PublicKey,
+        outcome: &PlayPreflightOutcome,
+        address_declared: bool,
+        address_family: &'static str,
+    ) {
+        if matches!(outcome, PlayPreflightOutcome::RateLimited { .. }) {
+            self.telemetry.usage().preflight_rate_limited();
+        }
+        self.report(node, RegistryEvent::PlayPreflight {
+            outcome_kind: outcome.kind(),
+            address_declared,
+            address_family,
+            refuse_reason: None,
+        });
     }
 
     async fn play_certificate(
@@ -353,14 +460,19 @@ impl RegistryEndpoint {
         send: &mut SendStream,
     ) -> Result<(), EnrollError> {
         let Some(play) = &self.play else {
-            return Self::refuse(send, EnrollRefuseReason::PlayUnavailable).await;
+            return self.refuse_certificate(node, send, EnrollRefuseReason::PlayUnavailable).await;
         };
 
         match play.issue(&node.to_string(), &csr_der).await {
-            Ok(chain_pem) => Self::write(send, &EnrollFrame::PlayIssued { chain_pem }).await,
+            Ok(issued) => {
+                self.telemetry.usage().certificate_signed();
+                let issue = if issued.renewal { "renewal" } else { "first" };
+                self.report(node, RegistryEvent::PlayCertificateIssued { outcome: RequestOutcome::Ok, issue: Some(issue) });
+                Self::write(send, &EnrollFrame::PlayIssued { chain_pem: issued.chain_pem }).await
+            }
             Err(e) => {
                 curia::info!("Play certificate refused", { "node": node.to_string(), "reason": e.to_string() });
-                Self::refuse(send, e.refuse_reason()).await
+                self.refuse_certificate(node, send, e.refuse_reason()).await
             }
         }
     }
@@ -386,7 +498,10 @@ impl RegistryEndpoint {
 
         let node_id = node.to_string();
         let record = match self.registry.record_check_in(&node_id, address, port).await {
-            Ok(record) => record,
+            Ok(record) => {
+                self.telemetry.usage().check_in(false);
+                record
+            }
             Err(RegistryError::NotRegistered) => {
                 if version < Self::PLAY_VERSION {
                     return Self::refuse(send, EnrollRefuseReason::NotRegistered).await;
@@ -437,7 +552,10 @@ impl RegistryEndpoint {
 
         let node_id = node.to_string();
         let check_in = match play.check_in(&node_id, candidate, port).await {
-            Ok(check_in) => check_in,
+            Ok(check_in) => {
+                self.telemetry.usage().check_in(true);
+                check_in
+            }
             Err(e) => return Self::refuse(send, e.refuse_reason()).await,
         };
 

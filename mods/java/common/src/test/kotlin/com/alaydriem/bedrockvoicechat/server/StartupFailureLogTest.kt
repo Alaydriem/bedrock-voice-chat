@@ -18,7 +18,7 @@ class StartupFailureLogTest {
                 "Bedrock Voice Chat did not start.",
                 "Problem: x",
                 "Fix:     y",
-                "Voice chat and the Simple Voice Chat bridge are off until this is fixed.",
+                "Voice chat is off until this is fixed.",
                 separator,
             ),
             lines

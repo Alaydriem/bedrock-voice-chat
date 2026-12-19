@@ -6,6 +6,7 @@ mod m20260825_000002_storage;
 mod m20261025_000001_check_in;
 mod m20261031_000001_play_name;
 mod m20261109_000001_play_name_port;
+mod m20261217_000001_play_issuance_outcome;
 
 pub struct Migrator;
 
@@ -19,6 +20,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261025_000001_check_in::Migration),
             Box::new(m20261031_000001_play_name::Migration),
             Box::new(m20261109_000001_play_name_port::Migration),
+            Box::new(m20261217_000001_play_issuance_outcome::Migration),
         ]
     }
 }

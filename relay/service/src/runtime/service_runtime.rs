@@ -16,8 +16,8 @@ use crate::dns::{CloudflareApi, CloudflareClient, ZoneWriter};
 use crate::http::{HttpServer, HttpState, Router as HttpRouter};
 use crate::play::{
     IntermediateSigner, OwnAddresses, PlayAddressProbe, PlayDnsServer, PlayIssuanceService,
-    PlayNameService, PlayPlane, PlayPreflightLimiter, PlayPreflightService, PlaySigner, PlayZone,
-    PlayZoneNotifier,
+    PlayFreshnessBoard, PlayFreshnessChecker, PlayNameService, PlayPlane, PlayPreflightLimiter,
+    PlayPreflightService, PlaySigner, PlayZone, PlayZoneNotifier,
 };
 use crate::registry::ClaimService;
 use crate::registry::RegistryEndpoint;
@@ -25,6 +25,7 @@ use crate::registry::RegistryService;
 use crate::runtime::{ServiceRuntimeError, TlsProvider};
 use crate::scheduler::DailyScheduler;
 use crate::storage::{CertificateMaterial, CertificateStore, NodeKeyStore};
+use crate::telemetry::{RegistryReportTask, RegistryTelemetry};
 use crate::validation::{AddressProbe, AddressVerifier, LiveAddressProbe, ValidationChecker};
 
 // The registry.
@@ -78,9 +79,21 @@ impl ServiceRuntime {
         let claims = ClaimService::new_shared(conn.clone());
         let cancel = CancellationToken::new();
 
+        // Before the play plane, whose DNS path counts what it serves.
+        let telemetry = RegistryTelemetry::new_shared(
+            self.config.telemetry.as_ref(),
+            &identity.node_id().to_string(),
+        );
+        let secondaries = self.config.play.as_ref().map(|play| {
+            Arc::new(PlayFreshnessBoard::new(play.dns.secondaries.len()))
+        });
+        RegistryReportTask::spawn(telemetry.clone(), conn.clone(), secondaries.clone(), cancel.clone());
+
         // Fatal when the DNS port cannot be bound: a registry that carried on would hand
         // out play names no resolver can answer.
-        let play = self.start_play(&conn, &cancel).await?;
+        let play = self
+            .start_play(&conn, &cancel, &telemetry, secondaries.clone())
+            .await?;
 
         let scheduler = DailyScheduler::new_shared(
             conn.clone(),
@@ -104,6 +117,7 @@ impl ServiceRuntime {
             scheduler.clone(),
             Some(self.config.enroll_port),
             play,
+            telemetry.clone(),
         )
         .await?;
         enroll.spawn_accept_loop();
@@ -147,6 +161,7 @@ impl ServiceRuntime {
             registry_for_http,
             claims,
             identity_source,
+            secondaries,
         );
         let router = HttpRouter::build(http_state);
 
@@ -181,6 +196,8 @@ impl ServiceRuntime {
         &self,
         conn: &Arc<DatabaseConnection>,
         cancel: &CancellationToken,
+        telemetry: &RegistryTelemetry,
+        secondaries: Option<Arc<PlayFreshnessBoard>>,
     ) -> Result<Option<Arc<PlayPlane>>> {
         let Some(config) = &self.config.play else {
             return Ok(None);
@@ -190,14 +207,17 @@ impl ServiceRuntime {
         let zone = PlayZone::new_shared(config.zone.clone(), config.dns.clone());
         zone.load(names.published().await?, names.serial().await?);
 
-        let dns = PlayDnsServer::bind(zone.clone(), &config.dns.bind)
+        let dns = PlayDnsServer::bind(zone.clone(), &config.dns.bind, telemetry.usage())
             .await
             .context("starting the play zone DNS server")?;
         let bound: Vec<String> = dns.local_addrs().iter().map(|a| a.to_string()).collect();
         dns.spawn(cancel.clone());
 
         // After the load, so the first NOTIFY is for a change and not for start-up.
-        PlayZoneNotifier::new(zone.clone(), config.dns.clone()).spawn(cancel.clone());
+        PlayZoneNotifier::new(zone.clone(), config.dns.clone(), telemetry.usage()).spawn(cancel.clone());
+        if let Some(board) = secondaries {
+            PlayFreshnessChecker::new(zone.clone(), &config.dns).spawn(board, cancel.clone());
+        }
 
         let intermediate = IntermediateSigner::from_config(&config.ca)?;
         let probe = PlayAddressProbe::live(intermediate.root_pem())?;

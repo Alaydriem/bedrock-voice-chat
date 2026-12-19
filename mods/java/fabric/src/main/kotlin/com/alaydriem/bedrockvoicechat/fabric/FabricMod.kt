@@ -49,8 +49,14 @@ import net.minecraft.server.MinecraftServer
 import uniffi.bvc_relay_sdk.BvcDimensionCodec
 import com.alaydriem.bedrockvoicechat.network.ExternalServerLink
 import com.alaydriem.bedrockvoicechat.network.HttpRequestHandler
+import com.alaydriem.bedrockvoicechat.fabric.commands.StatusCommand
 import com.alaydriem.bedrockvoicechat.server.BvcServerManager
+import com.alaydriem.bedrockvoicechat.server.StatusReport
 import net.fabricmc.api.ModInitializer
+import net.minecraft.ChatFormatting
+import net.minecraft.network.chat.Component
+import net.minecraft.server.permissions.Permission
+import net.minecraft.server.permissions.PermissionLevel
 import net.fabricmc.loader.api.FabricLoader
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents
@@ -337,9 +343,19 @@ class FabricMod : ModInitializer {
         ControlCommands.register(controlSender, playerDataProvider::resolveCanonicalName)
         PeerCommand.register(config.useEmbeddedServer, ::svcPairingRequest)
         AdminCommand.register(AdminConsole(playerDataProvider.getGameType()) { embeddedServer })
+        StatusCommand.register {
+            StatusReport.build(embeddedServer?.status(), externalLink?.server, externalLink?.handler?.health)
+        }
 
         ServerPlayConnectionEvents.JOIN.register { handler, _, _ ->
             playerDataProvider.addPlayer(handler.player)
+            val operator = handler.player.createCommandSourceStack().permissions()
+                .hasPermission(Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS))
+            if (operator) {
+                embeddedServer?.notRunningNotice?.let {
+                    handler.player.sendSystemMessage(Component.literal(it).withStyle(ChatFormatting.RED))
+                }
+            }
         }
 
         ServerPlayConnectionEvents.DISCONNECT.register { handler, _ ->

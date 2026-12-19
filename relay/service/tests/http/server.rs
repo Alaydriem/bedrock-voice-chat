@@ -141,6 +141,7 @@ impl Running {
             registry,
             ClaimService::new_shared(conn),
             IdentitySource::Fixed("member-1".to_string()),
+            None,
         );
         Router::build(state)
     }

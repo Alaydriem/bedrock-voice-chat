@@ -6,6 +6,7 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 use super::claim::ClaimRoutes;
 use super::health::HealthRoutes;
 use super::oauth::OAuthRoutes;
+use super::secondaries::SecondaryRoutes;
 use super::state::HttpState;
 
 pub struct Router;
@@ -33,6 +34,7 @@ impl Router {
             .route("/oauth/start", get(OAuthRoutes::start))
             .route("/oauth/callback", get(OAuthRoutes::callback))
             .route("/healthz", get(HealthRoutes::healthz))
+            .route("/healthz/secondaries", get(SecondaryRoutes::list))
             .merge(claim)
             .with_state(state)
     }

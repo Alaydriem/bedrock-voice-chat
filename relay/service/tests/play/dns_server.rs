@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use bvc_relay_service::config::PlayDnsRateLimitConfig;
 use bvc_relay_service::play::{PlayDnsServer, PlayError, PlayZone, PlayZoneEntry};
+use bvc_relay_service::telemetry::RegistryUsageCounters;
 use common::net::srv::{SrvFallback, SrvResolver, SrvResolverConfig};
 use common::structs::network::{EndpointSource, ServerAddress};
 use hickory_proto::op::{Message, OpCode, ResponseCode};
@@ -15,7 +16,14 @@ use crate::harness::{DnsProbe, PlayFixture};
 const LABEL: &str = "brave-otter-mesa";
 
 async fn running(zone: Arc<PlayZone>) -> (SocketAddr, CancellationToken) {
-    let server = PlayDnsServer::bind(zone, &["127.0.0.1:0".parse().expect("an address")])
+    running_counted(zone, RegistryUsageCounters::new_shared()).await
+}
+
+async fn running_counted(
+    zone: Arc<PlayZone>,
+    usage: Arc<RegistryUsageCounters>,
+) -> (SocketAddr, CancellationToken) {
+    let server = PlayDnsServer::bind(zone, &["127.0.0.1:0".parse().expect("an address")], usage)
         .await
         .expect("binds");
     let address = server.local_addrs()[0];
@@ -49,6 +57,31 @@ async fn a_published_v4_name_answers_a_with_ttl_60_and_aa() {
     assert_eq!(reply.answers.len(), 1);
     assert_eq!(reply.answers[0].ttl, 60);
     assert!(matches!(&reply.answers[0].data, RData::A(a) if a.0 == Ipv4Addr::new(198, 51, 100, 4)));
+}
+
+// The registry's DNS cost is reported by transport, type and answer code.
+#[tokio::test]
+async fn queries_are_counted_by_transport_type_and_code() {
+    let zone = zone();
+    zone.publish(LABEL, PlayZoneEntry { address: v4(), port: Some(443) }, 1);
+    let usage = RegistryUsageCounters::new_shared();
+    usage.set_enabled(true);
+    let (server, _cancel) = running_counted(zone, usage.clone()).await;
+
+    DnsProbe::ask(server, &name(LABEL), RecordType::A).await;
+    DnsProbe::ask(server, &format!("_bvc._tcp.{}", name(LABEL)), RecordType::SRV).await;
+    DnsProbe::ask(server, "example.com.", RecordType::A).await;
+
+    let counted = usage.take();
+    assert_eq!(counted.dns_queries_udp, 3);
+    assert_eq!(counted.dns_qtype_a, 2);
+    assert_eq!(counted.dns_qtype_srv, 1);
+    assert_eq!(counted.dns_rcode_refused, 1);
+    assert_eq!(counted.dns_rcode_noerror, 2);
+    assert!(counted.udp_response_bytes > 0);
+
+    let again = usage.take();
+    assert_eq!(again.dns_queries_udp, 0, "take resets the counts");
 }
 
 #[tokio::test]
@@ -428,7 +461,7 @@ async fn a_taken_address_fails_bind_and_names_it() {
     let taken = tokio::net::UdpSocket::bind("127.0.0.1:0").await.expect("binds");
     let address = taken.local_addr().expect("an address");
 
-    let error = match PlayDnsServer::bind(zone(), &[address]).await {
+    let error = match PlayDnsServer::bind(zone(), &[address], RegistryUsageCounters::new_shared()).await {
         Ok(_) => panic!("binding a taken address must fail"),
         Err(e) => e,
     };

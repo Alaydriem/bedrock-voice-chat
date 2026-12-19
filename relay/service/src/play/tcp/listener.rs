@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -19,6 +19,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::config::PlayDnsConfig;
 use crate::play::{PlayDnsHandler, PlayDnsSourcePrefix};
+use crate::telemetry::RegistryUsageCounters;
 
 use super::slot::PlayDnsTcpSlot;
 
@@ -36,6 +37,10 @@ pub struct PlayDnsTcpListener {
     ipv6_prefix_bits: u8,
     refused_log: Arc<LogThrottle>,
     accept_log: Arc<LogThrottle>,
+    usage: Arc<RegistryUsageCounters>,
+    // Secondaries' transfer addresses, in canonical form. They are served without taking a
+    // slot: the caps protect the zone from the public, not from its own copies.
+    exempt: Arc<HashSet<IpAddr>>,
 }
 
 impl PlayDnsTcpListener {
@@ -54,6 +59,7 @@ impl PlayDnsTcpListener {
         dns: &PlayDnsConfig,
         sessions: Arc<Semaphore>,
         per_source: Arc<Mutex<HashMap<IpAddr, usize>>>,
+        usage: Arc<RegistryUsageCounters>,
     ) -> Self {
         Self {
             listener,
@@ -65,6 +71,13 @@ impl PlayDnsTcpListener {
             ipv6_prefix_bits: dns.rate_limit.ipv6_prefix_bits,
             refused_log: Arc::new(LogThrottle::new(Self::LOG_INTERVAL)),
             accept_log: Arc::new(LogThrottle::new(Self::LOG_INTERVAL)),
+            usage,
+            exempt: Arc::new(
+                dns.secondaries
+                    .iter()
+                    .flat_map(|secondary| secondary.transfer_from.iter().map(IpAddr::to_canonical))
+                    .collect(),
+            ),
         }
     }
 
@@ -96,11 +109,19 @@ impl PlayDnsTcpListener {
                 },
             };
 
+            if self.exempt.contains(&source.ip().to_canonical()) {
+                let handler = self.handler.clone();
+                connections.spawn(Self::serve(handler, stream, source, None));
+                while connections.try_join_next().is_some() {}
+                continue;
+            }
+
             let prefix =
                 PlayDnsSourcePrefix::of(source.ip(), self.ipv4_prefix_bits, self.ipv6_prefix_bits);
             let Some(slot) =
                 PlayDnsTcpSlot::claim(&self.sessions, &self.per_source, prefix, self.max_per_source)
             else {
+                self.usage.tcp_refused();
                 if let Some(suppressed) = self.refused_log.should_log() {
                     curia::warn!("Play DNS TCP connection refused: limit reached", { "source": source.to_string(), "suppressed": suppressed.to_string() });
                 }
@@ -109,17 +130,17 @@ impl PlayDnsTcpListener {
             };
 
             let handler = self.handler.clone();
-            connections.spawn(Self::serve(handler, stream, source, slot));
+            connections.spawn(Self::serve(handler, stream, source, Some(slot)));
             while connections.try_join_next().is_some() {}
         }
     }
 
-    // `_slot` is held for the life of the connection.
+    // `_slot` is held for the life of the connection. A secondary's connection holds none.
     async fn serve(
         handler: PlayDnsHandler,
         stream: tokio::net::TcpStream,
         source: SocketAddr,
-        _slot: PlayDnsTcpSlot,
+        _slot: Option<PlayDnsTcpSlot>,
     ) {
         let (stream, responses) = TcpStream::from_stream_with_buffer_size(
             AsyncIoTokioAsStd(stream),

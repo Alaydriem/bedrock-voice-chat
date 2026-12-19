@@ -99,6 +99,15 @@ http {
   }
 }
 
+// What the registry reports about its own use: enrollments, preflights, play names and
+// certificates as they happen, and its DNS usage and live counts every 15 minutes. Events
+// carry a hash of the node id and no address, name, port or token. The key must be the
+// PostHog project the BVC servers report to. Absent sends nothing.
+telemetry {
+  posthog_key = "${env.BVC_RELAY_POSTHOG_KEY}"
+  host        = "https://us.i.posthog.com"
+}
+
 // Play names: <label>.play.bedrockvc.stream, answered by this registry's own DNS
 // server and certified by this registry with the play intermediate. Absent turns all of
 // it off.
@@ -125,10 +134,23 @@ play {
     hostmaster = "hostmaster.bedrockvc.stream."
     ttl        = 60
 
-    // Secondaries hold a full copy, pulled by AXFR after a NOTIFY. Each one needs the
-    // tsig block below.
+    // Secondaries hold a full copy, pulled by AXFR after a NOTIFY. Each one signs its
+    // transfers with its own tsig key, or with the shared tsig block below when it has
+    // none. `query` is where the registry asks for the SOA to measure how far behind the
+    // secondary is; absent, it asks at `notify`. A hosted secondary often takes NOTIFY at
+    // one address and answers queries at another. Freshness is served as JSON at
+    // /healthz/secondaries.
     secondaries = [
       { transfer_from = ["198.51.100.20"], notify = "198.51.100.20:53" },
+      {
+        transfer_from = ["192.0.2.30", "2001:db8::30"]
+        notify        = "192.0.2.30:53"
+        query         = "192.0.2.31:53"
+        tsig = {
+          name   = "play-transfer-ns3"
+          secret = "${env.BVC_RELAY_PLAY_TSIG_SECRET_NS3}"
+        }
+      },
     ]
 
     tsig {

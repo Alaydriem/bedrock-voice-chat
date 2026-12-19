@@ -43,6 +43,12 @@ pub enum TelemetryEvent {
         at: DateTime<Utc>,
         report: HostCapability,
     },
+    // This server holds a play name. `play_node` is the registry's id for the node, so the
+    // registry's own events about it join on the same value.
+    PlayNameReceived {
+        at: DateTime<Utc>,
+        play_node: String,
+    },
 }
 
 impl TelemetryEvent {
@@ -58,6 +64,7 @@ impl TelemetryEvent {
             TelemetryEvent::FirstSeen { .. } => "Server::FirstSeen",
             TelemetryEvent::PlayerReconnected { .. } => "Server::PlayerReconnected",
             TelemetryEvent::ModHostCapability { .. } => "Mod::HostCapability",
+            TelemetryEvent::PlayNameReceived { .. } => "Server::PlayNameReceived",
         }
     }
 
@@ -73,6 +80,7 @@ impl TelemetryEvent {
             TelemetryEvent::FirstSeen { at } => *at,
             TelemetryEvent::PlayerReconnected { at, .. } => *at,
             TelemetryEvent::ModHostCapability { at, .. } => *at,
+            TelemetryEvent::PlayNameReceived { at, .. } => *at,
         }
     }
 }

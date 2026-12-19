@@ -17,7 +17,11 @@ async fn running(change: impl FnOnce(&mut PlayDnsConfig)) -> (SocketAddr, Cancel
     let mut dns = PlayFixture::config().dns;
     change(&mut dns);
     let zone = PlayZone::new_shared(PlayFixture::ZONE.to_string(), dns);
-    let server = PlayDnsServer::bind(zone, &["127.0.0.1:0".parse().expect("an address")])
+    let server = PlayDnsServer::bind(
+        zone,
+        &["127.0.0.1:0".parse().expect("an address")],
+        bvc_relay_service::telemetry::RegistryUsageCounters::new_shared(),
+    )
         .await
         .expect("binds");
     let address = server.local_addrs()[0];
@@ -40,6 +44,37 @@ fn answered(reply: Option<Vec<u8>>) -> bool {
 
 fn loopback(last: u8) -> IpAddr {
     IpAddr::V4(Ipv4Addr::new(127, 0, 0, last))
+}
+
+// A secondary keeps a connection open per transfer and per SOA check; the caps meant for
+// the public must not cut it off.
+#[tokio::test]
+async fn a_secondary_is_served_past_the_per_source_cap() {
+    let (server, _cancel) = running(|dns| {
+        dns.tcp.max_connections = 8;
+        dns.tcp.max_connections_per_source = 1;
+        dns.rate_limit.ipv4_prefix_bits = 32;
+        dns.secondaries = vec![bvc_relay_service::config::PlaySecondaryConfig {
+            transfer_from: vec![loopback(5)],
+            notify: "127.0.0.5:53".parse().expect("an address"),
+            query: None,
+            tsig: Some(PlayFixture::tsig(PlayFixture::TSIG_NAME, PlayFixture::TSIG_SECRET)),
+        }];
+    })
+    .await;
+
+    let mut connections = Vec::new();
+    for _ in 0..3 {
+        connections.push(DnsProbe::connect_from(loopback(5), server).await);
+    }
+    for connection in &mut connections {
+        assert!(answered(DnsProbe::ask_on(connection, &apex_soa()).await));
+    }
+
+    let mut first = DnsProbe::connect_from(loopback(6), server).await;
+    assert!(answered(DnsProbe::ask_on(&mut first, &apex_soa()).await));
+    let mut second = DnsProbe::connect_from(loopback(6), server).await;
+    assert!(DnsProbe::closed_within(&mut second, &apex_soa(), CLOSE_WAIT).await);
 }
 
 #[tokio::test]

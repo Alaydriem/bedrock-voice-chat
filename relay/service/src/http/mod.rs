@@ -4,6 +4,7 @@ mod oauth;
 mod registry_tls;
 mod registry_tls_error;
 mod router;
+mod secondaries;
 mod server;
 mod server_error;
 mod state;

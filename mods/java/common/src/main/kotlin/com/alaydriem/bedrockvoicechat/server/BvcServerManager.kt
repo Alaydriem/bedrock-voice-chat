@@ -27,6 +27,8 @@ class BvcServerManager(
     companion object {
         private val logger = LoggerFactory.getLogger("BVC Server")
         private val GSON = Gson()
+        private const val STATUS_POLL_MILLIS = 1000L
+        const val NOT_RUNNING_NOTICE = "Bedrock Voice Chat is not running. Run /bvc status."
 
         /**
          * Whether the embedded server has a route to a TLS certificate: a certificate and
@@ -196,6 +198,7 @@ class BvcServerManager(
             }
         }, "BVC-Server")
         serverThread?.start()
+        startStatusPoller()
 
         // Brief wait for startup
         Thread.sleep(100)
@@ -207,6 +210,38 @@ class BvcServerManager(
         )
         return true
     }
+
+    // The native log holds each preflight attempt; this repeats the progress in the game
+    // console, once per change, until the boot ends or the server is stopped.
+    private fun startStatusPoller() {
+        val poller = StatusPoller({ status() }) { line -> logger.info(line) }
+        Thread({
+            try {
+                while (handle != null && poller.tick()) {
+                    Thread.sleep(STATUS_POLL_MILLIS)
+                }
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+        }, "BVC-Status").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    /**
+     * The embedded server's status, also after a failed start. Null once the server has been
+     * stopped and destroyed, or when it was never created.
+     */
+    @Synchronized
+    fun status(): ServerStatus? {
+        val h = handle ?: return null
+        return ServerStatus.parse(BvcNative.serverStatus(h))
+    }
+
+    /** The line an operator sees on joining while the embedded server is down, or null. */
+    val notRunningNotice: String?
+        get() = if (status()?.phase == "failed") NOT_RUNNING_NOTICE else null
 
     /**
      * The configuration the server resolved, available once it has been created.

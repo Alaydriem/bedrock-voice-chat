@@ -48,8 +48,12 @@ import com.alaydriem.bedrockvoicechat.paper.audio.BukkitMainThreadScheduler
 import com.alaydriem.bedrockvoicechat.paper.audio.JukeboxListener
 import com.alaydriem.bedrockvoicechat.paper.commands.ControlCommands
 import com.alaydriem.bedrockvoicechat.paper.commands.DiscCommand
+import com.alaydriem.bedrockvoicechat.paper.commands.StatusCommand
 import com.alaydriem.bedrockvoicechat.server.BvcServerManager
+import com.alaydriem.bedrockvoicechat.server.StatusReport
 import io.papermc.paper.command.brigadier.Commands
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -360,6 +364,7 @@ class PaperPlugin : JavaPlugin(), Listener {
             ctlCommands?.addTo(bvc)
             PeerCommand(config.useEmbeddedServer, ::svcPairingRequest).addTo(bvc)
             adminCommand.addTo(bvc)
+            StatusCommand(::statusReport).addTo(bvc)
             event.registrar().register(bvc.build(), "Bedrock Voice Chat commands")
         }
 
@@ -465,7 +470,15 @@ class PaperPlugin : JavaPlugin(), Listener {
     @EventHandler
     fun onPlayerJoin(event: PlayerJoinEvent) {
         playerDataProvider.addPlayer(event.player)
+        if (event.player.isOp) {
+            embeddedServer?.notRunningNotice?.let {
+                event.player.sendMessage(Component.text(it, NamedTextColor.RED))
+            }
+        }
     }
+
+    private fun statusReport(): StatusReport =
+        StatusReport.build(embeddedServer?.status(), externalLink?.server, externalLink?.handler?.health)
 
     @EventHandler
     fun onPlayerQuit(event: PlayerQuitEvent) {

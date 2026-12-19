@@ -82,12 +82,31 @@ impl PlayFixture {
         config.dns.secondaries = vec![PlaySecondaryConfig {
             transfer_from,
             notify,
+            query: None,
+            tsig: None,
         }];
         config.dns.tsig = Some(PlayTsigConfig {
             name: Self::TSIG_NAME.to_string(),
             secret: Self::TSIG_SECRET.to_string(),
         });
         config
+    }
+
+    // A secondary with its own key, named `name` and keyed with `secret`.
+    pub fn keyed_secondary(transfer_from: IpAddr, notify: SocketAddr, name: &str, secret: &str) -> PlaySecondaryConfig {
+        PlaySecondaryConfig {
+            transfer_from: vec![transfer_from],
+            notify,
+            query: None,
+            tsig: Some(Self::tsig(name, secret)),
+        }
+    }
+
+    pub fn tsig(name: &str, secret: &str) -> PlayTsigConfig {
+        PlayTsigConfig {
+            name: name.to_string(),
+            secret: secret.to_string(),
+        }
     }
 
     pub fn signer() -> TSigner {

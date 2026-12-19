@@ -17,3 +17,6 @@ permissions:
   bvc.disc.give:
     description: Allow giving BVC audio discs to other players via /bvc give
     default: op
+  bvc.status:
+    description: Show the voice server's state via /bvc status
+    default: op

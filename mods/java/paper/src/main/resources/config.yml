@@ -35,8 +35,8 @@ use-embedded-server: false
 #   tls.acme                Obtains a certificate for your own domain over DNS-01.
 #   tls.certificate + key   A certificate you already have.
 #
-# server.port and server.quic_port are worth setting explicitly. Both default to
-# 443, which needs root on Linux.
+# server.port and server.quic_port are worth setting explicitly. server.port
+# defaults to 443, which needs root on Linux. server.quic_port defaults to 28280.
 #
 # embedded-config:
 #   server:

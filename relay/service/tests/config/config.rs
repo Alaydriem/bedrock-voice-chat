@@ -232,6 +232,65 @@ fn a_config_without_a_logger_block_still_has_a_level_and_a_path() {
     assert!(!config.logger.path.is_empty());
 }
 
+// The example an operator copies must parse, and must show every block it documents.
+#[test]
+fn the_example_config_parses() {
+    let source = include_str!("../../config.example.hcl");
+    let env: std::collections::HashMap<String, String> = [
+        "BVC_RELAY_DATABASE_URL",
+        "BVC_RELAY_ADVERTISE_ADDRESS",
+        "BVC_RELAY_DISCORD_GUILD_ID",
+        "BVC_RELAY_DISCORD_BOT_TOKEN",
+        "BVC_RELAY_DISCORD_CLIENT_ID",
+        "BVC_RELAY_DISCORD_CLIENT_SECRET",
+        "BVC_RELAY_CLOUDFLARE_TOKEN",
+        "BVC_RELAY_CLOUDFLARE_ZONE_ID",
+        "BVC_REGISTRY_ACME_EMAIL",
+        "BVC_REGISTRY_CLOUDFLARE_TOKEN",
+        "BVC_RELAY_POSTHOG_KEY",
+    ]
+    .into_iter()
+    .map(|name| (name.to_string(), "value".to_string()))
+    .chain([
+        ("BVC_RELAY_ADVERTISE_ADDRESS".to_string(), "203.0.113.10".to_string()),
+        (
+            "BVC_RELAY_PLAY_TSIG_SECRET".to_string(),
+            "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=".to_string(),
+        ),
+        (
+            "BVC_RELAY_PLAY_TSIG_SECRET_NS3".to_string(),
+            "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=".to_string(),
+        ),
+    ])
+    .collect();
+
+    let config = RelayConfig::from_hcl_with_env(source, &env).expect("the example parses");
+
+    assert!(config.telemetry.is_some());
+    let play = config.play.expect("a play block");
+    assert_eq!(play.dns.secondaries.len(), 2);
+    assert!(play.dns.secondaries[0].tsig.is_none());
+    assert_eq!(play.dns.secondaries[1].query_address().to_string(), "192.0.2.31:53");
+    assert!(play.dns.secondaries[1].tsig.is_some());
+}
+
+#[test]
+fn telemetry_block_parses_with_default_host() {
+    let config = RelayConfig::from_hcl(&format!("{SAMPLE}\ntelemetry {{\n  posthog_key = \"phc_test\"\n}}\n"))
+        .expect("parses");
+
+    let telemetry = config.telemetry.expect("a telemetry block");
+    assert_eq!(telemetry.host, "https://us.i.posthog.com");
+    assert!(!format!("{telemetry:?}").contains("phc_test"), "the key is redacted");
+}
+
+#[test]
+fn a_config_without_a_telemetry_block_reports_nothing() {
+    let config = RelayConfig::from_hcl(SAMPLE).expect("parses");
+
+    assert!(config.telemetry.is_none());
+}
+
 fn with_advertise(value: &str) -> RelayConfig {
     RelayConfig::from_hcl(&format!("{SAMPLE}\nadvertise_address = \"{value}\"\n"))
         .expect("parses")
@@ -320,6 +379,61 @@ fn secondaries_without_tsig_fail_to_parse() {
     ));
 
     assert!(RelayConfig::from_hcl(&source).is_err());
+}
+
+#[test]
+fn a_secondary_with_its_own_key_needs_no_shared_key() {
+    let source = with_play(&format!(
+        r#"dns {{
+        bind = ["127.0.0.1:53"]
+        {PLAY_DNS_BODY}
+        secondaries = [{{
+            transfer_from = ["192.0.2.10"]
+            notify = "192.0.2.10:53"
+            tsig = {{ name = "own", secret = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" }}
+        }}]
+    }}"#
+    ));
+
+    let play = RelayConfig::from_hcl(&source).expect("parses").play.expect("a play block");
+    assert!(play.dns.tsig.is_none());
+    assert_eq!(play.dns.secondaries[0].tsig.as_ref().map(|t| t.name.as_str()), Some("own"));
+}
+
+#[test]
+fn a_secondary_without_any_key_is_refused_by_index() {
+    let source = with_play(&format!(
+        r#"dns {{
+        bind = ["127.0.0.1:53"]
+        {PLAY_DNS_BODY}
+        secondaries = [{{ transfer_from = ["192.0.2.10"], notify = "192.0.2.10:53" }}]
+    }}"#
+    ));
+
+    let error = RelayConfig::from_hcl(&source).expect_err("refused").to_string();
+    assert!(error.contains("play.dns.secondaries[0] needs tsig"), "{error}");
+}
+
+#[test]
+fn query_defaults_to_notify() {
+    let source = with_play(&format!(
+        r#"dns {{
+        bind = ["127.0.0.1:53"]
+        {PLAY_DNS_BODY}
+        secondaries = [
+            {{ transfer_from = ["192.0.2.10"], notify = "192.0.2.10:53" }},
+            {{ transfer_from = ["192.0.2.20"], notify = "192.0.2.20:53", query = "198.51.100.20:53" }},
+        ]
+        tsig {{
+            name = "transfer"
+            secret = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+        }}
+    }}"#
+    ));
+
+    let play = RelayConfig::from_hcl(&source).expect("parses").play.expect("a play block");
+    assert_eq!(play.dns.secondaries[0].query_address().to_string(), "192.0.2.10:53");
+    assert_eq!(play.dns.secondaries[1].query_address().to_string(), "198.51.100.20:53");
 }
 
 #[test]

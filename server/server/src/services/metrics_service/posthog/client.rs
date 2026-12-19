@@ -1,7 +1,7 @@
-use common::curia;
 use std::time::Duration;
 
 use common::structs::analytics::posthog::{BatchRequest, CaptureEvent};
+use common::telemetry::PosthogTransport;
 use tokio::sync::mpsc::Receiver;
 use tokio::time::interval;
 use tokio_util::sync::CancellationToken;
@@ -12,16 +12,15 @@ use crate::services::metrics_service::posthog::properties::EventProperties;
 
 const FLUSH_INTERVAL_SECS: u64 = 10;
 const BATCH_MAX_EVENTS: usize = 100;
-const CHUNK_SIZE: usize = 25;
 
 pub struct PosthogClient {
-    client: reqwest::Client,
-    host: String,
+    transport: PosthogTransport,
     api_key: String,
     distinct_id: String,
     version: String,
     hostname_sha: String,
     host_kind: HostKind,
+    play: bool,
 }
 
 impl PosthogClient {
@@ -32,18 +31,16 @@ impl PosthogClient {
         version: String,
         hostname_sha: String,
         host_kind: HostKind,
+        play: bool,
     ) -> Self {
         Self {
-            client: reqwest::Client::builder()
-                .timeout(Duration::from_secs(10))
-                .build()
-                .unwrap_or_default(),
-            host,
+            transport: PosthogTransport::new(host, api_key.clone()),
             api_key,
             distinct_id,
             version,
             hostname_sha,
             host_kind,
+            play,
         }
     }
 
@@ -59,13 +56,22 @@ impl PosthogClient {
             uptime_secs: None,
             heartbeat: None,
             host_capability: None,
+            play: None,
+            play_node: None,
         };
         match event {
+            TelemetryEvent::ServerStarted { .. } | TelemetryEvent::FirstSeen { .. } => {
+                props.play = Some(self.play);
+            }
+            TelemetryEvent::PlayNameReceived { play_node, .. } => {
+                props.play_node = Some(play_node.clone());
+            }
             TelemetryEvent::PlayerDisconnected { duration_secs, .. } => {
                 props.session_duration_secs = Some(*duration_secs);
             }
             TelemetryEvent::Heartbeat { snapshot, .. } => {
                 props.heartbeat = Some(snapshot.clone());
+                props.play = Some(self.play);
             }
             TelemetryEvent::PlayerReconnected {
                 time_since_disconnect_secs,
@@ -148,27 +154,8 @@ impl PosthogClient {
         if buffer.is_empty() {
             return;
         }
-        let url = format!("{}/batch/", self.host);
-        for chunk in buffer.chunks(CHUNK_SIZE) {
-            let body = self.build_batch(chunk);
-            match self
-                .client
-                .post(&url)
-                .header("Content-Type", "application/json")
-                .json(&body)
-                .send()
-                .await
-            {
-                Ok(resp) => {
-                    let status = resp.status();
-                    if status.is_client_error() || status.is_server_error() {
-                        let text = resp.text().await.unwrap_or_default();
-                        curia::warn!("PostHog error: {} - {}", status, text);
-                    }
-                }
-                Err(e) => curia::warn!("PostHog request failed: {}", e),
-            }
-        }
+        let batch = self.build_batch(buffer);
+        self.transport.send(batch.batch).await;
         buffer.clear();
     }
 }
