@@ -147,7 +147,9 @@ impl ProtocolGatingService {
 mod tests {
     use super::*;
 
-    fn build_service() -> ProtocolGatingService {
+    /// `None` when the build has no baked `BVC_PSEUDONYM_KEY`; the tests then skip.
+    fn build_service() -> Option<ProtocolGatingService> {
+        let pseudonym = common::telemetry::Pseudonym::from_build()?;
         let platform_id = crate::analytics::PlatformId::new_shared(String::new());
         let flag_service = Arc::new(FeatureFlagService::new(
             String::new(),
@@ -161,17 +163,16 @@ mod tests {
         let analytics = Arc::new(AnalyticsService::new(
             telemetry,
             platform_id,
-            crate::analytics::AnalyticsContext::new_shared(Arc::new(
-                common::telemetry::Pseudonym::from_build()
-                    .expect("BVC_PSEUDONYM_KEY was not set when this build was compiled"),
-            )),
+            crate::analytics::AnalyticsContext::new_shared(Arc::new(pseudonym)),
         ));
-        ProtocolGatingService::new(flag_service, analytics)
+        Some(ProtocolGatingService::new(flag_service, analytics))
     }
 
     #[test]
     fn kick_message_includes_peer_protocol_and_latest_version() {
-        let svc = build_service();
+        let Some(svc) = build_service() else {
+            return;
+        };
         let msg = svc.kick_message(ProtocolVersion(988));
         let expected_latest = ProtocolVersion::RELEASED_LATEST.client_version_str();
         assert!(msg.contains("988"));
@@ -180,7 +181,9 @@ mod tests {
 
     #[tokio::test]
     async fn supported_protocol_is_allowed_without_calling_flagsmith() {
-        let svc = build_service();
+        let Some(svc) = build_service() else {
+            return;
+        };
         for v in ProtocolVersion::GENERATED_ALL {
             assert!(svc.is_allowed(v).await, "expected {v} to be allowed");
         }

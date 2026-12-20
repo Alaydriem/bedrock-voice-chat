@@ -487,9 +487,49 @@ if ($target -eq "android") {
   mise x java@temurin-21 -- yarn tauri android dev --features dev-trust
 } elseif ($target) {
   yarn tauri $target dev --features dev-trust
+} elseif ($env:BVC_TAURI_CONFIG) {
+  # A config file merged over tauri.conf.json. drive-client sets it to run under its own identifier.
+  yarn tauri dev --features dev-trust --config $env:BVC_TAURI_CONFIG
 } else {
   yarn tauri dev --features dev-trust
 }
+exit $LASTEXITCODE
+'''
+
+[tasks.drive-client]
+description = "Run the desktop dev client for an agent to drive: CDP open on a local port, and its own identifier so it never reads or writes the operator's client data. See docs/runbooks/agent-ui-driving.md."
+dir = "client"
+shell = "pwsh -NoLogo -Command"
+usage = 'arg "[port]" default="9340" help="CDP port for the WebView2 DevTools protocol."'
+run = '''
+$port = 0
+if (-not [int]::TryParse($env:usage_port, [ref]$port)) {
+  Write-Host "error port must be a number, got '$($env:usage_port)'."
+  exit 1
+}
+
+# The client is single-instance: a second launch hands off to the running one and exits, and
+# the agent would then drive the operator's session.
+$running = @(Get-Process -Name bedrock-voice-chat-client -ErrorAction Ignore)
+if ($running.Count -gt 0) {
+  Write-Host "error a client already runs (PID $($running[0].Id)); close it first. drive-client never hands off to a running client."
+  exit 1
+}
+
+$listener = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction Ignore)
+if ($listener.Count -gt 0) {
+  Write-Host "error port $port is in use by PID $($listener[0].OwningProcess)."
+  exit 1
+}
+
+# Every client storage location (store.json, credential vaults, keyring service, player settings,
+# recordings, logs, WebView2 profile) is keyed by the identifier, so this one shares nothing with
+# the operator's client.
+$env:BVC_TAURI_CONFIG = Join-Path $env:MISE_PROJECT_ROOT "client/src-tauri/tauri.drive.conf.json"
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$port"
+Write-Host "ok    CDP on http://127.0.0.1:$port, identifier com.alaydriem.bvc.client.drive"
+
+mise run dev-client
 exit $LASTEXITCODE
 '''
 
