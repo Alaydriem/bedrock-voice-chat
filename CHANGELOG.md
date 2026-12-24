@@ -1,3 +1,10 @@
+# [1.0.0-beta.37](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.36...v1.0.0-beta.37) (2026-12-24)
+
+
+### Features
+
+* play preflight limits, /bvc status, and registry observability ([#309](https://github.com/Alaydriem/bedrock-voice-chat/issues/309)) ([7d8e391](https://github.com/Alaydriem/bedrock-voice-chat/commit/7d8e391c3b91f1014688da445e90cf608ac4b82d))
+
 # [1.0.0-beta.36](https://github.com/Alaydriem/bedrock-voice-chat/compare/v1.0.0-beta.35...v1.0.0-beta.36) (2026-12-18)
 
 
