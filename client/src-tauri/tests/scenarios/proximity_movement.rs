@@ -143,10 +143,8 @@ async fn players_moving_between_24_and_48_blocks_lose_no_frames() {
         bob_into_buffer, bob_from_quic,
         "Bob's router discarded frames it took off the transport; {summary}"
     );
-    assert_eq!(
-        peer.spatial_gap_frames, 0,
-        "Bob's jitter buffer saw timestamp gaps on the spatial route; {summary}"
-    );
+    // `spatial_gap_frames` is not asserted. Frames carry the wall-clock time they were encoded, so
+    // a sender that stalls for 30 ms opens a gap although every frame arrives.
     assert_eq!(
         peer.ooo_drops, 0,
         "Bob's jitter buffer rejected frames; {summary}"
@@ -209,10 +207,8 @@ impl LossOutcome {
             self.peer.normal_gap_frames, 0,
             "proximity loss was credited to the group route; {summary}"
         );
-        assert!(
-            self.peer.spatial_gap_frames <= lost,
-            "the buffer counted more gap frames than the transport lost; {summary}"
-        );
+        // A lower bound only. Frames carry the wall-clock time they were encoded, so each sender
+        // stall of 30 ms or more adds gap frames that no transport lost.
         assert!(
             self.peer.spatial_gap_frames + TAIL_SLACK >= lost,
             "frames lost in transport are missing from the spatial gap count; {summary}"
