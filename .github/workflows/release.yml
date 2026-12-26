@@ -193,7 +193,10 @@ jobs:
           echo "published=true" >> $GITHUB_OUTPUT
           echo "notes=Mod builds for Bedrock Voice Chat v${VERSION}" >> $GITHUB_OUTPUT
 
-      - name: Create mods release tag and GitHub release
+      # Always a draft, whatever the draft input says. publish-mods-release makes it
+      # public after the approval. A release that already exists is left as it is, so
+      # a re-run never replaces its notes or changes who can see it.
+      - name: Create mods release tag and draft GitHub release
         if: inputs.dry_run != true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -205,11 +208,15 @@ jobs:
           git tag "${TAG}" "${REF}" 2>/dev/null || echo "Tag ${TAG} already exists"
           git push origin "${TAG}" 2>/dev/null || echo "Tag ${TAG} already pushed"
 
-          gh release create "${TAG}" \
-            --title "v${VERSION} Mods" \
-            --notes "Mod builds for Bedrock Voice Chat v${VERSION}" \
-            ${{ inputs.draft == true && '--draft' || '' }} \
-            2>/dev/null || echo "Release for ${TAG} already exists"
+          if gh release view "${TAG}" > /dev/null 2>&1; then
+            echo "Release for ${TAG} already exists"
+          else
+            gh release create "${TAG}" \
+              --verify-tag \
+              --draft \
+              --title "v${VERSION} Mods" \
+              --notes "Mod builds for Bedrock Voice Chat v${VERSION}"
+          fi
 
       - name: Summary
         run: |
@@ -561,7 +568,7 @@ jobs:
   # Gate: Approval required before publishing to external services
   approve-publish:
     name: Approve Release Publish
-    needs: [prepare-release, upload-assets, upload-mod-release-assets, release-lock]
+    needs: [prepare-release, upload-assets, upload-mod-release-assets, upload-native-assets, release-lock]
     if: always() && needs.prepare-release.outputs.new_release == 'true' && inputs.dry_run == false && needs.upload-assets.result == 'success'
     runs-on: ubuntu-latest
     environment: release
@@ -569,10 +576,30 @@ jobs:
       - name: Approve
         run: echo "Release publish approved for v${{ needs.prepare-release.outputs.new_version }}"
 
+  # Post-approval: make the mods release public.
+  #
+  # The skinny jars download their native libraries from this release, and the
+  # launcher downloads the BDS pack from it. A draft answers 404 to both, so every
+  # job that puts a mod jar or the updater manifest in front of users needs this one.
+  publish-mods-release:
+    name: Publish Mods Release
+    needs: [prepare-mods-release, upload-mod-release-assets, upload-native-assets, approve-publish]
+    if: needs.approve-publish.result == 'success' && needs.upload-mod-release-assets.result == 'success' && needs.upload-native-assets.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare-mods-release.outputs.new_release_git_tag }}
+        run: gh release edit "${TAG}" --draft=false --repo "${GITHUB_REPOSITORY}"
+
   # Job 13: Publish Fabric to Modrinth
   publish-modrinth-fabric:
     name: Publish Fabric to Modrinth
-    needs: [prepare-mods-release, build-mod-fabric, approve-publish]
+    needs: [prepare-mods-release, build-mod-fabric, approve-publish, publish-mods-release]
     if: needs.approve-publish.result == 'success' && needs.prepare-mods-release.outputs.new_release_published == 'true' && needs.build-mod-fabric.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -647,7 +674,7 @@ jobs:
   # Job 14: Publish Paper to Modrinth
   publish-modrinth-paper:
     name: Publish Paper to Modrinth
-    needs: [prepare-mods-release, build-mod-paper, approve-publish]
+    needs: [prepare-mods-release, build-mod-paper, approve-publish, publish-mods-release]
     if: needs.approve-publish.result == 'success' && needs.prepare-mods-release.outputs.new_release_published == 'true' && needs.build-mod-paper.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -692,7 +719,7 @@ jobs:
   # today, and a listing that skips pre-releases would show nothing.
   publish-powernukkitx-mirror:
     name: Publish PowerNukkitX to the mirror repository
-    needs: [prepare-mods-release, build-mod-powernukkitx, approve-publish]
+    needs: [prepare-mods-release, build-mod-powernukkitx, approve-publish, publish-mods-release]
     if: needs.approve-publish.result == 'success' && needs.prepare-mods-release.outputs.new_release_published == 'true' && needs.build-mod-powernukkitx.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -708,11 +735,23 @@ jobs:
       - name: List artifacts
         run: ls -la ./artifacts
 
+      # GITHUB_TOKEN cannot write to another repository. The app token can, and it
+      # is limited to the mirror here.
+      - name: Generate GitHub App token
+        id: generate-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: alaydriem
+          repositories: bedrock-voice-chat-powernukkitx
+          permission-contents: write
+
       # A re-run after a partial failure finds the release already there, so the
       # jar is replaced in place instead of failing on the existing tag.
       - name: Publish to the mirror repository
         env:
-          GH_TOKEN: ${{ secrets.PNX_MIRROR_TOKEN }}
+          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
           VERSION: ${{ needs.prepare-mods-release.outputs.new_release_version }}
           NOTES: ${{ needs.prepare-mods-release.outputs.new_release_notes }}
         run: |
@@ -871,15 +910,22 @@ jobs:
           echo "=== Release files ==="
           ls -la
 
+      # gh, not softprops/action-gh-release: that action publishes a draft once its
+      # upload ends unless it is told draft: true, and draft: true would hide a
+      # release that is already public. gh release upload changes neither.
       - name: Upload assets to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: mods-v${{ needs.prepare-mods-release.outputs.new_release_version }}
-          files: |
-            ./release-files/*.jar
-            ./release-files/*.mcaddon
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare-mods-release.outputs.new_release_git_tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          FILES=(./release-files/*.jar ./release-files/*.mcaddon)
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "::error::no mod files to upload"
+            exit 1
+          fi
+          gh release upload "${TAG}" "${FILES[@]}" --clobber --repo "${GITHUB_REPOSITORY}"
 
       - name: Release summary
         run: |
@@ -901,7 +947,7 @@ jobs:
   # Post-approval: Deploy updater manifest to GitHub Pages
   deploy-updater-manifest:
     name: Deploy Updater Manifest
-    needs: [prepare-release, approve-publish]
+    needs: [prepare-release, approve-publish, publish-mods-release]
     if: needs.approve-publish.result == 'success'
     runs-on: ubuntu-latest
     concurrency:
