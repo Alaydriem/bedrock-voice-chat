@@ -57,13 +57,20 @@
 
     /**
      * The way off this screen, for someone who arrived from a screen they were already using.
-     * Null on a cold launch, where sign-in is the destination and there is nothing behind it.
+     * Null on a cold launch, where the only screen behind this one is the server check.
      *
      * A document navigation rather than a client-side one: the way back leads to the roster,
      * which forwards a single saved server straight to its dashboard, and the boot overlay is
      * what covers that second hop.
      */
     let back = $state<{ href: string; label: string } | null>(null);
+
+    /**
+     * Whether sign-in leads back to the server check. True once the check has been shown, and
+     * for anyone with no saved server, who may have answered it by mistake.
+     */
+    let canReturnToGate = $state(false);
+    let formError = $state("");
 
     // How long the connecting view has been up, so the recovery affordance can appear
     // late rather than immediately. Fifteen seconds sits under Login's 30s finish
@@ -98,6 +105,7 @@
 
         unsubs.push(instance.appVersionReadable.subscribe((v) => (appVersion = v)));
         unsubs.push(instance.serverInput.subscribe((v) => (serverInput = v)));
+        unsubs.push(instance.formError.subscribe((v) => (formError = v)));
         unsubs.push(instance.isCodeLogin.subscribe((v) => (isCodeLogin = v)));
         unsubs.push(instance.loginState.subscribe((v) => (loginState = v)));
         unsubs.push(instance.attemptServer.subscribe((v) => (attemptServer = v)));
@@ -126,6 +134,7 @@
             steps: 4,
             onScreen: (name) => {
                 screen = name;
+                if (name === "gate") canReturnToGate = true;
                 if (name === "intro") Analytics.track("OnboardingShown");
             },
         });
@@ -142,6 +151,7 @@
             const pendingError = await instance.consumeAuthError().catch(() => null);
             const entry = await gate.resolve(params, pendingError !== null);
             if (entry !== "login") flow?.go(entry);
+            else if (!(await gate.hasServers().catch(() => true))) canReturnToGate = true;
             // Fired once the first screen is known, so the funnel can count launches that
             // showed the server check apart from launches that went to sign-in.
             Analytics.track("LoginShown", { entry });
@@ -183,7 +193,18 @@
         void openUrl(url).catch(() => {});
     }
 
+    /** The screen this one was opened from, or the server check. */
+    function leaveSignIn(): void {
+        if (back) {
+            window.location.href = back.href;
+            return;
+        }
+        app?.clearError();
+        flow?.go("gate");
+    }
+
     function handleInput(value: string): void {
+        app?.clearError();
         app?.setServerInput(value);
         resolver?.input(value);
     }
@@ -251,6 +272,14 @@
         caption: "CODE SIGN-IN",
         busy: false,
     };
+
+    // A failed attempt outranks the probe until the address changes: the probe can say the
+    // server answers while sign-in to it was refused.
+    let signInVerdict = $derived.by<ResolveVerdict>(() => {
+        if (formError) return AddressResolver.verdictForSignInFailure(formError);
+        if (isCodeLogin) return codeTarget ? CODE_READY : CODE_INCOMPLETE;
+        return verdict;
+    });
 </script>
 
 <RadFrame>
@@ -386,15 +415,15 @@
     {:else}
         <SignInScreen
             address={serverInput}
-            verdict={isCodeLogin ? (codeTarget ? CODE_READY : CODE_INCOMPLETE) : verdict}
+            verdict={signInVerdict}
             isCode={isCodeLogin}
             {appVersion}
-            backLabel={back?.label}
+            backLabel={back?.label ?? (canReturnToGate ? I18n.t("Back") : undefined)}
             oninput={handleInput}
             onconnect={connect}
             onprivacy={() => app?.openPrivacyNotice()}
             onrevisit={() => flow?.go("intro")}
-            onback={back ? () => (window.location.href = back!.href) : undefined}
+            onback={back || canReturnToGate ? leaveSignIn : undefined}
         />
     {/if}
 </RadFrame>

@@ -129,6 +129,17 @@ export default class AddressResolver {
         };
     }
 
+    /** A sign-in attempt that failed, with the reason it gave. */
+    static verdictForSignInFailure(error: string): ResolveVerdict {
+        return {
+            state: "bad",
+            ring: "empty",
+            line: `✕ ${error}`,
+            caption: I18n.t("NOT CONNECTED"),
+            busy: false,
+        };
+    }
+
     static verdictFor(report: ServerReachability | null): ResolveVerdict {
         if (!report) return AddressResolver.EDITING;
 

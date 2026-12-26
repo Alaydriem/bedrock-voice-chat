@@ -16,8 +16,8 @@
         isCode?: boolean;
         appVersion: string;
         /**
-         * What to call the way off this screen. Absent on a cold launch, which has nowhere to
-         * go back to — an exit that leads back here is worse than none.
+         * What to call the way off this screen. Absent when no screen is behind this one — an
+         * exit that leads back here is worse than none.
          */
         backLabel?: string;
         oninput: (value: string) => void;

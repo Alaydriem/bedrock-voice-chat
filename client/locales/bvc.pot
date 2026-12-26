@@ -418,6 +418,7 @@ msgstr ""
 #: src/components/login/IntroScreen.svelte:475
 #: src/components/login/NoServerScreen.svelte:143
 #: src/components/settings/SettingsScreen.svelte:173
+#: src/routes/login/+page.svelte:421
 msgid "Back"
 msgstr ""
 
@@ -558,7 +559,7 @@ msgstr ""
 #: src/components/settings/ProxyServerEditor.svelte:153
 #: src/components/settings/XboxSignIn.svelte:103
 #: src/js/app/serverList/AddServerRoute.ts:31
-#: src/routes/login/+page.svelte:293
+#: src/routes/login/+page.svelte:322
 msgid "Cancel"
 msgstr ""
 
@@ -832,8 +833,8 @@ msgstr ""
 msgid "connected, last frame {ms}ms ago"
 msgstr ""
 
-#: src/routes/login/+page.svelte:258
-#: src/routes/login/+page.svelte:280
+#: src/routes/login/+page.svelte:287
+#: src/routes/login/+page.svelte:309
 msgid "Connecting"
 msgstr ""
 
@@ -1818,7 +1819,7 @@ msgstr ""
 msgid "NO RESPONSE"
 msgstr ""
 
-#: src/js/app/login/AddressResolver.ts:179
+#: src/js/app/login/AddressResolver.ts:190
 msgid "NO ROUTE"
 msgstr ""
 
@@ -1842,7 +1843,7 @@ msgstr ""
 msgid "No update has been published yet. That server is ahead of every build of the app."
 msgstr ""
 
-#: src/js/app/login/AddressResolver.ts:171
+#: src/js/app/login/AddressResolver.ts:182
 msgid "NO VOICE PATH"
 msgstr ""
 
@@ -1936,6 +1937,10 @@ msgstr ""
 #: src/js/app/error/FaultCatalog.ts:201
 #: src/js/app/error/FaultCatalog.ts:296
 msgid "Not connected"
+msgstr ""
+
+#: src/js/app/login/AddressResolver.ts:138
+msgid "NOT CONNECTED"
 msgstr ""
 
 #: src/js/app/managers/settings/AccountManager.ts:98
@@ -2266,7 +2271,7 @@ msgstr ""
 msgid "Port"
 msgstr ""
 
-#: src/js/app/login/AddressResolver.ts:157
+#: src/js/app/login/AddressResolver.ts:168
 msgid "port {port}"
 msgstr ""
 
@@ -2380,7 +2385,7 @@ msgstr ""
 msgid "Reach"
 msgstr ""
 
-#: src/routes/login/+page.svelte:288
+#: src/routes/login/+page.svelte:317
 msgid "Reaching"
 msgstr ""
 
@@ -2572,11 +2577,11 @@ msgstr ""
 msgid "Reset stats"
 msgstr ""
 
-#: src/js/app/login/AddressResolver.ts:161
+#: src/js/app/login/AddressResolver.ts:172
 msgid "Resolved · {ms} ms"
 msgstr ""
 
-#: src/js/app/login/AddressResolver.ts:162
+#: src/js/app/login/AddressResolver.ts:173
 msgid "RESOLVED · {ms} MS"
 msgstr ""
 
@@ -2753,7 +2758,7 @@ msgstr ""
 msgid "Server needs a newer app — it speaks {server}, this build speaks {client}"
 msgstr ""
 
-#: src/js/app/login/AddressResolver.ts:170
+#: src/js/app/login/AddressResolver.ts:181
 msgid "Server reachable, but no voice path"
 msgstr ""
 
@@ -2867,7 +2872,7 @@ msgstr ""
 msgid "Sign in to Xbox again"
 msgstr ""
 
-#: src/routes/login/+page.svelte:286
+#: src/routes/login/+page.svelte:315
 msgid "Sign in using your browser"
 msgstr ""
 
@@ -2893,7 +2898,7 @@ msgstr ""
 msgid "Sign Out"
 msgstr ""
 
-#: src/routes/login/+page.svelte:274
+#: src/routes/login/+page.svelte:303
 msgid "Sign out and start over"
 msgstr ""
 
@@ -2921,7 +2926,7 @@ msgstr ""
 msgid "Signed out"
 msgstr ""
 
-#: src/routes/login/+page.svelte:308
+#: src/routes/login/+page.svelte:337
 msgid "Signing in with the account you play on"
 msgstr ""
 
@@ -3202,7 +3207,7 @@ msgstr ""
 msgid "This device answers on all of them. Use whichever your other device can reach."
 msgstr ""
 
-#: src/js/app/login/AddressResolver.ts:178
+#: src/js/app/login/AddressResolver.ts:189
 msgid "This device has no route to that address"
 msgstr ""
 

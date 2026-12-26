@@ -121,8 +121,7 @@ describe("SignInScreen", () => {
         expect(onback).toHaveBeenCalledOnce();
     });
 
-    // A first launch has nowhere to go back to, and an exit that leads back here is worse
-    // than none.
+    // With no screen behind this one, an exit that leads back here is worse than none.
     it("shows no way back when it was given none", () => {
         render(SignInScreen, { props: props() });
         expect(screen.queryByRole("button", { name: /^cancel$/i })).not.toBeInTheDocument();
