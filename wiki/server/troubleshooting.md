@@ -41,6 +41,44 @@ The default configuration (`play {}`) needs Bedrock Voice Chat 1.0.0-beta.30 or 
 | A Bedrock Addon on another machine, or on Aternos, cannot connect | The Addon trusts only public certificates. Use your own domain. See [when you need a domain](/wiki/server/tls/#when-you-need-a-domain). |
 | Players lost the server | The server got a new address. The log says so. Give your players the new address. |
 
+## Play preflight
+
+Before BVC gives a server a play name, the BVC registry connects to the server's TCP port from the internet. This check is the play preflight. The registry probes the port players dial: `server.port`, or `server.enrollment.port` when a proxy answers on a different port.
+
+The server tries the preflight 3 times. After the third refusal it stops, and the server console shows the reason and a link to this page. Fix the cause, then restart the server. A registry that does not answer, or that asks the server to wait, does not count toward the 3 tries.
+
+If voice chat does not start, run `/bvc status` in the server console. See [server status](/wiki/player/in-game-commands/java/#server-status).
+
+### Nothing answered on the port
+
+The registry could not open a connection to the server's TCP port, or the connection timed out.
+
+1. Make sure that the server is running and that the port is the one in the message.
+2. On a home network, forward the TCP port and the UDP port to this machine on the router.
+3. Allow both ports in the machine's firewall.
+4. On a hosting panel, allocate a second port to this server for BVC, and use it for both TCP and UDP.
+
+### Another service answers on the port
+
+The registry reached the port, but a different program answered. The router forwards the port to a different machine, or another program on this machine uses the port.
+
+1. Find the program that uses the port, and stop it or move it.
+2. Make sure that the router forwards the port to this machine.
+
+### Behind CGNAT
+
+The server's public address is in `100.64.0.0/10`. The network uses carrier-grade NAT, and port forwarding cannot work.
+
+- Host the server on a machine with a public IP address.
+- Or, ask your internet provider for a public IP address.
+
+### The address is private
+
+The address the registry saw, or the address in `server.tls.play.address`, is not a public address. Players on the internet cannot reach it.
+
+- Remove `address` from the `play` block, so the registry uses the address it sees.
+- Or, set `address` to the server's public IP address.
+
 ## 2. UDP port
 
 HTTP uses TCP/28280. Voice uses QUIC on UDP/28280. If TCP is open and UDP is closed, sign-in works and HTTP checks pass, but nobody hears audio.
