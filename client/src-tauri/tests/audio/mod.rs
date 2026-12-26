@@ -1,4 +1,5 @@
 mod actions;
+mod audio_command_error;
 mod capture_watchdog;
 mod cue;
 mod level_bus;

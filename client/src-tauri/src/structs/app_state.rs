@@ -1,6 +1,6 @@
 use crate::api::{Api, EndpointBreaker};
 use common::structs::network::ServerEndpoint;
-use crate::audio::{AudioDevice, AudioDeviceHost, AudioDeviceType};
+use crate::audio::{AudioDevice, AudioDeviceError, AudioDeviceHost, AudioDeviceType};
 use crate::structs::StoredAudioDevice;
 use rodio::cpal::{
     self,
@@ -168,7 +168,7 @@ impl AppState {
 
     /// Event handler for changing the audio device
     /// For input devices, this verifies permissions before allowing the change
-    pub fn change_audio_device(&mut self, device: AudioDevice) -> Result<(), String> {
+    pub fn change_audio_device(&mut self, device: AudioDevice) -> Result<(), AudioDeviceError> {
         match device.io {
             AudioDeviceType::InputDevice => {
                 let request = PermissionRequest {
@@ -178,10 +178,10 @@ impl AppState {
                     .app_handle
                     .audio_permissions()
                     .check_permission(request)
-                    .map_err(|e| format!("Permission check failed: {}", e))?;
+                    .map_err(AudioDeviceError::PermissionCheck)?;
 
                 if !response.granted {
-                    return Err("Audio permission not granted".to_string());
+                    return Err(AudioDeviceError::PermissionDenied);
                 }
             }
             _ => {}
@@ -223,7 +223,10 @@ impl AppState {
 
     /// Returns the current audio device information for the given device type
     /// For input devices, this lazily initializes the device if permissions are granted
-    pub fn get_audio_device(&mut self, io: AudioDeviceType) -> Result<AudioDevice, String> {
+    pub fn get_audio_device(
+        &mut self,
+        io: AudioDeviceType,
+    ) -> Result<AudioDevice, AudioDeviceError> {
         match io {
             AudioDeviceType::InputDevice => {
                 // Lazy initialization for input device
@@ -236,10 +239,10 @@ impl AppState {
                         .app_handle
                         .audio_permissions()
                         .check_permission(request)
-                        .map_err(|e| format!("Permission check failed: {}", e))?;
+                        .map_err(AudioDeviceError::PermissionCheck)?;
 
                     if !response.granted {
-                        return Err("Audio permission not granted".to_string());
+                        return Err(AudioDeviceError::PermissionDenied);
                     }
 
                     // Permission granted - initialize device now
@@ -257,7 +260,7 @@ impl AppState {
     fn setup_audio_device(
         io: AudioDeviceType,
         store: &Arc<Store<Wry>>,
-    ) -> Result<AudioDevice, String> {
+    ) -> Result<AudioDevice, AudioDeviceError> {
         // A stored entry that cannot be read is discarded and treated as absent rather than
         // unwrapped. Only `id` used to be validated, so an entry missing or corrupt in any other
         // field panicked here — on a path that runs during setup and from the audio commands.
@@ -275,28 +278,22 @@ impl AppState {
         } else {
             let default_host = cpal::default_host();
             let default_device = match io {
-                AudioDeviceType::InputDevice => {
-                    default_host.default_input_device().ok_or_else(|| {
-                        "No default input device found. Check your system sound settings."
-                            .to_string()
-                    })?
-                }
-                AudioDeviceType::OutputDevice => {
-                    default_host.default_output_device().ok_or_else(|| {
-                        "No default output device found. Check your system sound settings."
-                            .to_string()
-                    })?
-                }
+                AudioDeviceType::InputDevice => default_host
+                    .default_input_device()
+                    .ok_or(AudioDeviceError::NoDefaultInput)?,
+                AudioDeviceType::OutputDevice => default_host
+                    .default_output_device()
+                    .ok_or(AudioDeviceError::NoDefaultOutput)?,
             };
 
             let default_configs = match io {
                 AudioDeviceType::InputDevice => default_device
                     .supported_input_configs()
-                    .map_err(|e| format!("Failed to get input configs: {}", e))?
+                    .map_err(AudioDeviceError::InputConfigs)?
                     .collect(),
                 AudioDeviceType::OutputDevice => default_device
                     .supported_output_configs()
-                    .map_err(|e| format!("Failed to get output configs: {}", e))?
+                    .map_err(AudioDeviceError::OutputConfigs)?
                     .collect(),
             };
 
@@ -313,17 +310,16 @@ impl AppState {
             let stream_config = AudioDevice::to_stream_config(default_configs);
 
             if stream_config.is_empty() {
-                return Err(format!(
-                    "INCOMPATIBLE_DEVICE: '{}' has no compatible audio configurations (requires 48kHz or 44.1kHz)",
-                    device_display_name
-                ));
+                return Err(AudioDeviceError::Incompatible {
+                    display_name: device_display_name,
+                });
             }
 
             (
                 device_id,
                 "default".to_string(),
                 AudioDeviceHost::try_from(default_host.id())
-                    .map_err(|_| "Unknown audio host".to_string())?,
+                    .map_err(|_| AudioDeviceError::UnknownHost)?,
                 stream_config,
                 device_display_name,
             )
@@ -340,7 +336,7 @@ impl AppState {
     }
 
     /// Clears the stored audio device for the given type and re-initializes from OS default
-    pub fn clear_audio_device(&mut self, io: AudioDeviceType) -> Result<(), String> {
+    pub fn clear_audio_device(&mut self, io: AudioDeviceType) -> Result<(), AudioDeviceError> {
         self.store.delete(io.store_key());
         let _ = self.store.save();
         let default_device = Self::setup_audio_device(io.clone(), &self.store)?;

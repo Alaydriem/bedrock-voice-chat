@@ -25,6 +25,15 @@ export default class PlatformDetector {
         return this.isMobile;
     }
 
+    /** iPhone and iPad, which `plugin-os` reports as one platform. */
+    ios(): boolean {
+        try {
+            return String(platform()).toLowerCase() === "ios";
+        } catch (error) {
+            return false;
+        }
+    }
+
     async checkMobile(): Promise<boolean> {
         return this.mobile();
     }

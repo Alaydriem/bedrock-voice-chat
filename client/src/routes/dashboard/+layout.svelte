@@ -439,7 +439,12 @@
                     logError(`Dashboard: could not start presence: ${e}`);
                 }
             })
-            .catch(() => instance.showPreloader());
+            .catch((e) => {
+                logError("dashboard failed to start", { error: String(e), shown: ready });
+                // A dashboard already on screen is still usable. Before that there is nothing
+                // behind the overlay, so it stays up over the redirect.
+                if (!ready) window.location.replace("/error?code=BOOT01");
+            });
     });
 
     /** The server's channels, mirrored so the rows can be rebuilt from a rune. */

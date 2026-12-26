@@ -15,6 +15,7 @@ use crate::audio::{AudioDevice, AudioDeviceError, AudioDeviceType, StreamMetadat
 use crate::bedrock::JukeboxBeaconCache;
 #[cfg(feature = "bedrock-protocol")]
 use crate::bedrock::JukeboxEjectInjector;
+use crate::events::event::notification::{EVENT_NOTIFICATION, Notification};
 use anyhow::Error;
 use common::structs::audio::{StreamEvent, StreamMetadata};
 use std::sync::Arc;
@@ -26,6 +27,7 @@ use tokio::sync::mpsc;
 
 use super::AudioPacket;
 use capture_watchdog::{CaptureVerdict, CaptureWatchdog};
+use device_fault::DeviceFault;
 use rebuild_breaker::{RebuildBreaker, RebuildVerdict};
 use stream_manager::{AudioInputSource, AudioOutputSink, StreamTrait, StreamTraitType};
 
@@ -291,6 +293,22 @@ impl AudioStreamManager {
                     });
                     if is_input {
                         availability.set(false);
+                    }
+                    if DeviceFault::is_held_elsewhere(&reason) {
+                        let _ = app_handle.emit(
+                            EVENT_NOTIFICATION,
+                            Notification::new(
+                                "Another App Is Using Audio".to_string(),
+                                "A call or another app is using your microphone or speaker. \
+                                 End the call or close the other app, then open Status and \
+                                 select Reconnect."
+                                    .to_string(),
+                                Some("error".to_string()),
+                                None,
+                                None,
+                                None,
+                            ),
+                        );
                     }
                     break;
                 }

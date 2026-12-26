@@ -9,6 +9,7 @@ import type { AudioDevice } from "../../js/bindings/AudioDevice.ts";
 import type { LoginResponse } from "../../js/bindings/LoginResponse.ts";
 import BVCApp from "./BVCApp";
 import { AppStore } from "./services/AppStore";
+import AudioSessionFault from "./error/AudioSessionFault";
 import SetupFlow from "./setup/SetupFlow";
 import PlatformDetector from "./utils/PlatformDetector";
 import AgeGateService from "./services/AgeGateService";
@@ -381,14 +382,36 @@ export default class Dashboard extends BVCApp {
 
                 // On mobile we need a running background service to allow microphone capture if the
                 // application is backgrounded.
+                //
+                // iOS is always asked. It reports the session as running once the category is
+                // set, which a refused start has already done, so a retry that believed it would
+                // carry on without audio. Starting an active session again is harmless.
                 const isServiceRunningResult: ServiceStatusResponse = await isServiceRunning();
-                if (!isServiceRunningResult.running) {
-                    const serviceResult: ServiceResponse = await startForegroundService({
-                        onPermissionRevoked: (event) => {
-                            warn(`Permission revoked: ${event.permissionType}`);
-                            this.redirect("/error?code=PERM1");
-                        },
-                    });
+                if (!isServiceRunningResult.running || this.platformDetector.ios()) {
+                    let serviceResult: ServiceResponse;
+                    try {
+                        serviceResult = await startForegroundService({
+                            onPermissionRevoked: (event) => {
+                                warn(`Permission revoked: ${event.permissionType}`);
+                                this.redirect("/error?code=PERM1");
+                            },
+                        });
+                    } catch (e) {
+                        const reason = String(e);
+                        const code = AudioSessionFault.codeFor(reason);
+                        error("the system refused to start the audio session", {
+                            error: reason,
+                            code,
+                        });
+                        progress.step(
+                            "Permissions",
+                            "bad",
+                            code === AudioSessionFault.HELD_ELSEWHERE
+                                ? I18n.t("audio in use by another app")
+                                : I18n.t("background service"),
+                        );
+                        return this.redirect(`/error?code=${code}`);
+                    }
 
                     if (!serviceResult.started) {
                         warn(I18n.t("Foreground service could not be started."));
@@ -929,6 +952,18 @@ export default class Dashboard extends BVCApp {
                     BootTimeline.shared().mark("updateAudioDevice x2");
                     await invoke("change_audio_device").catch((e) => {
                         const errStr = String(e);
+                        // Before the device checks: a held microphone also arrives as
+                        // NO_INPUT_DEVICE, and that screen says to connect one.
+                        if (AudioSessionFault.isHeldElsewhere(errStr)) {
+                            error("another app is holding the audio device", { error: errStr });
+                            BootProgress.shared().step(
+                                "Audio",
+                                "bad",
+                                I18n.t("audio in use by another app"),
+                            );
+                            this.redirect(`/error?code=${AudioSessionFault.HELD_ELSEWHERE}`);
+                            return;
+                        }
                         if (errStr.includes("INCOMPATIBLE_DEVICE")) {
                             error("incompatible audio device", {
                                 defect: "AudioDeviceLost",

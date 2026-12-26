@@ -66,6 +66,33 @@ pub enum AudioDeviceError {
     #[error("Failed to build input stream: {0:?}")]
     InputBuild(rodio::cpal::Error),
 
+    #[error("Permission check failed: {0}")]
+    PermissionCheck(tauri_plugin_audio_permissions::Error),
+
+    #[error("Audio permission not granted")]
+    PermissionDenied,
+
+    #[error("No default input device found. Check your system sound settings.")]
+    NoDefaultInput,
+
+    #[error("No default output device found. Check your system sound settings.")]
+    NoDefaultOutput,
+
+    #[error("Failed to get input configs: {0}")]
+    InputConfigs(rodio::cpal::Error),
+
+    #[error("Failed to get output configs: {0}")]
+    OutputConfigs(rodio::cpal::Error),
+
+    /// The dashboard routes on the leading code.
+    #[error(
+        "INCOMPATIBLE_DEVICE: '{display_name}' has no compatible audio configurations (requires 48kHz or 44.1kHz)"
+    )]
+    Incompatible { display_name: String },
+
+    #[error("Unknown audio host")]
+    UnknownHost,
+
     #[error(transparent)]
     Sink(#[from] rodio::DeviceSinkError),
 

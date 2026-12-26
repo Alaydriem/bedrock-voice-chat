@@ -2,6 +2,7 @@ use common::structs::packet::QuicNetworkPacket;
 
 pub(crate) mod actions;
 mod audio_action_error;
+mod audio_command_error;
 mod audio_device_error;
 pub mod backend;
 pub mod cue;
@@ -21,6 +22,7 @@ pub use common::structs::audio::{AudioDevice, AudioDeviceHost, AudioDeviceType, 
 
 pub use actions::AudioActionsManager;
 pub use audio_action_error::AudioActionError;
+pub use audio_command_error::AudioCommandError;
 pub use audio_device_error::AudioDeviceError;
 pub use stream::device_fault::{DeviceFault, DeviceFaultReporter};
 pub use stream::stream_manager::source::CaptureBridge;

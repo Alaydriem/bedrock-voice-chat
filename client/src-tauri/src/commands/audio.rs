@@ -1,5 +1,5 @@
 use crate::audio::{AudioActionsManager, RecordingManager};
-use crate::audio::{AudioDevice, AudioDeviceType};
+use crate::audio::{AudioCommandError, AudioDevice, AudioDeviceError, AudioDeviceType};
 use crate::events::event::notification::{EVENT_NOTIFICATION, Notification};
 use crate::{AudioStreamManager, structs::app_state::AppState};
 use common::structs::audio::{StreamEvent, StreamMetadata};
@@ -17,9 +17,9 @@ use tauri_plugin_store::StoreExt;
 pub(crate) async fn get_audio_device(
     io: AudioDeviceType,
     state: State<'_, Mutex<AppState>>,
-) -> Result<AudioDevice, String> {
+) -> Result<AudioDevice, AudioCommandError> {
     let mut state = state.lock().await;
-    state.get_audio_device(io)
+    Ok(state.get_audio_device(io)?)
 }
 
 /// Sets the audio device for a given device type in the application store state
@@ -30,10 +30,10 @@ pub(crate) async fn set_audio_device(
     app: AppHandle,
     state: State<'_, Mutex<AppState>>,
     asm: State<'_, Mutex<AudioStreamManager>>,
-) -> Result<(), String> {
+) -> Result<(), AudioCommandError> {
     let mut state = state.lock().await;
     let _ = update_current_player(app.clone(), asm.clone()).await;
-    state.change_audio_device(device.clone())
+    Ok(state.change_audio_device(device.clone())?)
 }
 
 /// Hard resets the audio stream manager with the new devices
@@ -43,7 +43,7 @@ pub(crate) async fn change_audio_device(
     app: AppHandle,
     state: State<'_, Mutex<AppState>>,
     asm: State<'_, Mutex<AudioStreamManager>>,
-) -> Result<(), String> {
+) -> Result<(), AudioCommandError> {
     // Phase 1: Get devices (short state lock, released before slow operations)
     let (input_device, output_device) = {
         let mut state = state.lock().await;
@@ -80,7 +80,7 @@ pub(crate) async fn change_audio_device(
                         io: "input",
                         error: e2.to_string(),
                     });
-                    return Err(format!("NO_INPUT_DEVICE: {}", e2));
+                    return Err(AudioCommandError::NoInputDevice(e2));
                 }
                 let _ = app.emit(
                     EVENT_NOTIFICATION,
@@ -97,19 +97,19 @@ pub(crate) async fn change_audio_device(
                     ),
                 );
             }
-            Err(e) if e.contains("INCOMPATIBLE_DEVICE") => {
+            Err(e @ AudioDeviceError::Incompatible { .. }) => {
                 curia::error!("incompatible input device", {
                     io: "input",
-                    error: e.clone(),
+                    error: e.to_string(),
                 });
-                return Err(e);
+                return Err(e.into());
             }
             Err(e) => {
                 curia::error!("no input device available", {
                     io: "input",
-                    error: e.clone(),
+                    error: e.to_string(),
                 });
-                return Err(format!("NO_INPUT_DEVICE: {}", e));
+                return Err(AudioCommandError::NoInputDevice(e.into()));
             }
         }
     }
@@ -138,7 +138,7 @@ pub(crate) async fn change_audio_device(
                         io: "output",
                         error: e2.to_string(),
                     });
-                    return Err(format!("NO_OUTPUT_DEVICE: {}", e2));
+                    return Err(AudioCommandError::NoOutputDevice(e2));
                 }
                 let _ = app.emit(
                     EVENT_NOTIFICATION,
@@ -155,19 +155,19 @@ pub(crate) async fn change_audio_device(
                     ),
                 );
             }
-            Err(e) if e.contains("INCOMPATIBLE_DEVICE") => {
+            Err(e @ AudioDeviceError::Incompatible { .. }) => {
                 curia::error!("incompatible output device", {
                     io: "output",
-                    error: e.clone(),
+                    error: e.to_string(),
                 });
-                return Err(e);
+                return Err(e.into());
             }
             Err(e) => {
                 curia::error!("no output device available", {
                     io: "output",
-                    error: e.clone(),
+                    error: e.to_string(),
                 });
-                return Err(format!("NO_OUTPUT_DEVICE: {}", e));
+                return Err(AudioCommandError::NoOutputDevice(e.into()));
             }
         }
     }
@@ -212,11 +212,11 @@ pub(crate) async fn update_stream_metadata(
 pub(crate) async fn set_jukebox_muted(
     muted: bool,
     actions: State<'_, AudioActionsManager>,
-) -> Result<bool, String> {
+) -> Result<bool, AudioCommandError> {
     let reached = actions
         .set_jukebox_muted(muted)
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(AudioCommandError::Setting)?;
     actions.broadcast_state().await;
     Ok(reached)
 }
@@ -230,11 +230,11 @@ pub(crate) async fn set_jukebox_muted(
 pub(crate) async fn set_jukebox_gain(
     gain: f32,
     actions: State<'_, AudioActionsManager>,
-) -> Result<f32, String> {
+) -> Result<f32, AudioCommandError> {
     let reached = actions
         .set_jukebox_gain(gain)
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(AudioCommandError::Setting)?;
     actions.broadcast_state().await;
     Ok(reached)
 }
@@ -244,21 +244,21 @@ pub(crate) async fn set_jukebox_gain(
 pub(crate) async fn set_crouch_whisper(
     enabled: bool,
     app_handle: AppHandle,
-) -> Result<bool, String> {
+) -> Result<bool, AudioCommandError> {
     crate::control::WhisperSetting::apply(&app_handle, enabled)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(AudioCommandError::Setting)
 }
 
 /// Flip it, for a control that cannot read the current value first.
 #[tauri::command]
 pub(crate) async fn toggle_jukebox_muted(
     actions: State<'_, AudioActionsManager>,
-) -> Result<bool, String> {
+) -> Result<bool, AudioCommandError> {
     let reached = actions
         .toggle_jukebox_muted()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(AudioCommandError::Setting)?;
     actions.broadcast_state().await;
     Ok(reached)
 }
@@ -286,25 +286,21 @@ pub(crate) async fn reset_asm(
 async fn update_current_player(
     app: AppHandle,
     asm: State<'_, Mutex<AudioStreamManager>>,
-) -> Result<(), ()> {
+) -> Result<(), AudioDeviceError> {
     curia::info!("updating current player metadata");
-    match app.store("store.json") {
-        Ok(store) => match store.get("current_player") {
-            Some(value) => match value.as_str() {
-                Some(value) => {
-                    _ = update_stream_metadata(
-                        StreamMetadata::CurrentPlayer(String::from(value)),
-                        AudioDeviceType::OutputDevice,
-                        asm.clone(),
-                    )
-                    .await;
-                }
-                None => return Err(()),
-            },
-            None => return Err(()),
-        },
-        Err(_) => return Err(()),
-    };
+    let player = app
+        .store("store.json")
+        .map_err(|e| AudioDeviceError::StoreAccess(e.to_string()))?
+        .get("current_player")
+        .and_then(|value| value.as_str().map(String::from))
+        .ok_or(AudioDeviceError::MissingCurrentPlayer)?;
+
+    _ = update_stream_metadata(
+        StreamMetadata::CurrentPlayer(player),
+        AudioDeviceType::OutputDevice,
+        asm,
+    )
+    .await;
 
     Ok(())
 }
@@ -358,7 +354,7 @@ pub(crate) async fn set_mute(
     device: AudioDeviceType,
     muted: bool,
     actions: State<'_, AudioActionsManager>,
-) -> Result<bool, String> {
+) -> Result<bool, AudioCommandError> {
     // At info so it lands in logcat on a device build: "did my press reach Rust at all" is the
     // first question when a button appears to do nothing, and it cannot be answered from the
     // webview alone.
@@ -380,7 +376,7 @@ pub(crate) async fn set_mute(
 pub(crate) async fn set_deafened(
     deafened: bool,
     actions: State<'_, AudioActionsManager>,
-) -> Result<bool, String> {
+) -> Result<bool, AudioCommandError> {
     curia::info!("set_deafened requested", {
         deafened: deafened,
     });
@@ -409,24 +405,22 @@ pub(crate) async fn record(asm: State<'_, Mutex<AudioStreamManager>>) -> Result<
 pub(crate) async fn mute_status(
     device: AudioDeviceType,
     asm: State<'_, Mutex<AudioStreamManager>>,
-) -> Result<bool, ()> {
+) -> Result<bool, AudioCommandError> {
     let mut asm = asm.lock().await;
-    match asm.mute_status(&device).await {
-        Ok(status) => Ok(status),
-        Err(_) => Err(()),
-    }
+    asm.mute_status(&device)
+        .await
+        .map_err(AudioCommandError::StreamState)
 }
 
 #[tauri::command]
 pub(crate) async fn is_stopped(
     device: AudioDeviceType,
     asm: State<'_, Mutex<AudioStreamManager>>,
-) -> Result<bool, ()> {
+) -> Result<bool, AudioCommandError> {
     let mut asm = asm.lock().await;
-    match asm.is_stopped(&device).await {
-        Ok(status) => Ok(status),
-        Err(_) => Err(()),
-    }
+    asm.is_stopped(&device)
+        .await
+        .map_err(AudioCommandError::StreamState)
 }
 
 /// Start recording session
@@ -435,21 +429,17 @@ pub(crate) async fn start_recording(
     app: AppHandle,
     recording_manager: State<'_, Arc<Mutex<RecordingManager>>>,
     actions: State<'_, AudioActionsManager>,
-) -> Result<String, String> {
+) -> Result<String, AudioCommandError> {
     let current_player = extract_current_player(&app)
         .await
-        .ok_or_else(|| "No current player set for recording".to_string())?;
+        .ok_or(AudioCommandError::NoRecordingPlayer)?;
 
     let mut manager = recording_manager.lock().await;
     let result = match manager.start_recording(current_player).await {
-        Ok(_) => {
-            if let Some(session_id) = manager.current_session_id() {
-                Ok(session_id)
-            } else {
-                Err("Recording started but no session ID available".to_string())
-            }
-        }
-        Err(e) => Err(format!("Failed to start recording: {:?}", e)),
+        Ok(_) => manager
+            .current_session_id()
+            .ok_or(AudioCommandError::NoRecordingSession),
+        Err(e) => Err(AudioCommandError::StartRecording(e)),
     };
     drop(manager);
 
@@ -463,12 +453,12 @@ pub(crate) async fn start_recording(
 pub(crate) async fn stop_recording(
     recording_manager: State<'_, Arc<Mutex<RecordingManager>>>,
     actions: State<'_, AudioActionsManager>,
-) -> Result<(), String> {
+) -> Result<(), AudioCommandError> {
     let mut manager = recording_manager.lock().await;
-    let result = match manager.stop_recording().await {
-        Ok(()) => Ok(()),
-        Err(e) => Err(format!("Failed to stop recording: {:?}", e)),
-    };
+    let result = manager
+        .stop_recording()
+        .await
+        .map_err(AudioCommandError::StopRecording);
     drop(manager);
 
     actions.broadcast_state().await;
@@ -480,7 +470,7 @@ pub(crate) async fn stop_recording(
 #[tauri::command]
 pub(crate) async fn get_recording_status(
     recording_manager: State<'_, Arc<Mutex<RecordingManager>>>,
-) -> Result<serde_json::Value, String> {
+) -> Result<serde_json::Value, AudioCommandError> {
     let manager = recording_manager.lock().await;
     let is_recording = manager.is_recording();
     let session_id = manager.current_session_id();
@@ -495,7 +485,7 @@ pub(crate) async fn get_recording_status(
 #[tauri::command]
 pub(crate) async fn is_recording(
     recording_manager: State<'_, Arc<Mutex<RecordingManager>>>,
-) -> Result<bool, String> {
+) -> Result<bool, AudioCommandError> {
     let manager = recording_manager.lock().await;
     Ok(manager.is_recording())
 }
@@ -525,7 +515,7 @@ pub(crate) async fn restart_audio_stream(
     app: AppHandle,
     device: AudioDeviceType,
     asm: State<'_, Mutex<AudioStreamManager>>,
-) -> Result<(), String> {
+) -> Result<(), AudioCommandError> {
     curia::info!("restarting audio stream", {
         device_type: format!("{device:?}"),
     });
@@ -536,7 +526,7 @@ pub(crate) async fn restart_audio_stream(
                 device_type: format!("{device:?}"),
                 error: format!("{e:?}"),
             });
-            format!("Failed to restart audio stream: {:?}", e)
+            AudioCommandError::Restart(e)
         })
     };
     restarted?;
@@ -564,7 +554,7 @@ pub(crate) async fn restart_audio_stream(
 pub(crate) async fn start_input_meter(
     state: State<'_, Mutex<AppState>>,
     asm: State<'_, Mutex<AudioStreamManager>>,
-) -> Result<(), String> {
+) -> Result<(), AudioCommandError> {
     let device = {
         let mut state = state.lock().await;
         state.get_audio_device(AudioDeviceType::InputDevice)?
@@ -573,7 +563,7 @@ pub(crate) async fn start_input_meter(
     let mut asm = asm.lock().await;
     asm.start_input_metering(device)
         .await
-        .map_err(|e| format!("Failed to start input meter: {:?}", e))
+        .map_err(AudioCommandError::StartInputMeter)
 }
 
 /// Play a chime through the selected output device, so the user can confirm they will hear
@@ -583,7 +573,9 @@ pub(crate) async fn start_input_meter(
 /// `spawn_blocking` because the rodio stream is not `Send` and dropping it cuts playback,
 /// so it has to live and die on one thread rather than be held across an await.
 #[tauri::command]
-pub(crate) async fn test_output_device(state: State<'_, Mutex<AppState>>) -> Result<(), String> {
+pub(crate) async fn test_output_device(
+    state: State<'_, Mutex<AppState>>,
+) -> Result<(), AudioCommandError> {
     let device = {
         let mut state = state.lock().await;
         state.get_audio_device(AudioDeviceType::OutputDevice)?
@@ -591,16 +583,16 @@ pub(crate) async fn test_output_device(state: State<'_, Mutex<AppState>>) -> Res
 
     tokio::task::spawn_blocking(move || crate::audio::SpeakerTest::new().play(device))
         .await
-        .map_err(|e| format!("Speaker test task failed: {:?}", e))?
-        .map_err(|e| format!("Could not play through that device: {:?}", e))
+        .map_err(AudioCommandError::SpeakerTestTask)?
+        .map_err(AudioCommandError::SpeakerTest)
 }
 
 #[tauri::command]
 pub(crate) async fn stop_input_meter(
     asm: State<'_, Mutex<AudioStreamManager>>,
-) -> Result<(), String> {
+) -> Result<(), AudioCommandError> {
     let mut asm = asm.lock().await;
     asm.stop_input_metering()
         .await
-        .map_err(|e| format!("Failed to stop input meter: {:?}", e))
+        .map_err(AudioCommandError::StopInputMeter)
 }

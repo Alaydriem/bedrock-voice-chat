@@ -45,6 +45,22 @@ fn a_lost_or_invalid_device_is_rebuilt() {
 }
 
 #[test]
+fn an_ios_priority_refusal_is_audio_held_elsewhere() {
+    let refused = "Failed to build input stream: Error { kind: BackendError, message: \
+        Some(\"An error unknown to the coreaudio-rs API occurred, OSStatus: 561017449\") }";
+
+    assert!(DeviceFault::is_held_elsewhere(refused));
+}
+
+#[test]
+fn an_unrelated_failure_is_not_audio_held_elsewhere() {
+    assert!(!DeviceFault::is_held_elsewhere("Audio route changed"));
+    assert!(!DeviceFault::is_held_elsewhere(
+        "Failed to build input stream: DeviceNotAvailable"
+    ));
+}
+
+#[test]
 fn config_rejection_includes_the_wasapi_invalid_argument() {
     assert!(DeviceFault::is_config_rejection(ErrorKind::BackendError));
     assert!(DeviceFault::is_config_rejection(ErrorKind::UnsupportedConfig));

@@ -36,6 +36,15 @@ impl DeviceFault {
         matches!(self, Self::Rebuild)
     }
 
+    /// `AVAudioSessionErrorInsufficientPriority` (`!pri`), which cpal passes through as the
+    /// number inside a `BackendError` message.
+    const IOS_INSUFFICIENT_PRIORITY: &'static str = "561017449";
+
+    /// Whether a stream would not open because a call or another app has the audio.
+    pub fn is_held_elsewhere(error: &str) -> bool {
+        error.contains(Self::IOS_INSUFFICIENT_PRIORITY)
+    }
+
     /// Whether a stream build failed because the device refused the requested config, rather
     /// than because the device is gone. WASAPI reports a refused buffer size as `BackendError`
     /// (`E_INVALIDARG`), and a zero channel count, rate or buffer is `InvalidInput`.
