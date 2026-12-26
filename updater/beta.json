@@ -1,24 +1,24 @@
 {
-  "version": "1.0.535",
-  "display_version": "1.0.0-beta.35",
-  "notes": "Release 1.0.0-beta.35",
-  "pub_date": "2026-12-14T04:01:26.662Z",
+  "version": "1.0.537",
+  "display_version": "1.0.0-beta.37",
+  "notes": "Release 1.0.0-beta.37",
+  "pub_date": "2026-12-26T03:11:31.921Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOUhUa3dSYjRpVXV0cmNlNlBDRzZ5azRnbUpTTVkwTGhEUWd0Q0xJMGhqV0JRUTJlOTlURm53U0Z5dGZYM2tnQXA2bkE2QWhnbWcxYlVzRWV6QVdUcVVhVFRRWS9wL3dnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjE5NDI0CWZpbGU6QmVkcm9jayBWb2ljZSBDaGF0XzEuMC41MzVfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC41MzUKRW9TamJaK3RNZFB0RUNtQXlCTHBSOHdQZnVTYm9uRDc1dFFuZzVpNHFVUzZwWlNOeitteGp4ampVdFRwVDB3TTJ1Um00ZnRURmM4TTROdVFHNi9tQkE9PQo=",
-      "url": "https://github.com/Alaydriem/bedrock-voice-chat/releases/download/v1.0.0-beta.35/bvc-client-windows-x64-updater.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOUhUa3dSYjRpVWxOQ3RrMGJaOWI5ZU9aRE9HUFZRYzdSenNmTU93cTFTaU0wWDR1VWw2OVRVT3dkcFphVDlURmc4RmQzUGhKeGxGc21MclNxdmE2SzZRYjBYVkdPMEF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MjIxMDcyCWZpbGU6QmVkcm9jayBWb2ljZSBDaGF0XzEuMC41MzdfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC41MzcKb3NvcE9VQjJqMGRFeXRvQnBXT1VpMWhlekZOMzVoRU95UjN4aUkyOVZUdXVZOUVISmY3Z1c4UnlxTDJhMXFUQTJwZUV2SXpHNkdqdnlRWER6UVRLRGc9PQo=",
+      "url": "https://github.com/Alaydriem/bedrock-voice-chat/releases/download/v1.0.0-beta.37/bvc-client-windows-x64-updater.exe"
     },
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOUhUa3dSYjRpVXRHdUk0ZjRtbWV3bXY0cWEybTBtdnI2V1MrWFkwL25Uc0c4VHVpbmdReGI2ZzV0dUxCVGxKY2Rua0J5anQxYm1meGUyc0tUMmxabnJPYTJEWGpwWFF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjE5Mzk3CWZpbGU6YnZjLW1hY29zLXVwZGF0ZXIuYXBwLnRhci5negpWMDl5RjlRQjFJSFhPKzYrV2F1Zlk3MDNNZzFMWjk3V1FOcFlVcURtNnhaT2d6NklzcURqYUJDa3ZVdjQ2aFBuWi9qTWhJR0JCWjJKN2phTlJHZUpDZz09Cg==",
-      "url": "https://github.com/Alaydriem/bedrock-voice-chat/releases/download/v1.0.0-beta.35/bvc-client-macos-arm64-updater.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOUhUa3dSYjRpVWg5V0RaSGdvT1hoU05sWTV6a3hpeEVubi9DcFhmamgxOEdQbC9HRnRxTHdNd1lBU0hhS0JTR3Y4N29GQUNsOG5UOXdYUzAwc3V5MDc4SFhGZ21leXdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MjQyNDA0CWZpbGU6YnZjLW1hY29zLXVwZGF0ZXIuYXBwLnRhci5nego4WTZlVFdmRUJ6UHFUcytrL2pscWc4TmlGRWk4Um5QSWlLODdtbFlpOEJ3UHY1UFB4SS9xMDUyNGNJOFZJeFcvcVRZS2EyeGphRGd6K0ZqdEhsRlRDUT09Cg==",
+      "url": "https://github.com/Alaydriem/bedrock-voice-chat/releases/download/v1.0.0-beta.37/bvc-client-macos-arm64-updater.app.tar.gz"
     },
     "linux-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOUhUa3dSYjRpVXM3emxCc040blRtWlFxN3k1VXl2bEVybHRReWZjaUdpOTVBQUs3andXb2x2eVh0NEt0bnYvbVAvM25oU1JkcXVqWktld21ZRGNKQUhZakJGNk41OFEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjE4ODMwCWZpbGU6QmVkcm9jayBWb2ljZSBDaGF0XzEuMC41MzVfYW1kNjQuQXBwSW1hZ2UJdmVyc2lvbjoxLjAuNTM1CnFURVoyT3R1d0t2cjJPTWE4eHAxWmtGVytVTll0UWRlUEFLUm1sMk9IelcwTEhRZExpVXBQeG9mNkxPZnJZbUVtL1pNM2xPRG4wbzNQL0NTekVpbUFRPT0K",
-      "url": "https://github.com/Alaydriem/bedrock-voice-chat/releases/download/v1.0.0-beta.35/bvc-client-linux-x86_64.AppImage"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOUhUa3dSYjRpVXNEM3l3d1JOck1zUzFVd2wvd0tjQ0U2QmJGQ0x6OFcwNFMzSUpad2dYYUdVK0lmZ2JtNXY4VVVtc3JhZXZOeUxPSittVGdLTTFoenkraTF4dko5N2dBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MjIxMTc2CWZpbGU6QmVkcm9jayBWb2ljZSBDaGF0XzEuMC41MzdfYW1kNjQuQXBwSW1hZ2UJdmVyc2lvbjoxLjAuNTM3Cnh5VmxlZ0xKdkNtRCtTazhBeE9ITEJvTkF3ZCs4UWJPNlRHUFBHazJwTnpHdm9ZZkxMY3Y0eHNxSkdVVjI1c0NsNlF5WE01RXZZN2RTQmU3Z1RQV0FBPT0K",
+      "url": "https://github.com/Alaydriem/bedrock-voice-chat/releases/download/v1.0.0-beta.37/bvc-client-linux-x86_64.AppImage"
     },
     "linux-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOUhUa3dSYjRpVWpJT1lUY0djd0tTVHRGeEJzY3JoOTRyci9leXBTT0xQNVRWamJudjRJYW9LcnhEd1J6em1JWXNTemE2dlk4cWJJSVEvN3FpcGhFb3IzMEtNUklvNEFVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjE5MjY3CWZpbGU6QmVkcm9jayBWb2ljZSBDaGF0XzEuMC41MzVfYWFyY2g2NC5BcHBJbWFnZQl2ZXJzaW9uOjEuMC41MzUKL2MvbW1Qd29pT2xQbk1tZVlaRDBCU0lNTGhISW9HZDdLWkhEWVlxdzR5QXEyVmtUdXlPTm1ydUp3RTZDVG82cFVUTmRLZWFJQTBkeENLQnJzZzN5REE9PQo=",
-      "url": "https://github.com/Alaydriem/bedrock-voice-chat/releases/download/v1.0.0-beta.35/bvc-client-linux-aarch64.AppImage"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOUhUa3dSYjRpVXZLV1BmZE91clp4S05QdG1aVmhGMGcwWXZDS1pNRFVFWkVzbWlkZlc3NmFiV2dMV0tKZ1luZ0ZFeUJ4VjBnRmFsVThpVmJJeHczckszR245RDlORXdnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MjIwOTQwCWZpbGU6QmVkcm9jayBWb2ljZSBDaGF0XzEuMC41MzdfYWFyY2g2NC5BcHBJbWFnZQl2ZXJzaW9uOjEuMC41MzcKV0tpZmw0SllwY3VnUzBlYjBWQ1J4a3ZzaHFQbzJGc0pWTTlzSDhtVEI4MEQzdmtUaENudEtSNE0raHJ6Q3I5Z0xoVTkxL09RcG96TE4xT2h2dGthQlE9PQo=",
+      "url": "https://github.com/Alaydriem/bedrock-voice-chat/releases/download/v1.0.0-beta.37/bvc-client-linux-aarch64.AppImage"
     }
   }
 }
