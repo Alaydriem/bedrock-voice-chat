@@ -3,7 +3,7 @@ title: "Configuration reference"
 description: "Every block and key in config.hcl, with defaults."
 source: https://www.bedrockvoicechat.com/wiki/reference/configuration/
 ---
-The Bedrock Voice Chat server reads these blocks and keys from `config.hcl`. Almost no key is required. For a working example, see [Standalone BVC server](/wiki/server/installation/).
+BVC server reads these blocks and keys from `config.hcl`. Almost no key is required. For a working example, see [Standalone BVC server](/wiki/server/installation/).
 
 Most keys also have an environment variable. See [environment variables](/wiki/reference/environment-variables/). Precedence: **environment, then config file, then default**.
 

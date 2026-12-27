@@ -3,7 +3,7 @@ title: "HTTP API"
 description: "Location of the API reference for BVC server, and its authentication schemes."
 source: https://www.bedrockvoicechat.com/wiki/reference/http-api/
 ---
-The Bedrock Voice Chat server has an HTTP API for authentication, configuration, player positions, and administration.
+BVC server has an HTTP API for authentication, configuration, player positions, and administration.
 
 ## Reference
 

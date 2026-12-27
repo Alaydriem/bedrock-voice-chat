@@ -5,7 +5,7 @@ source: https://www.bedrockvoicechat.com/wiki/platforms/nodecraft/bedrock/
 ---
 Install Bedrock Voice Chat on a Nodecraft Pro server that runs Minecraft: Bedrock Edition.
 
-On Nodecraft, a custom launcher runs the Bedrock Voice Chat server next to your Bedrock Dedicated Server (BDS). When your Nodecraft Pro server starts, the launcher installs the Bedrock Voice Chat server and the BDS Addon, enables Beta APIs for your world, and sets up BDS.
+On Nodecraft, a custom launcher runs BVC server next to your Bedrock Dedicated Server (BDS). When your Nodecraft Pro server starts, the launcher installs BVC server and the BDS Addon, enables Beta APIs for your world, and sets up BDS.
 
 ## Before you start
 

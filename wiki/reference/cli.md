@@ -3,7 +3,7 @@ title: "CLI"
 description: "Command-line reference for the server executable: identities, users, permissions, and bootstrapping."
 source: https://www.bedrockvoicechat.com/wiki/reference/cli/
 ---
-The Bedrock Voice Chat server executable is also a command-line tool. Use it to manage identities, users and permissions on the local server or on a remote server.
+The BVC server executable is also a command-line tool. Use it to manage identities, users and permissions on the local server or on a remote server.
 
 Available since beta.11.
 

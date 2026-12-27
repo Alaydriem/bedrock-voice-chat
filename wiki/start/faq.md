@@ -17,7 +17,7 @@ Usually not. With Bedrock Voice Chat 1.0.0-beta.30 or later, BVC gives your serv
 
 ## Does it work on a LAN or single-player world?
 
-No. Bedrock Voice Chat does not work on LAN worlds or single-player worlds. Use a Realm, an Aternos server or a Bedrock Dedicated Server. See [LAN and local worlds](/wiki/platforms/lan-and-local-worlds/).
+No. Bedrock Voice Chat does not run on local worlds, which includes LAN and single-player worlds. Move your world to a server or a Realm. See [Local worlds](/wiki/platforms/lan-and-local-worlds/).
 
 ## Can I use it on Xbox, PlayStation, or Switch?
 
@@ -44,7 +44,7 @@ If you already play on a server that you like, ask the owner to install BVC. Sen
 Use the address of BVC server. Your server operator sets up BVC server and gives you the address. It often looks like `quiet-otter-harbor-0420.play.bedrockvc.stream`. See [Signing in](/wiki/player/signing-in/).
 
 :::danger
-Bedrock Voice Chat **will not work** if you enter your Aternos server address, an IP address, or your Bedrock Dedicated Server address in the server URL field. You **MUST** use the address of the **Bedrock Voice Chat server**.
+Bedrock Voice Chat **will not work** if you enter your Aternos server address, an IP address, or your Bedrock Dedicated Server address in the server URL field. You **MUST** use the address of your **BVC server**.
 :::
 
 ## Do I need BVC server if I use the Java mod?

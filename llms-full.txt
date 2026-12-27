@@ -59,7 +59,7 @@ Usually not. With Bedrock Voice Chat 1.0.0-beta.30 or later, BVC gives your serv
 
 ## Does it work on a LAN or single-player world?
 
-No. Bedrock Voice Chat does not work on LAN worlds or single-player worlds. Use a Realm, an Aternos server or a Bedrock Dedicated Server. See [LAN and local worlds](/wiki/platforms/lan-and-local-worlds/).
+No. Bedrock Voice Chat does not run on local worlds, which includes LAN and single-player worlds. Move your world to a server or a Realm. See [Local worlds](/wiki/platforms/lan-and-local-worlds/).
 
 ## Can I use it on Xbox, PlayStation, or Switch?
 
@@ -86,7 +86,7 @@ If you already play on a server that you like, ask the owner to install BVC. Sen
 Use the address of BVC server. Your server operator sets up BVC server and gives you the address. It often looks like `quiet-otter-harbor-0420.play.bedrockvc.stream`. See [Signing in](/wiki/player/signing-in/).
 
 :::danger
-Bedrock Voice Chat **will not work** if you enter your Aternos server address, an IP address, or your Bedrock Dedicated Server address in the server URL field. You **MUST** use the address of the **Bedrock Voice Chat server**.
+Bedrock Voice Chat **will not work** if you enter your Aternos server address, an IP address, or your Bedrock Dedicated Server address in the server URL field. You **MUST** use the address of your **BVC server**.
 :::
 
 ## Do I need BVC server if I use the Java mod?
@@ -1568,7 +1568,7 @@ If the line does not show:
 
 Source: https://www.bedrockvoicechat.com/wiki/server/docker
 
-Bedrock Voice Chat server ships as a container image at `ghcr.io/alaydriem/bedrock-voice-chat/server`, built for amd64 and arm64.
+BVC server ships as a container image at `ghcr.io/alaydriem/bedrock-voice-chat/server`, built for amd64 and arm64.
 
 ## Compose
 
@@ -1660,7 +1660,7 @@ Assigned hostnames are in development and are **not in a release yet**. The conf
 Only **some Patreon supporters and YouTube members** can use this feature. A membership alone does not qualify. Only some membership tiers qualify, and these tiers can change during development.
 :::
 
-A Bedrock Voice Chat server needs a hostname and a valid certificate. The usual method is to buy a domain, point its DNS at your host, and configure an ACME provider.
+BVC server needs a hostname and a valid certificate. The usual method is to buy a domain, point its DNS at your host, and configure an ACME provider.
 
 Enrollment gives you a hostname without a domain. Bedrock Voice Chat gives you a name under `bedrockvc.stream` and renews a certificate for it. You do not need a domain, DNS settings, or an ACME provider.
 
@@ -2201,7 +2201,7 @@ When the mod uses a BVC server on another machine ([external mode](/wiki/referen
 
 Source: https://www.bedrockvoicechat.com/wiki/server/monitoring
 
-Bedrock Voice Chat server has health endpoints, Prometheus metrics, and structured logs for monitoring a deployment.
+BVC server has health endpoints, Prometheus metrics, and structured logs for monitoring a deployment.
 
 ## Health endpoints
 
@@ -3227,14 +3227,14 @@ Report on [Discord](https://discord.gg/CdtchD5zxr) or open a [GitHub issue](http
 
 # Where BVC works
 
-> Compatibility across Bedrock Dedicated Server, Java, Realms, Aternos, Geyser, consoles, and LAN.
+> Compatibility across Bedrock Dedicated Server, Java, Realms, Aternos, Geyser, consoles, and local worlds.
 
 Source: https://www.bedrockvoicechat.com/wiki/platforms
 
-Bedrock Voice Chat works on every Minecraft server where you can install an Addon or a mod.
+Bedrock Voice Chat lets players talk on Minecraft servers and Realms. It works on every server where you can install an Addon or a mod.
 
 :::caution
-Worlds that the Minecraft game client hosts are **not** supported. These are LAN worlds, locally hosted worlds, and single-player worlds. See [LAN and local worlds](/wiki/platforms/lan-and-local-worlds/).
+Bedrock Voice Chat does not run on local worlds. Move your world to a server or a Realm. See [Local worlds](/wiki/platforms/lan-and-local-worlds/).
 :::
 
 ## Compatibility
@@ -3255,8 +3255,7 @@ With Bedrock Voice Chat 1.0.0-beta.30 or later, BVC gives the server an address 
 | **Aternos** | Yes | The standard Addon, and a BVC server on your own machine. **Domain required.** [Guide](/wiki/server/aternos/). |
 | **Other hosts without `@minecraft/server-net`** | Yes | The no-net Addon and Bedrock Voice Chat Connect. [Details](/wiki/platforms/no-net-hosts/). |
 | **Consoles** | Yes | The mobile app on a phone or tablet. [Details](/wiki/platforms/console-and-mobile/). |
-| **LAN worlds** | No | There is no server to install the Addon on. See [LAN and local worlds](/wiki/platforms/lan-and-local-worlds/). |
-| **Locally hosted / single-player worlds** | No | There is no server to install the Addon on. See [LAN and local worlds](/wiki/platforms/lan-and-local-worlds/). |
+| **Local worlds** (LAN and single-player) | No | There is no server to install the Addon on. See [Local worlds](/wiki/platforms/lan-and-local-worlds/). |
 
 See [version support](/wiki/platforms/version-support/) for the Bedrock versions that BVC supports on Realms and other hosts that use the no-net Addon.
 
@@ -3327,31 +3326,27 @@ Recording is not available on mobile. Record on a desktop computer. See [Recordi
 
 ---
 
-# LAN and local worlds
+# Local worlds
 
-> Why BVC does not work on LAN, locally hosted, or single-player worlds.
+> Bedrock Voice Chat does not run on local worlds. Move your world to a server or a Realm.
 
 Source: https://www.bedrockvoicechat.com/wiki/platforms/lan-and-local-worlds
 
-Bedrock Voice Chat does not work locally hosted worlds.
+Bedrock Voice Chat does not run on local worlds. A local world is a single-player or LAN world that you open in the game.
 
-### Bedrock Voice Chat Connect
+## Move to a server or a Realm
 
-Realms and hosts without `@minecraft/server-net` use Bedrock Voice Chat Connect. Connect does not work with LAN worlds.
+1. Choose where your world runs.
+   - **Bedrock server:** download Bedrock Dedicated Server (BDS) and start it with your world. BDS can run on the same computer as your game.
+   - **Java server:** start a Java server with your world.
+   - **Realm (Bedrock):** follow every step in [Realms](/wiki/server/realms/). It uses the no-net Addon and Bedrock Voice Chat Connect.
+2. On a server, install the Addon or mod. See [Running a server](/wiki/server/).
+3. Run BVC server on a host that players can reach.
+4. Install the BVC app on the device of each player. See [Downloads](/wiki/start/downloads/).
 
-You can upload a world with the Addon to a Realm or a no-net host. Connect then sends the data from that Addon to BVC. You cannot upload a world to a LAN host. No Addon runs on a LAN world.
-
-## Use Bedrock Dedicated Server
-
-Download Bedrock Dedicated Server (BDS) and start it. It can run on the computer that hosted the LAN world.
-
-You need:
-
-1. A **Bedrock Dedicated Server** or a **Java server**. See [Running a server](/wiki/server/).
-2. The **BVC server**, on a host that players can reach.
-3. The **BVC app** on the device of each player.
-
-A local Bedrock Dedicated Server does not stop working after a Minecraft update. You choose when to update it.
+:::tip
+A Minecraft update does not stop voice chat on a Bedrock Dedicated Server. You choose when to update it.
+:::
 
 ## Future support
 
@@ -3466,7 +3461,7 @@ Source: https://www.bedrockvoicechat.com/wiki/platforms/nodecraft/bedrock
 
 Install Bedrock Voice Chat on a Nodecraft Pro server that runs Minecraft: Bedrock Edition.
 
-On Nodecraft, a custom launcher runs the Bedrock Voice Chat server next to your Bedrock Dedicated Server (BDS). When your Nodecraft Pro server starts, the launcher installs the Bedrock Voice Chat server and the BDS Addon, enables Beta APIs for your world, and sets up BDS.
+On Nodecraft, a custom launcher runs BVC server next to your Bedrock Dedicated Server (BDS). When your Nodecraft Pro server starts, the launcher installs BVC server and the BDS Addon, enables Beta APIs for your world, and sets up BDS.
 
 ## Before you start
 
@@ -4463,7 +4458,7 @@ These limits do not apply to the Full Addon on a Bedrock Dedicated Server.
 
 Source: https://www.bedrockvoicechat.com/wiki/reference/cli
 
-The Bedrock Voice Chat server executable is also a command-line tool. Use it to manage identities, users and permissions on the local server or on a remote server.
+The BVC server executable is also a command-line tool. Use it to manage identities, users and permissions on the local server or on a remote server.
 
 Available since beta.11.
 
@@ -4579,7 +4574,7 @@ See [players and permissions](/wiki/server/players-and-permissions/).
 
 Source: https://www.bedrockvoicechat.com/wiki/reference/configuration
 
-The Bedrock Voice Chat server reads these blocks and keys from `config.hcl`. Almost no key is required. For a working example, see [Standalone BVC server](/wiki/server/installation/).
+BVC server reads these blocks and keys from `config.hcl`. Almost no key is required. For a working example, see [Standalone BVC server](/wiki/server/installation/).
 
 Most keys also have an environment variable. See [environment variables](/wiki/reference/environment-variables/). Precedence: **environment, then config file, then default**.
 
@@ -5142,7 +5137,7 @@ If a referenced variable is not set, the server does not start.
 
 Source: https://www.bedrockvoicechat.com/wiki/reference/http-api
 
-The Bedrock Voice Chat server has an HTTP API for authentication, configuration, player positions, and administration.
+BVC server has an HTTP API for authentication, configuration, player positions, and administration.
 
 ## Reference
 
@@ -5300,7 +5295,7 @@ Source: https://www.bedrockvoicechat.com/wiki/reference/peering
 Peering is in development. The configuration, the CLI, and the protocol change between releases. Do not use peering on a production community.
 :::
 
-Peering links two Bedrock Voice Chat servers. Players whose worlds overlap can then hear each other across both servers.
+Peering links two BVC servers. Players whose worlds overlap can then hear each other across both servers.
 
 ## Peer declaration
 

@@ -7,7 +7,7 @@ source: https://www.bedrockvoicechat.com/wiki/reference/peering/
 Peering is in development. The configuration, the CLI, and the protocol change between releases. Do not use peering on a production community.
 :::
 
-Peering links two Bedrock Voice Chat servers. Players whose worlds overlap can then hear each other across both servers.
+Peering links two BVC servers. Players whose worlds overlap can then hear each other across both servers.
 
 ## Peer declaration
 

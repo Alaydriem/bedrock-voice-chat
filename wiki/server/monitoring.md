@@ -3,7 +3,7 @@ title: "Monitoring"
 description: "Prometheus metrics, health endpoints, and logging."
 source: https://www.bedrockvoicechat.com/wiki/server/monitoring/
 ---
-Bedrock Voice Chat server has health endpoints, Prometheus metrics, and structured logs for monitoring a deployment.
+BVC server has health endpoints, Prometheus metrics, and structured logs for monitoring a deployment.
 
 ## Health endpoints
 

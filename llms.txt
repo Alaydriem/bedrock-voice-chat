@@ -55,9 +55,9 @@ URL. `/llms-full.txt` contains the entire wiki in one document.
 
 ## Where BVC works
 
-- [Where BVC works](https://www.bedrockvoicechat.com/wiki/platforms.md): Compatibility across Bedrock Dedicated Server, Java, Realms, Aternos, Geyser, consoles, and LAN.
+- [Where BVC works](https://www.bedrockvoicechat.com/wiki/platforms.md): Compatibility across Bedrock Dedicated Server, Java, Realms, Aternos, Geyser, consoles, and local worlds.
 - [Console and mobile](https://www.bedrockvoicechat.com/wiki/platforms/console-and-mobile.md): Using BVC on Xbox, PlayStation, Switch, and mobile devices.
-- [LAN and local worlds](https://www.bedrockvoicechat.com/wiki/platforms/lan-and-local-worlds.md): Why BVC does not work on LAN, locally hosted, or single-player worlds.
+- [Local worlds](https://www.bedrockvoicechat.com/wiki/platforms/lan-and-local-worlds.md): Bedrock Voice Chat does not run on local worlds. Move your world to a server or a Realm.
 - [Hosts without server-net](https://www.bedrockvoicechat.com/wiki/platforms/no-net-hosts.md): Run BVC on hosts that do not allow @minecraft/server-net, with the no-net Addon and Bedrock Voice Chat Connect.
 - [Nodecraft](https://www.bedrockvoicechat.com/wiki/platforms/nodecraft.md): Run Bedrock Voice Chat on a Nodecraft game server, for Fabric, PaperMC, PowerNukkitX, and Bedrock.
 - [Bedrock on Nodecraft](https://www.bedrockvoicechat.com/wiki/platforms/nodecraft/bedrock.md): Run Bedrock Voice Chat and Bedrock Dedicated Server together on Nodecraft with the BVC launcher.

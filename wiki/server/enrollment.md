@@ -9,7 +9,7 @@ Assigned hostnames are in development and are **not in a release yet**. The conf
 Only **some Patreon supporters and YouTube members** can use this feature. A membership alone does not qualify. Only some membership tiers qualify, and these tiers can change during development.
 :::
 
-A Bedrock Voice Chat server needs a hostname and a valid certificate. The usual method is to buy a domain, point its DNS at your host, and configure an ACME provider.
+BVC server needs a hostname and a valid certificate. The usual method is to buy a domain, point its DNS at your host, and configure an ACME provider.
 
 Enrollment gives you a hostname without a domain. Bedrock Voice Chat gives you a name under `bedrockvc.stream` and renews a certificate for it. You do not need a domain, DNS settings, or an ACME provider.
 
