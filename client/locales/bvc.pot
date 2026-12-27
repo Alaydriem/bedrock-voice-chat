@@ -2353,10 +2353,6 @@ msgstr ""
 msgid "Post to"
 msgstr ""
 
-#: src/components/feedback/FeedbackDialog.svelte:39
-msgid "Praise"
-msgstr ""
-
 #: src/components/serverList/PreflightPanel.svelte:70
 msgid "Preflight readout"
 msgstr ""
@@ -3710,10 +3706,6 @@ msgstr ""
 msgid "WebSocket server"
 msgstr ""
 
-#: src/components/feedback/FeedbackDialog.svelte:40
-msgid "What do you like?"
-msgstr ""
-
 #: src/components/login/GateScreen.svelte:108
 msgid "What is BVC?"
 msgstr ""
@@ -3722,8 +3714,8 @@ msgstr ""
 msgid "What is this?"
 msgstr ""
 
-#: src/components/feedback/FeedbackDialog.svelte:41
-msgid "What is working well for you?"
+#: src/components/feedback/FeedbackDialog.svelte:40
+msgid "What is working well?"
 msgstr ""
 
 #: src/components/feedback/FeedbackDialog.svelte:35
@@ -3766,6 +3758,10 @@ msgstr ""
 msgid "Where your world can live — the mod goes here"
 msgstr ""
 
+#: src/components/feedback/FeedbackDialog.svelte:41
+msgid "Which part works well, and what should we keep as it is?"
+msgstr ""
+
 #: src/components/settings/panes/PlayersPane.svelte:195
 msgid "Which players"
 msgstr ""
@@ -3795,6 +3791,10 @@ msgstr ""
 
 #: src/components/login/NoServerScreen.svelte:89
 msgid "with your address, then share it with your friends"
+msgstr ""
+
+#: src/components/feedback/FeedbackDialog.svelte:39
+msgid "Working well"
 msgstr ""
 
 #: src/js/app/dashboard/DiagnosticsView.ts:415

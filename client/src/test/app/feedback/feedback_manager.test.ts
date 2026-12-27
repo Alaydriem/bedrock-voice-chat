@@ -27,9 +27,9 @@ describe("FeedbackManager", () => {
     });
 
     it("sends no error code tag when there is no code", async () => {
-        await new FeedbackManager().send("praise", "Great");
+        await new FeedbackManager().send("working", "Great");
 
-        expect(sendFeedback.mock.calls[0][1].captureContext.tags).toEqual({ feedback_kind: "praise" });
+        expect(sendFeedback.mock.calls[0][1].captureContext.tags).toEqual({ feedback_kind: "working" });
     });
 
     it("returns false when the send is rejected", async () => {

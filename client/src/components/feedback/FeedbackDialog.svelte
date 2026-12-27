@@ -35,10 +35,10 @@
             hint: I18n.t("What should BVC do, and how would it help?"),
         },
         {
-            id: "praise",
-            label: I18n.t("Praise"),
-            prompt: I18n.t("What do you like?"),
-            hint: I18n.t("What is working well for you?"),
+            id: "working",
+            label: I18n.t("Working well"),
+            prompt: I18n.t("What is working well?"),
+            hint: I18n.t("Which part works well, and what should we keep as it is?"),
         },
     ]);
     const chosen = $derived(kinds.find((k) => k.id === kind)!);

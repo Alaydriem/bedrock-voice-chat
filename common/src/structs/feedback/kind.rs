@@ -8,5 +8,5 @@ use ts_rs::TS;
 pub enum FeedbackKind {
     Problem,
     Idea,
-    Praise,
+    Working,
 }
