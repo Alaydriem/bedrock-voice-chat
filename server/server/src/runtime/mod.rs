@@ -663,6 +663,19 @@ impl ServerRuntime {
         let heartbeat_shutdown = tokio_util::sync::CancellationToken::new();
         let heartbeat_handle = metrics.spawn_heartbeat(heartbeat_shutdown.clone());
 
+        let update_check_cancel = tokio_util::sync::CancellationToken::new();
+        if self.host_kind.checks_for_updates() {
+            match crate::services::UpdateService::for_this_build() {
+                Ok(service) => {
+                    Arc::new(service).spawn_daily(
+                        crate::services::UpdateService::CHECK_INTERVAL,
+                        update_check_cancel.clone(),
+                    );
+                }
+                Err(e) => curia::debug!("update check not started", { "error": e.to_string() }),
+            }
+        }
+
         let relay_watch_shutdown = tokio_util::sync::CancellationToken::new();
         let mut relay_watch_handle: Option<tokio::task::JoinHandle<()>> = None;
 
@@ -1249,6 +1262,7 @@ impl ServerRuntime {
             let _ = tokio::time::timeout(std::time::Duration::from_secs(2), handle).await;
         }
 
+        update_check_cancel.cancel();
         heartbeat_shutdown.cancel();
         let _ = tokio::time::timeout(std::time::Duration::from_secs(2), heartbeat_handle).await;
 

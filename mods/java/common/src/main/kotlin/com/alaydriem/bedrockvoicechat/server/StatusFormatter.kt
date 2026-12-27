@@ -1,5 +1,7 @@
 package com.alaydriem.bedrockvoicechat.server
 
+import com.alaydriem.bedrockvoicechat.update.UpdateStatus
+
 /**
  * The text `/bvc status` prints. Plain lines; each platform colours the first one from
  * [colour]. A failure points to the wiki and never says how to fix it.
@@ -51,6 +53,10 @@ object StatusFormatter {
     }
 
     fun notConfigured(): List<String> = listOf(NOT_CONFIGURED)
+
+    /** The available update, or null when [update] names no newer release. */
+    fun updateLine(update: UpdateStatus): String? =
+        update.latest?.let { "Update:   $it is available (you have ${update.current})" }
 
     /** What a failed preflight found, as one clause. */
     fun outcomePhrase(kind: String?, address: String?, tcp: Int, udp: Int): String {

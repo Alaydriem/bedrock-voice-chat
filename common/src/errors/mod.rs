@@ -14,6 +14,7 @@ pub mod play_zone_error;
 pub mod protect_refusal;
 pub mod protected_group_error;
 pub mod sframe_error;
+pub mod update_check_error;
 
 pub use admission_error::AdmissionError;
 pub use chat::ChatRejection;
@@ -31,3 +32,4 @@ pub use play_zone_error::PlayZoneError;
 pub use protect_refusal::ProtectRefusal;
 pub use protected_group_error::ProtectedGroupError;
 pub use sframe_error::SframeError;
+pub use update_check_error::UpdateCheckError;

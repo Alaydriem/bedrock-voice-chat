@@ -32,6 +32,7 @@ pub mod player_identity_service;
 pub mod player_registrar_service;
 pub mod position_feed;
 pub mod position_service;
+pub mod update_service;
 
 pub use access_token_service::{AccessTokenError, AccessTokenService, CachedToken, TokenFormat};
 pub use admin_permission_service::{AdminPermissionOutcome, AdminPermissionService};
@@ -64,6 +65,7 @@ pub use player_identity_service::{AliasClaim, PlayerIdentityService};
 pub use player_registrar_service::{PlayerRegistrarService, RegisteredPlayersCache};
 pub use position_feed::{GridCell, PositionFeedService, WorldIndex};
 pub use position_service::{FAR_TIER_MAX, PositionService};
+pub use update_service::{ReleaseChannel, UpdateService};
 
 pub use session_authorization_service::{SessionAuthorizationService, SessionRejection};
 

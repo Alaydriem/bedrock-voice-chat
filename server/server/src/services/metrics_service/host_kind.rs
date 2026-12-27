@@ -47,4 +47,10 @@ impl HostKind {
             HostKind::Unknown => "unknown",
         }
     }
+
+    // Whether the server looks for new releases itself. A mod does its own check, because its
+    // operator reads the game console. An embedder that names no kind is Unknown.
+    pub fn checks_for_updates(&self) -> bool {
+        matches!(self, HostKind::Standalone | HostKind::Docker)
+    }
 }

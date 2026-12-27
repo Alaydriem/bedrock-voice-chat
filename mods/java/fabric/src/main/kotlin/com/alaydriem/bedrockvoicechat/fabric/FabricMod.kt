@@ -52,6 +52,7 @@ import com.alaydriem.bedrockvoicechat.network.HttpRequestHandler
 import com.alaydriem.bedrockvoicechat.fabric.commands.StatusCommand
 import com.alaydriem.bedrockvoicechat.server.BvcServerManager
 import com.alaydriem.bedrockvoicechat.server.StatusReport
+import com.alaydriem.bedrockvoicechat.update.UpdateMonitor
 import net.fabricmc.api.ModInitializer
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
@@ -113,6 +114,7 @@ class FabricMod : ModInitializer {
     private var audioPlayerManager: JukeboxPlaybackService? = null
     private val mainThreadScheduler = FabricMainThreadScheduler()
     private var tickCounter = 0
+    private var updateMonitor: UpdateMonitor? = null
     private var minimumPlayers = 1
 
     /**
@@ -234,7 +236,18 @@ class FabricMod : ModInitializer {
         return LiveClients.polled(handler::liveClients)
     }
 
+    // The update check starts last, because it shares the native library's load lock and a slow
+    // download would hold up the server. It starts on every exit, because an update may be what
+    // fixes a failed start.
     override fun onInitialize() {
+        try {
+            startMod()
+        } finally {
+            updateMonitor?.start()
+        }
+    }
+
+    private fun startMod() {
         logger.info("Initializing Bedrock Voice Chat")
 
         val config = configProvider.load()
@@ -270,6 +283,7 @@ class FabricMod : ModInitializer {
             fetcher = HttpLibraryFetcher()
         )
         BvcNative.configure(provider)
+        updateMonitor = UpdateMonitor(!config.useEmbeddedServer, logger::warn)
 
         // The relay SDK is loaded by bare name by uniffi's generated bindings, so
         // its directory has to be on JNA's search path before the first one runs.
@@ -344,7 +358,12 @@ class FabricMod : ModInitializer {
         PeerCommand.register(config.useEmbeddedServer, ::svcPairingRequest)
         AdminCommand.register(AdminConsole(playerDataProvider.getGameType()) { embeddedServer })
         StatusCommand.register {
-            StatusReport.build(embeddedServer?.status(), externalLink?.server, externalLink?.handler?.health)
+            StatusReport.build(
+                embeddedServer?.status(),
+                externalLink?.server,
+                externalLink?.handler?.health,
+                updateMonitor?.available,
+            )
         }
 
         ServerPlayConnectionEvents.JOIN.register { handler, _, _ ->
@@ -354,6 +373,9 @@ class FabricMod : ModInitializer {
             if (operator) {
                 embeddedServer?.notRunningNotice?.let {
                     handler.player.sendSystemMessage(Component.literal(it).withStyle(ChatFormatting.RED))
+                }
+                updateMonitor?.notice?.let {
+                    handler.player.sendSystemMessage(Component.literal(it).withStyle(ChatFormatting.YELLOW))
                 }
             }
         }
@@ -410,6 +432,8 @@ class FabricMod : ModInitializer {
         }
 
         ServerLifecycleEvents.SERVER_STOPPING.register { _ ->
+            updateMonitor?.close()
+            updateMonitor = null
             chatChannel?.stop()
             chatChannel = null
             audioPlayerManager?.shutdown()
