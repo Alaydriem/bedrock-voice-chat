@@ -20,6 +20,10 @@ use crate::harness::server::EmbeddedServer;
 /// Requires the server cdylib to be pre-built:
 /// `cargo build -p bedrock-voice-chat-server` in `server/`
 #[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    all(windows, not(ci_build)),
+    ignore = "opens a wildcard address: runs in CI, or set CI=true"
+)]
 async fn a_dual_stack_listener_answers_on_both_families() {
     let data_dir = tempfile::tempdir().expect("create temp data dir");
 
@@ -56,6 +60,10 @@ async fn a_dual_stack_listener_answers_on_both_families() {
 /// mTLS QUIC session against a v6-bound listener — arriving v4-mapped — with audio
 /// and channel join intact.
 #[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    all(windows, not(ci_build)),
+    ignore = "opens a wildcard address: runs in CI, or set CI=true"
+)]
 async fn an_ipv4_client_holds_a_session_against_a_dual_stack_listener() {
     let data_dir = tempfile::tempdir().expect("create temp data dir");
 
@@ -91,6 +99,10 @@ async fn an_ipv4_client_holds_a_session_against_a_dual_stack_listener() {
 /// candidate first. Exercises probe → verdict → candidate ordering → `[::]:0` client
 /// socket → handshake as one sequence, which no unit test can cover.
 #[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    all(windows, not(ci_build)),
+    ignore = "opens a wildcard address: runs in CI, or set CI=true"
+)]
 async fn a_dual_family_host_holds_a_session_against_a_dual_stack_listener() {
     let data_dir = tempfile::tempdir().expect("create temp data dir");
 

@@ -210,7 +210,12 @@ impl Harness {
         let identity =
             NodeIdentity::load_or_create(dir.path().to_str().expect("path")).expect("identity");
         let client =
-            PeerEndpoint::bind_with_alpns(&identity, None, vec![RegistryEndpoint::ALPN.to_vec()])
+            PeerEndpoint::bind_at(
+                &identity,
+                Some(std::net::Ipv4Addr::LOCALHOST.into()),
+                None,
+                vec![RegistryEndpoint::ALPN.to_vec()],
+            )
                 .await
                 .expect("binds a client");
 

@@ -15,10 +15,14 @@ async fn an_unenrolled_node_is_told_its_address() {
     let dir = TempDir::new().expect("tempdir");
     let identity =
         NodeIdentity::load_or_create(dir.path().to_str().expect("path")).expect("identity");
-    let client =
-        PeerEndpoint::bind_with_alpns(&identity, None, vec![AddressObserver::ALPN.to_vec()])
-            .await
-            .expect("bind");
+    let client = PeerEndpoint::bind_at(
+        &identity,
+        Some(std::net::Ipv4Addr::LOCALHOST.into()),
+        None,
+        vec![AddressObserver::ALPN.to_vec()],
+    )
+    .await
+    .expect("bind");
 
     let registry = PeerTicket::parse(&harness.ticket).expect("parse");
     let observed = tokio::time::timeout(

@@ -45,7 +45,14 @@ impl PeerAuthority for TestAuthority {
 async fn endpoint(dir: &TempDir) -> PeerEndpoint {
     let path = dir.path().to_str().expect("utf-8 path");
     let identity = NodeIdentity::load_or_create(path).expect("identity");
-    PeerEndpoint::bind(&identity).await.expect("bind")
+    PeerEndpoint::bind_at(
+        &identity,
+        Some(std::net::Ipv4Addr::LOCALHOST.into()),
+        None,
+        vec![PeerEndpoint::ALPN.to_vec()],
+    )
+    .await
+    .expect("bind")
 }
 
 fn loopback_addr(endpoint: &PeerEndpoint) -> EndpointAddr {

@@ -4,6 +4,8 @@
     import { I18n } from "#lib/i18n/index.js";
     import RadFrame from "../../components/shell/RadFrame.svelte";
     import FaultScreen from "../../components/error/FaultScreen.svelte";
+    import FeedbackDialog from "../../components/feedback/FeedbackDialog.svelte";
+    import { SentryManager } from "../../js/sentry";
     import { onMount } from "svelte";
     import { invoke } from "@tauri-apps/api/core";
     import { openUrl } from "@tauri-apps/plugin-opener";
@@ -58,6 +60,15 @@
 
     let appVersion = $state("");
     let platformId = $state("");
+
+    let feedbackAvailable = $state(false);
+    let feedbackOpen = $state(false);
+    // An app that is too old needs the update, not a report.
+    const offersFeedback = $derived(
+        feedbackAvailable &&
+            !FaultCatalog.isUpdate(currentError.code) &&
+            currentError.code !== FaultCatalog.CLIENT_TOO_OLD,
+    );
 
     let isUpdating = $state(false);
     let updateError = $state<string | null>(null);
@@ -135,6 +146,9 @@
         errorCode = urlParams.get("code");
         updateVersion = urlParams.get("version");
         const isUpdate = FaultCatalog.isUpdate(errorCode);
+        // Read once the code is known, and after an await: the root layout starts error
+        // reporting in its own `onMount`, which runs after this one.
+        feedbackAvailable = SentryManager.isAvailable();
 
         // The update is offered over the dashboard too, so the install can begin with voice
         // still running.
@@ -205,8 +219,19 @@
                     <button class="rad-pill-link" onclick={() => void HelpLinks.openDiscord()}>
                         Discord <span class="rad-pill-link__ext">&#8599;</span>
                     </button>
+                    {#if offersFeedback}
+                        <button class="rad-pill-link" onclick={() => (feedbackOpen = true)}>
+                            {I18n.t("Send feedback")}
+                        </button>
+                    {/if}
                 </div>
             {/if}
         {/snippet}
     </FaultScreen>
+
+    <FeedbackDialog
+        open={feedbackOpen}
+        errorCode={currentError.code}
+        onclose={() => (feedbackOpen = false)}
+    />
 </RadFrame>

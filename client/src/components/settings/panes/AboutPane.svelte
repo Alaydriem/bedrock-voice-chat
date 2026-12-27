@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onDestroy, onMount } from "svelte";
+    import { onDestroy, onMount, tick } from "svelte";
     import Icon from "$radial/components/Icon.svelte";
     import IdField from "$radial/components/IdField.svelte";
     import SettingRow from "$radial/components/SettingRow.svelte";
@@ -12,6 +12,9 @@
     import type { AppInfo } from "../../../js/bindings/AppInfo";
     import { I18n } from "#lib/i18n/index.js";
     import { LoggingSmokeTest } from "../../../js/app/LoggingSmokeTest";
+    import FeedbackDialog from "../../feedback/FeedbackDialog.svelte";
+    import HelpLinks from "../../../js/app/HelpLinks";
+    import { SentryManager } from "../../../js/sentry";
 
     interface Props {
         /** Shared with the shell, which badges the nav from the same object. */
@@ -22,7 +25,8 @@
     const about = new AboutManager();
 
     let info = $state<AppInfo | null>(null);
-    let telemetry = $state(true);
+    let telemetry = $state(false);
+    let telemetryError = $state("");
     let mobile = $state(false);
     let exporting = $state(false);
     let platformId = $state("");
@@ -38,6 +42,9 @@
     let isDev = $state(false);
     let smoking = $state(false);
     let smokeResult = $state("");
+
+    let feedbackAvailable = $state(false);
+    let feedbackOpen = $state(false);
 
     const unsubs: Array<() => void> = [];
     let destroyed = false;
@@ -58,6 +65,7 @@
     onMount(() => {
         unsubs.push(about.appInfo.subscribe((v) => (info = v)));
         unsubs.push(about.telemetry.subscribe((v) => (telemetry = v)));
+        unsubs.push(about.telemetryError.subscribe((v) => (telemetryError = v)));
         unsubs.push(about.isMobile.subscribe((v) => (mobile = v)));
         unsubs.push(about.isDev.subscribe((v) => (isDev = v)));
         unsubs.push(about.isExporting.subscribe((v) => (exporting = v)));
@@ -68,6 +76,9 @@
         unsubs.push(about.refreshFlagsMessage.subscribe((v) => (refreshMessage = v)));
         unsubs.push(updates.state.subscribe((v) => (update = v)));
         void about.initialize();
+
+        // The root layout starts error reporting in its own `onMount`, which runs after this one.
+        void tick().then(() => (feedbackAvailable = SentryManager.isAvailable()));
 
         // Already resolved by the time any screen renders; awaited rather than injected so
         // this pane works on the standalone settings route, which has no shell above it.
@@ -120,6 +131,22 @@
     <div class="rad-section__note">
         {I18n.t("Proximity voice for Minecraft Bedrock. Source available.")}
     </div>
+
+    {#if feedbackAvailable}
+        <div class="rad-card">
+            <SettingRow
+                label={I18n.t("Send feedback")}
+                note={I18n.t("Report a problem, share an idea, or tell us what you like.")}
+            >
+                {#snippet control()}
+                    <button class="rad-btn rad-btn--primary" onclick={() => (feedbackOpen = true)}>
+                        <Icon name="chat" />
+                        {I18n.t("Send feedback")}
+                    </button>
+                {/snippet}
+            </SettingRow>
+        </div>
+    {/if}
 
     <div class="rad-card">
         <SettingRow label={headline} note={detail}>
@@ -187,19 +214,22 @@
         <div class="rad-card__head">{I18n.t("Diagnostics and privacy")}</div>
 
         <SettingRow
-            label={I18n.t("Send anonymous usage and crash reports")}
-            note={I18n.t(
-                "Anonymous usage statistics and crash reports help us improve the app. No personal data is sent.",
-            )}
+            label={I18n.t("Send anonymous usage")}
+            note={I18n.t("Helps us improve the app. Crash and error reports are always sent.")}
         >
             {#snippet control()}
                 <Toggle
                     checked={telemetry}
-                    label={I18n.t("Send anonymous usage and crash reports")}
+                    label={I18n.t("Send anonymous usage")}
                     onchange={() => void about.handleTelemetryToggle()}
                 />
             {/snippet}
         </SettingRow>
+        {#if telemetryError}
+            <div class="rad-callout" role="alert">
+                <span>{telemetryError}</span>
+            </div>
+        {/if}
 
         <SettingRow
             label={I18n.t("Platform ID")}
@@ -278,17 +308,16 @@
 
     <div class="rad-link-grid">
         {#each about.links as link (link.url)}
-            <button class="rad-link-card" onclick={() => void copy(link.url)}>
+            <button class="rad-link-card" onclick={() => about.openLink(link.url)}>
                 {link.title}
                 <Icon name="ext" />
             </button>
         {/each}
-        <button
-            class="rad-link-card"
-            onclick={() => void copy("https://www.bedrockvoicechat.com/wiki/")}
-        >
+        <button class="rad-link-card" onclick={() => about.openLink(HelpLinks.WIKI)}>
             {I18n.t("Wiki")}
             <Icon name="ext" />
         </button>
     </div>
 </div>
+
+<FeedbackDialog open={feedbackOpen} onclose={() => (feedbackOpen = false)} />

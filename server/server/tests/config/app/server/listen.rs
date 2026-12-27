@@ -119,3 +119,77 @@ fn the_default_listen_address_is_dual_stack() {
 fn the_fallback_listen_address_is_the_ipv4_wildcard() {
     assert_eq!(Server::FALLBACK_LISTEN, "0.0.0.0");
 }
+
+// The peer endpoint follows `listen` onto loopback, so a server kept on this machine opens
+// nothing on the network.
+#[test]
+fn a_loopback_listen_address_keeps_the_peer_endpoint_on_loopback() {
+    for (listen, expected) in [
+        ("127.0.0.1", "127.0.0.1"),
+        ("127.0.0.5", "127.0.0.5"),
+        ("::1", "::1"),
+        ("[::1]", "::1"),
+    ] {
+        let mut config = Server::default();
+        config.listen = listen.to_string();
+
+        assert_eq!(
+            config.peer_bind_address(),
+            Some(expected.parse().unwrap()),
+            "listen = {listen}"
+        );
+    }
+}
+
+#[test]
+fn any_other_listen_address_leaves_the_peer_endpoint_as_it_is() {
+    for listen in [
+        "0.0.0.0",
+        "::",
+        "[::]",
+        "192.168.1.20",
+        "fd00::20",
+        "voice.example",
+    ] {
+        let mut config = Server::default();
+        config.listen = listen.to_string();
+
+        assert_eq!(config.peer_bind_address(), None, "listen = {listen}");
+    }
+}
+
+// A failed bind on a loopback address must stop the start rather than retry on the
+// wildcard.
+#[test]
+fn a_loopback_listen_address_has_no_quic_fallback() {
+    for listen in ["127.0.0.1", "::1", "[::1]"] {
+        let mut config = Server::default();
+        config.listen = listen.to_string();
+
+        assert_eq!(config.quic_fallback_addr(8443), None, "listen = {listen}");
+    }
+
+    for listen in ["0.0.0.0", "::", "192.168.1.20"] {
+        let mut config = Server::default();
+        config.listen = listen.to_string();
+
+        assert_eq!(
+            config.quic_fallback_addr(8443).as_deref(),
+            Some("0.0.0.0:8443"),
+            "listen = {listen}"
+        );
+    }
+}
+
+// With no registry to ask, a peer link is minted without waiting on one.
+#[test]
+fn a_loopback_listen_address_asks_no_registry_for_its_public_address() {
+    let registry = Some("registry-peer-link".to_string());
+
+    let mut config = Server::default();
+    config.listen = "127.0.0.1".to_string();
+    assert_eq!(config.peer_address_registry(registry.clone()), None);
+
+    config.listen = "::".to_string();
+    assert_eq!(config.peer_address_registry(registry.clone()), registry);
+}

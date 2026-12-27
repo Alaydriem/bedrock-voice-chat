@@ -47,9 +47,9 @@
             {/if}
         </div>
         <div class="rad-content-pane">
-            <span class="rad-label rad-rise" style="--d: 50">02 · Notifications</span>
+            <span class="rad-label rad-rise" style="--d: 50">03 · Notifications</span>
             <h2 class="rad-display rad-rise" style="--d: 120; margin-top: 12px; font-size: 2rem">
-                {I18n.t("Voice has to keep running")}<br /><b>when you switch to the game.</b>
+                {I18n.t("Keep voice chat running")}<br /><b>{I18n.t("while you play.")}</b>
             </h2>
             <!--
               The reason is the permission itself, not the alerts. Both platforms require
@@ -59,7 +59,7 @@
             -->
             <p class="rad-body rad-rise" style="--d: 210">
                 {I18n.t(
-                    "Android and iOS both require a notification to let an app hold the microphone in the background. Without it your voice cuts out the moment BVC leaves the screen — which is every moment you are actually playing.",
+                    "Android and iOS need a notification to keep voice chat on while you are in Minecraft.",
                 )}
             </p>
 
@@ -69,9 +69,7 @@
                         >{I18n.t("Notification access was refused")}</span
                     >
                     <span class="rad-choice__note">
-                        {I18n.t(
-                            "Grant it in your system settings, then come back and try again. Voice cannot survive leaving the screen without it.",
-                        )}
+                        {I18n.t("Allow it in your system settings, then try again.")}
                     </span>
                 </div>
                 <div class="rad-rise" style="--d: 340; margin-top: 18px">
@@ -86,7 +84,7 @@
                             <span class="rad-choice__title">{I18n.t("Allow notifications")}</span>
                             <span class="rad-choice__note">
                                 {I18n.t(
-                                    "One quiet ongoing notification while you are in a session, plus people arriving and channels you are part of.",
+                                    "You get one silent notification during a voice session, and alerts for players who join and for your channels.",
                                 )}
                             </span>
                         </span>
@@ -98,7 +96,7 @@
     </div>
 
     {#snippet footbar()}
-        <span class="rad-label">{I18n.t("Required · background audio depends on it")}</span>
+        <span class="rad-label">{I18n.t("Required for voice chat in the background")}</span>
         <span class="rad-label">{I18n.t("Devices come next")}</span>
     {/snippet}
 </RadScreen>

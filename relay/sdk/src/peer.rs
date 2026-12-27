@@ -39,6 +39,7 @@ impl BvcPeer {
             peerlink: config.peerlink,
             worlds: config.worlds,
             inbox_capacity: config.inbox_capacity.max(1) as usize,
+            local_address: None,
         })
         .await
         .map_err(|e| SdkError::Open {

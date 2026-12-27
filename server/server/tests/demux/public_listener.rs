@@ -34,6 +34,10 @@ async fn it_binds_straight_after_a_request_served_by_the_preflight_responder() {
 // The default `server.listen` is `::`. Windows leaves IPV6_V6ONLY on for a plain bind, which
 // would refuse an IPv4 peer.
 #[tokio::test]
+#[cfg_attr(
+    all(windows, not(ci_build)),
+    ignore = "opens a wildcard address: runs in CI, or set CI=true"
+)]
 async fn a_wildcard_ipv6_listener_accepts_an_ipv4_peer() {
     if TcpListener::bind("[::1]:0").is_err() {
         return;

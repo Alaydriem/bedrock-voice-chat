@@ -1,4 +1,4 @@
-use std::net::SocketAddr;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::time::Duration;
 
 use iroh::endpoint::presets::Minimal;
@@ -62,21 +62,34 @@ impl PeerEndpoint {
         port: Option<u16>,
         alpns: Vec<Vec<u8>>,
     ) -> Result<Self, PeerError> {
+        Self::bind_at(identity, None, port, alpns).await
+    }
+
+    /// `bind_with_alpns` on a local address the caller chose.
+    ///
+    /// A named address is the only socket this endpoint opens, so a loopback address
+    /// keeps the node off the network. `None` leaves the choice of address as it is for
+    /// a caller that says nothing: every interface.
+    pub async fn bind_at(
+        identity: &NodeIdentity,
+        address: Option<IpAddr>,
+        port: Option<u16>,
+        alpns: Vec<Vec<u8>>,
+    ) -> Result<Self, PeerError> {
         let mut builder = Endpoint::builder(Minimal)
             .secret_key(identity.secret_key().clone())
             .alpns(alpns);
 
-        if let Some(port) = port {
-            // The builder arrives pre-configured with an unspecified-address IPv4
-            // socket, and `bind_addr` adds rather than replaces. Clearing first is
-            // what makes this the only socket, and therefore the only port a ticket
-            // can advertise.
+        if address.is_some() || port.is_some() {
+            // The builder arrives pre-configured with unspecified-address sockets, and
+            // `bind_addr` adds rather than replaces. Clearing first is what makes this
+            // the only socket, and therefore the only port a ticket can advertise.
             builder = builder
                 .clear_ip_transports()
-                .bind_addr(std::net::SocketAddr::from((
-                    std::net::Ipv4Addr::UNSPECIFIED,
-                    port,
-                )))
+                .bind_addr(SocketAddr::new(
+                    address.unwrap_or(Ipv4Addr::UNSPECIFIED.into()),
+                    port.unwrap_or(0),
+                ))
                 .map_err(|e| PeerError::Bind(e.to_string()))?;
         }
 
@@ -169,10 +182,13 @@ impl PeerEndpoint {
         let mut addr = addr;
 
         for socket in self.endpoint.bound_sockets() {
-            addr = addr.with_ip_addr(std::net::SocketAddr::new(
-                std::net::Ipv4Addr::LOCALHOST.into(),
-                socket.port(),
-            ));
+            // A socket on a named address is reachable at that address and no other.
+            let ip = if socket.ip().is_unspecified() {
+                Ipv4Addr::LOCALHOST.into()
+            } else {
+                socket.ip()
+            };
+            addr = addr.with_ip_addr(SocketAddr::new(ip, socket.port()));
         }
 
         addr

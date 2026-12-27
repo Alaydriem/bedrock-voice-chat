@@ -27,7 +27,10 @@ pub async fn relay_peerlink(
     let plane = plane.inner().as_ref().ok_or(Status::NotFound)?;
 
     let peerlink = plane
-        .ticket_observed(crate::config::Registry::peerlink(), config.peer_port)
+        .ticket_observed(
+            config.peer_address_registry(crate::config::Registry::peerlink()),
+            config.peer_port,
+        )
         .await
         .map_err(|e| {
             curia::error!("relay_peerlink: minting a ticket failed: {}", e);

@@ -11,4 +11,7 @@ pub struct SessionConfig {
     pub peerlink: String,
     pub worlds: Vec<String>,
     pub inbox_capacity: usize,
+    // The local address the session's socket opens on. `None` is every interface, which a
+    // peer on another host needs.
+    pub local_address: Option<std::net::IpAddr>,
 }

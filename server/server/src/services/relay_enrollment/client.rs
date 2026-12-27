@@ -30,7 +30,18 @@ impl RelayEnrollmentClient {
         registry: EndpointAddr,
         port: Option<u16>,
     ) -> Result<Arc<Self>, EnrollmentError> {
-        let endpoint = PeerEndpoint::bind_with_alpns(identity, port, vec![Self::ALPN.to_vec()])
+        Self::new_at(identity, registry, None, port).await
+    }
+
+    // `new` on a local address the caller chose. The registry is normally across the
+    // internet, so the server's `listen` address does not decide this one.
+    pub async fn new_at(
+        identity: &NodeIdentity,
+        registry: EndpointAddr,
+        address: Option<std::net::IpAddr>,
+        port: Option<u16>,
+    ) -> Result<Arc<Self>, EnrollmentError> {
+        let endpoint = PeerEndpoint::bind_at(identity, address, port, vec![Self::ALPN.to_vec()])
             .await
             .map_err(|e| EnrollmentError::Connect(e.to_string()))?;
 

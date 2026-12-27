@@ -338,19 +338,21 @@ impl EmbeddedServer {
     }
 
     /// Stop this server and boot another from the same config: the same data directory,
-    /// database, HTTPS port and QUIC port. Everything the first one stored in the database is
-    /// still there.
+    /// database and HTTPS port. Everything the first one stored in the database is still
+    /// there.
     ///
-    /// The peer endpoint and transfer listener take new UDP ports. The stopped server's
-    /// runtime threads outlive `bvc_server_destroy` and keep those two sockets, so rebinding
-    /// them fails. No client is told either port.
+    /// The QUIC, peer and transfer listeners take new UDP ports. The stopped server's
+    /// runtime threads outlive `bvc_server_destroy` and keep those sockets, so rebinding
+    /// them fails: a loopback listen has no fallback address. A client reads the new QUIC
+    /// port from `/api/config`.
     pub async fn restart(self) -> EmbeddedServer {
         let lib = self.lib.clone();
         let rocket_port = self.rocket_port;
-        let quic_port = self.quic_port;
+        let quic_port = Self::free_port_udp();
         let certs_path = self.certs_path.clone();
         let mut config: serde_json::Value =
             serde_json::from_str(&self.config_json).expect("the config is valid JSON");
+        config["server"]["quic_port"] = json!(quic_port);
         config["server"]["peer_port"] = json!(Self::free_port_udp());
         config["server"]["bedrock"]["transfer_port"] = json!(Self::free_port_udp());
         let config_json = config.to_string();

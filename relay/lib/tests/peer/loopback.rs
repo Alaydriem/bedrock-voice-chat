@@ -52,6 +52,10 @@ fn frame() -> VoiceFrame {
 // ticket is the only thing it is given, so the ticket has to be enough on its
 // own — which is true only because it carries direct addresses.
 #[tokio::test]
+#[cfg_attr(
+    all(windows, not(ci_build)),
+    ignore = "opens a wildcard address: runs in CI, or set CI=true"
+)]
 async fn a_ticket_reaches_a_peer_on_the_same_host_without_a_relay() {
     let a_dir = TempDir::new().expect("tempdir");
     let b_dir = TempDir::new().expect("tempdir");

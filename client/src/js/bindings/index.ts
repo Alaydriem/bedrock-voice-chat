@@ -154,5 +154,6 @@ export type { VoiceMode } from './VoiceMode';
 export type { VoiceModeEvent } from './VoiceModeEvent';
 export type { VoiceRoster } from './VoiceRoster';
 export type { VoiceRuntimeState } from './VoiceRuntimeState';
+export type { WebErrorReport } from './WebErrorReport';
 export type { WebSocketClientInfo } from './WebSocketClientInfo';
 export type { WebsocketTicketResponse } from './WebsocketTicketResponse';

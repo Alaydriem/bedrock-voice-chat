@@ -25,7 +25,7 @@ describe("MicrophoneScreen", () => {
     it("says what it wants and why before asking for it", () => {
         render(MicrophoneScreen, { props: props() });
         expect(screen.getByText(/your microphone\./i)).toBeInTheDocument();
-        expect(screen.getByText(/nothing is recorded/i)).toBeInTheDocument();
+        expect(screen.getByText(/so that other players can hear you/i)).toBeInTheDocument();
     });
 
     it("asks only when the user chooses to", async () => {

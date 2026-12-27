@@ -13,6 +13,17 @@ describe("GateScreen", () => {
         expect(screen.getByText(/is a bvc server already set up/i)).toBeInTheDocument();
     });
 
+    it("says what BVC needs before asking", () => {
+        const { container } = render(GateScreen, {
+            props: { ...base, onhaveserver: vi.fn(), onnoserver: vi.fn() },
+        });
+        expect(container.textContent).toMatch(
+            /Minecraft server or a Realm, plus BVC server\. Bedrock Voice Chat does not run on local worlds\./,
+        );
+        expect(container.textContent).not.toMatch(/supported/i);
+        expect(screen.getAllByRole("button")).toHaveLength(3);
+    });
+
     it("routes someone with an address to sign in", async () => {
         const onhaveserver = vi.fn();
         render(GateScreen, { props: { ...base, onhaveserver, onnoserver: vi.fn() } });

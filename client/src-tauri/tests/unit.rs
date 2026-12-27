@@ -18,4 +18,5 @@ mod logging;
 mod network;
 mod platform;
 mod players;
+mod reporting;
 mod websocket;

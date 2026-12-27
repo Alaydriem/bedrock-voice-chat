@@ -6,7 +6,7 @@
 
 <a href="https://www.youtube.com/@Alaydriem"><img src="https://img.shields.io/youtube/channel/subscribers/UCXgqRZv7bHsKzwYBrtA9DFA?label=Youtube%20Subscribers&logo=Alaydriem&style=flat-square" width="140"/></a>
 
-<a href="https://discord.gg/MAHckcEATj"><img src="https://raw.githubusercontent.com/Alaydriem/bedrock-voice-chat/master/client/static/images/app-logo-transparent.png" width="140"/></a>
+<a href="https://discord.gg/CdtchD5zxr"><img src="https://raw.githubusercontent.com/Alaydriem/bedrock-voice-chat/master/client/static/images/app-logo-transparent.png" width="140"/></a>
 
   <p>
     <strong>A High Performance, Low Latency, Secure Voice Chat server for Minecraft Bedrock Dedicated Servers</strong><br /><br />
@@ -54,7 +54,7 @@ Supporters and Sponsors like you make projects like Bedrock Voice Chat possible,
 Bedrock Voice Chat has 3 components
 
 1. A BDS behavior pack (or Java mod) you install on your server that connects to -
-2. A Bedrock Voice Chat Server you need to host and maintain that ties position data and audio data together
+2. BVC server, which you need to host and maintain that ties position data and audio data together
 3. And a native client for Windows, iOS, and Android.
 
 All 3 components are mandatory. Be sure to checkout the Wiki for more information: https://www.bedrockvoicechat.com/wiki
@@ -156,7 +156,7 @@ of whatever java is first on `PATH`.
 
 ## Telemetry & Metrics
 
-The Bedrock Voice Chat server exposes operational metrics and, optionally, sends anonymous aggregate usage data.
+BVC server exposes operational metrics and, optionally, sends anonymous aggregate usage data.
 
 - **Local metrics (always on):**
   - **Prometheus** — scrape `GET /metrics` (served on the same port as the HTTP API).

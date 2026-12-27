@@ -18,7 +18,7 @@ export default class InviteMessage {
             I18n.t("Hey — I'd like to use proximity voice chat on our Minecraft world."),
             "",
             I18n.t(
-                "It's a one-time setup on your side: run the BVC server on any machine you control, and add a small mod to the world. The guide walks through both:",
+                "It's a one-time setup on your side: run BVC server on any machine you control, and add a small mod to the world. The guide walks through both:",
             ),
             "https://bedrockvoicechat.com/wiki",
             "",

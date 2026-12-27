@@ -64,6 +64,7 @@ async fn ca_migration_beta28_client_moves_to_the_root_and_connects_without_the_b
             &fixture.legacy_ca,
             &legacy_cert,
             &legacy_key,
+            None,
             Duration::from_secs(20),
         )
         .expect("the legacy credentials are stored");
@@ -100,18 +101,23 @@ async fn ca_migration_beta28_client_moves_to_the_root_and_connects_without_the_b
         .reconnect(Duration::from_secs(30))
         .expect("the refreshed credentials connect with no bridge");
 
+    // The old root cannot verify the config fetch, so the client dials the stored port. It
+    // has to be the restarted listener's for the refusal below to come from that listener.
     client
         .seed_credentials(
             &fixture.legacy_ca,
             &legacy_cert,
             &legacy_key,
+            Some(server.quic_port()),
             Duration::from_secs(20),
         )
         .expect("the legacy credentials are stored again");
     let refused = client.reconnect(Duration::from_secs(60));
+    let refusal =
+        refused.expect_err("the P-256 credentials are refused once the bridge is retired");
     assert!(
-        refused.is_err(),
-        "the P-256 credentials are refused once the bridge is retired"
+        refusal.starts_with("QUIC_FAIL: Certificate"),
+        "the listener answers and the handshake fails on the certificate: {refusal}"
     );
 
     client.shutdown();

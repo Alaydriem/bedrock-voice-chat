@@ -66,6 +66,7 @@ impl Connector {
         certificate_ca: String,
         certificate: String,
         certificate_key: String,
+        quic_port: Option<u16>,
     ) -> Result<(), String> {
         let seeded = {
             let keyring = handle.state::<Mutex<crate::keyring::KeyringService>>();
@@ -76,6 +77,9 @@ impl Connector {
             seeded.certificate_ca = certificate_ca;
             seeded.certificate = certificate;
             seeded.certificate_key = certificate_key;
+            if let Some(port) = quic_port {
+                seeded.quic_connect_string = port.to_string();
+            }
             keyring
                 .store_credentials(server, &seeded)
                 .map_err(|e| e.to_string())?;

@@ -108,6 +108,7 @@ async fn bridged(granted: &[&str]) -> Bridged {
         }),
         Arc::clone(&speakers),
         None,
+        Some(std::net::Ipv4Addr::LOCALHOST.into()),
     )
     .await
     .expect("bind server plane");
