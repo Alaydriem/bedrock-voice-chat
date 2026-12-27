@@ -7,6 +7,7 @@ pub mod spatial_render_settings;
 pub mod spatial_source;
 mod stream;
 
+pub use bwav::{BwavRenderError, TimeReference};
 pub use mixer::TrackMixer;
 pub use naming::ExportNaming;
 pub use settings_provenance::SettingsProvenance;
