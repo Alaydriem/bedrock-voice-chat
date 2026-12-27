@@ -6,7 +6,7 @@ sidebar:
   order: 5
 ---
 
-The Bedrock Voice Chat server has an HTTP API for authentication, configuration, player positions, and administration.
+BVC server has an HTTP API for authentication, configuration, player positions, and administration.
 
 ## Reference
 

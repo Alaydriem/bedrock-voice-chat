@@ -62,8 +62,8 @@ const RULES = [
   },
   {
     id: 'the-bvc-server',
-    hint: 'Write "BVC server", without "the". A possessive or a compound ("the BVC server log") is fine.',
-    re: /\bthe BVC server\b(?!['’]s|\s+(log|logs|terminal|directory|address|URL|config|configuration)\b)/gi,
+    hint: 'Write "BVC server", without "the" and not "Bedrock Voice Chat server". A possessive or a compound ("the BVC server log") is fine.',
+    re: /\bBedrock Voice Chat servers?\b|\bthe BVC server\b(?!['’]s|\s+(log|logs|terminal|directory|address|URL|config|configuration|executable)\b)/gi,
   },
   {
     id: 'filler',

@@ -6,7 +6,7 @@ sidebar:
   order: 4
 ---
 
-The Bedrock Voice Chat server executable is also a command-line tool. Use it to manage identities, users and permissions on the local server or on a remote server.
+The BVC server executable is also a command-line tool. Use it to manage identities, users and permissions on the local server or on a remote server.
 
 Available since beta.11.
 
