@@ -11,6 +11,7 @@ pub mod config;
 pub mod control;
 pub mod discord;
 pub mod events;
+pub mod feedback;
 pub mod game;
 pub mod group_key;
 pub mod i18n;
@@ -40,6 +41,7 @@ pub use audio::{
 };
 pub use discord::DiscordLinkStatus;
 pub use events::DeepLink;
+pub use feedback::FeedbackKind;
 pub use game::{Coordinate, Game, GameData, Orientation, Player, UploaderIdentity};
 pub use i18n::{LanguagePack, LocaleNegotiator, PackEntry};
 pub use network::ConnectionHealth;

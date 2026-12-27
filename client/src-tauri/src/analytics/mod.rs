@@ -9,7 +9,7 @@ pub mod posthog;
 pub mod provider;
 pub mod sentry;
 pub mod service;
-pub mod usage_switch;
+pub mod telemetry_preference;
 
 pub use context::AnalyticsContext;
 pub use device::DeviceProbe;
@@ -19,4 +19,4 @@ pub use platform_id::PlatformId;
 pub use player_identity::PlayerIdentity;
 pub use provider::{AnalyticsProvider, AnalyticsProviderType};
 pub use service::AnalyticsService;
-pub use usage_switch::UsageSwitch;
+pub use telemetry_preference::TelemetryPreference;

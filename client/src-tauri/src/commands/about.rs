@@ -9,7 +9,7 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_store::StoreExt;
 
 use crate::analytics::sentry::SentryEnricher;
-use crate::analytics::{AnalyticsService, PlatformId, UsageSwitch};
+use crate::analytics::{AnalyticsService, PlatformId, TelemetryPreference};
 use crate::commands::env::get_variant;
 use crate::feature_flags::FeatureFlagService;
 use crate::logging::Telemetry;
@@ -37,9 +37,9 @@ pub(crate) async fn get_telemetry(telemetry: State<'_, Arc<Telemetry>>) -> Resul
 pub(crate) async fn set_telemetry(
     value: bool,
     app_handle: tauri::AppHandle,
-    usage: State<'_, UsageSwitch>,
+    preference: State<'_, TelemetryPreference>,
 ) -> Result<(), String> {
-    usage
+    preference
         .choose(value, || {
             // Taken from the app handle: the one in AppState waits behind server requests.
             let store = app_handle

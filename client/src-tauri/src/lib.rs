@@ -836,7 +836,7 @@ pub fn run() {
                 }
             });
 
-            app.manage(analytics::UsageSwitch::new(analytics_service.clone()));
+            app.manage(analytics::TelemetryPreference::new(analytics_service.clone()));
             app.manage(analytics_service);
 
             let handle = app.handle().clone();

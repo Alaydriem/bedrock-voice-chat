@@ -63,6 +63,7 @@ export type { EntitlementState } from './EntitlementState';
 export type { ExportFailure } from './ExportFailure';
 export type { ExportOutcome } from './ExportOutcome';
 export type { ExportProgress } from './ExportProgress';
+export type { FeedbackKind } from './FeedbackKind';
 export type { Game } from './Game';
 export type { GamerpicResponse } from './GamerpicResponse';
 export type { HealthPush } from './HealthPush';

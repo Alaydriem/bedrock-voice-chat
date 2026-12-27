@@ -1,7 +1,7 @@
 <script lang="ts">
     import { tick } from "svelte";
     import { I18n } from "#lib/i18n/index.js";
-    import type { FeedbackKind } from "../../js/app/feedback/FeedbackKind";
+    import type { FeedbackKind } from "../../js/bindings/FeedbackKind";
     import { FeedbackManager } from "../../js/app/feedback/FeedbackManager";
 
     interface Props {

@@ -3,13 +3,13 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 
 // Applies the person's answer about usage data.
-pub struct UsageSwitch {
+pub struct TelemetryPreference {
     analytics: Arc<AnalyticsService>,
     // A lock of its own, so that an answer never waits behind a server request.
     turn: Mutex<()>,
 }
 
-impl UsageSwitch {
+impl TelemetryPreference {
     pub fn new(analytics: Arc<AnalyticsService>) -> Self {
         Self {
             analytics,

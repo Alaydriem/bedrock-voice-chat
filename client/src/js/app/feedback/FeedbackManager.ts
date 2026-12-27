@@ -1,6 +1,6 @@
 import { sendFeedback } from "@sentry/browser";
 import { SentryManager } from "../../sentry";
-import type { FeedbackKind } from "./FeedbackKind";
+import type { FeedbackKind } from "../../bindings/FeedbackKind";
 
 export class FeedbackManager {
     /**
