@@ -1,30 +1,26 @@
 ---
-title: LAN and local worlds
-description: Why BVC does not work on LAN, locally hosted, or single-player worlds.
+title: Local worlds
+description: Bedrock Voice Chat does not run on local worlds. Move your world to a server or a Realm.
 sidebar:
-  label: LAN and local worlds
+  label: Local worlds
   order: 7
 ---
 
-Bedrock Voice Chat does not work locally hosted worlds.
+Bedrock Voice Chat does not run on local worlds. A local world is a single-player or LAN world that you open in the game.
 
-### Bedrock Voice Chat Connect
+## Move to a server or a Realm
 
-Realms and hosts without `@minecraft/server-net` use Bedrock Voice Chat Connect. Connect does not work with LAN worlds.
+1. Choose where your world runs.
+   - **Bedrock server:** download Bedrock Dedicated Server (BDS) and start it with your world. BDS can run on the same computer as your game.
+   - **Java server:** start a Java server with your world.
+   - **Realm (Bedrock):** follow every step in [Realms](/wiki/server/realms/). It uses the no-net Addon and Bedrock Voice Chat Connect.
+2. On a server, install the Addon or mod. See [Running a server](/wiki/server/).
+3. Run BVC server on a host that players can reach.
+4. Install the BVC app on the device of each player. See [Downloads](/wiki/start/downloads/).
 
-You can upload a world with the Addon to a Realm or a no-net host. Connect then sends the data from that Addon to BVC. You cannot upload a world to a LAN host. No Addon runs on a LAN world.
-
-## Use Bedrock Dedicated Server
-
-Download Bedrock Dedicated Server (BDS) and start it. It can run on the computer that hosted the LAN world.
-
-You need:
-
-1. A **Bedrock Dedicated Server** or a **Java server**. See [Running a server](/wiki/server/).
-2. The **BVC server**, on a host that players can reach.
-3. The **BVC app** on the device of each player.
-
-A local Bedrock Dedicated Server does not stop working after a Minecraft update. You choose when to update it.
+:::tip
+A Minecraft update does not stop voice chat on a Bedrock Dedicated Server. You choose when to update it.
+:::
 
 ## Future support
 

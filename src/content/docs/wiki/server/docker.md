@@ -6,7 +6,7 @@ sidebar:
   order: 5
 ---
 
-Bedrock Voice Chat server ships as a container image at `ghcr.io/alaydriem/bedrock-voice-chat/server`, built for amd64 and arm64.
+BVC server ships as a container image at `ghcr.io/alaydriem/bedrock-voice-chat/server`, built for amd64 and arm64.
 
 ## Compose
 

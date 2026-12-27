@@ -6,7 +6,7 @@ sidebar:
   order: 11
 ---
 
-Bedrock Voice Chat server has health endpoints, Prometheus metrics, and structured logs for monitoring a deployment.
+BVC server has health endpoints, Prometheus metrics, and structured logs for monitoring a deployment.
 
 ## Health endpoints
 

@@ -62,8 +62,8 @@ export const en = {
         cta: { label: 'Download for Windows', href: '#download' },
       },
       operator: {
-        heading: { lead: 'Five minutes, and', strong: 'your world has voice.' },
-        lead: "Add one addon to your world and run one binary next to your server. It's free, you host it yourself, and the source is public, and your world files stay exactly as they are.",
+        heading: { lead: 'Add voice to', strong: 'your server or Realm.' },
+        lead: "Add one addon to your world and run one binary next to your server. It's free, you host it yourself, and the source is public.",
         cta: { label: 'Read the install guide', href: '/wiki/server/' },
       },
       creator: {
@@ -96,8 +96,8 @@ export const en = {
   capabilities: {
     compatibility: {
       eyebrow: 'Compatibility',
-      heading: { lead: 'It works with', strong: 'the world you already have.' },
-      body: "Install the Bedrock Addon for your world or Aternos Server, the no-net Addon for your Realm, or the Java mod/plugin for Fabric or PaperMC.",
+      heading: { lead: 'It works with', strong: 'your server or Realm.' },
+      body: "Install the Bedrock Addon for your Bedrock Dedicated Server or Aternos server, the no-net Addon for your Realm, or the Java mod/plugin for Fabric or PaperMC.",
       facts: [
         'Bedrock Dedicated Server, Aternos, and any host you control',
         'Realms works through the client.',
@@ -174,7 +174,7 @@ export const en = {
       },
       {
         title: 'Setting up a server',
-        blurb: 'Learn how to setup Bedrock Voice Chat Server and install the addon to your world.',
+        blurb: 'Learn how to set up BVC server and install the addon to your world.',
         kind: 'Setup guide',
       },
     ],
@@ -333,7 +333,7 @@ export const en = {
     heading: { lead: 'Five minutes,', strong: 'start to finish.' },
     steps: [
       {
-        title: 'Run Bedrock Voice Chat Server',
+        title: 'Run BVC server',
         detail:
           'Run a single docker command and be up and running in minutes.',
         time: '~5 min',
@@ -415,7 +415,7 @@ export const en = {
       },
       {
         q: 'Does it run on Aternos?',
-        a: 'Yes, when paired with BVC server',
+        a: 'Yes. You run BVC server on your own machine, and you need a domain name.',
         link: { label: 'Aternos Install Guide', href: 'https://www.bedrockvoicechat.com/wiki/server/aternos/' },
       },
       {
@@ -429,7 +429,7 @@ export const en = {
       },
       {
         q: 'Do I need to run a server?',
-        a: "Yes. Bedrock Voice Chat server is an essential component of BVC that enables voice chat to work. Setup takes less than 5 minutes.",
+        a: "Yes. BVC server is an essential component of BVC that enables voice chat to work. Setup takes less than 5 minutes.",
         link: { label: 'Install guide', href: '/wiki/server/' },
       },
       {
