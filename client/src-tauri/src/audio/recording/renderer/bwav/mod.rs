@@ -2,9 +2,15 @@ use crate::audio::recording::renderer::stream::mixed::MixedPcmTrack;
 use crate::audio::recording::renderer::{AudioRenderer, PcmChunk, PcmStream, SessionInfo};
 use async_trait::async_trait;
 use bwavfile::{Bext, WaveFmt, WaveWriter};
-use chrono::{DateTime, Datelike, Local, TimeZone};
+use chrono::{DateTime, Local};
 use std::path::Path;
 use tauri_plugin_curia::curia;
+
+mod render_error;
+mod time_reference;
+
+pub use render_error::BwavRenderError;
+pub use time_reference::TimeReference;
 
 /// BWav audio renderer that outputs PCM BWav files
 pub struct BwavRenderer {
@@ -38,12 +44,7 @@ impl BwavRenderer {
             .unwrap_or_else(|| Local::now().to_utc());
         let local_dt: DateTime<Local> = DateTime::from(dt);
 
-        // Calculate time_reference (samples since midnight)
-        let midnight = Local
-            .with_ymd_and_hms(local_dt.year(), local_dt.month(), local_dt.day(), 0, 0, 0)
-            .unwrap();
-        let seconds_since_midnight = (local_dt.timestamp() - midnight.timestamp()) as u64;
-        let time_reference = seconds_since_midnight * sample_rate as u64;
+        let time_reference = TimeReference::samples_since_midnight(&local_dt, sample_rate);
 
         Bext {
             description: format!("BVC Recording - {}", player_name),
@@ -121,7 +122,7 @@ impl AudioRenderer for BwavRenderer {
 
         let info = stream
             .info()
-            .ok_or_else(|| anyhow::anyhow!("No audio data found for the track"))?
+            .ok_or(BwavRenderError::NoAudio)?
             .clone();
 
         let format = if info.channels == 1 {
