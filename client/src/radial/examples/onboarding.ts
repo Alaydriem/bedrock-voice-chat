@@ -353,7 +353,7 @@ const flow = new StepFlow({
     captions: [
         "Four things worth knowing before you sign in",
         "Proximity keeps running underneath channels",
-        "No special hosting, no separate accounts",
+        "Needs a server or a Realm. No separate accounts",
         "Everything here works on desktop and phone",
     ],
     onStep: (step) => {
@@ -384,7 +384,7 @@ for (const button of document.querySelectorAll<HTMLElement>("[data-screen]")) {
 const INVITE_MESSAGE = [
     "Hey — I'd like to use proximity voice chat on our Minecraft world.",
     "",
-    "It's a one-time setup on your side: run the BVC server on any machine you control,",
+    "It's a one-time setup on your side: run BVC server on any machine you control,",
     "and add a small mod to the world. The guide walks through both:",
     "https://wiki.bedrockvoicechat.com/install",
     "",

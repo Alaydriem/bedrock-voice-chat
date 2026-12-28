@@ -3,6 +3,7 @@ use async_trait::async_trait;
 use crate::analytics::AnalyticsLevel;
 use crate::analytics::dtos::QueuedEvent;
 use crate::analytics::provider::AnalyticsProvider;
+use crate::logging::Telemetry;
 
 pub struct Provider;
 
@@ -43,24 +44,12 @@ impl AnalyticsProvider for Provider {
         });
     }
 
-    fn capture_message(&self, message: &str, level: AnalyticsLevel, tags: &[(String, String)]) {
-        sentry::with_scope(
-            |scope| {
-                for (k, v) in tags {
-                    scope.set_tag(k, v);
-                }
-            },
-            || {
-                sentry::capture_message(message, level.into());
-            },
-        );
-    }
-
     async fn send_batch(
         &self,
         _events: &[QueuedEvent],
         _install_id: &str,
         _session_id: &str,
+        _telemetry: &Telemetry,
     ) -> Result<(), anyhow::Error> {
         Ok(())
     }

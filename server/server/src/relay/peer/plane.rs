@@ -63,8 +63,12 @@ impl PeerPlane {
         // is a different one on every start — and this endpoint's port is part of
         // the ticket an operator pastes into the far side's config.
         port: Option<u16>,
+        // `Server::peer_bind_address`. `None` is every interface.
+        address: Option<std::net::IpAddr>,
     ) -> Result<Arc<Self>, PeerError> {
-        let endpoint = PeerEndpoint::bind_on(identity, port).await?;
+        let endpoint =
+            PeerEndpoint::bind_at(identity, address, port, vec![PeerEndpoint::ALPN.to_vec()])
+                .await?;
 
         Ok(Arc::new(Self {
             endpoint,

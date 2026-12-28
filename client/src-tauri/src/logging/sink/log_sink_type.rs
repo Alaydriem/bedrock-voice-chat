@@ -4,7 +4,7 @@ use tauri::Wry;
 use tauri_plugin_curia::curia::{Level, LogEvent, Sink};
 use tauri_plugin_curia::{ConsoleSink, FileSink, WebviewSink};
 
-use super::SentrySink;
+use crate::reporting::ReportHub;
 
 #[cfg(feature = "bedrock-protocol")]
 use super::BedrockSink;
@@ -14,8 +14,8 @@ pub enum LogSinkType {
     File(FileSink),
     #[allow(dead_code)]
     Webview(WebviewSink<Wry>),
-    // Arc so the same sink can be managed for the exit-time drain
-    Sentry(Arc<SentrySink>),
+    // Arc so the same hub can be managed for direct reports and the exit-time drain
+    Report(Arc<ReportHub>),
     #[cfg(feature = "bedrock-protocol")]
     Bedrock(BedrockSink),
 }
@@ -26,7 +26,7 @@ impl Sink for LogSinkType {
             Self::Console(s) => s.level(),
             Self::File(s) => s.level(),
             Self::Webview(s) => s.level(),
-            Self::Sentry(s) => s.level(),
+            Self::Report(s) => s.level(),
             #[cfg(feature = "bedrock-protocol")]
             Self::Bedrock(s) => s.level(),
         }
@@ -37,7 +37,7 @@ impl Sink for LogSinkType {
             Self::Console(s) => s.emit(event),
             Self::File(s) => s.emit(event),
             Self::Webview(s) => s.emit(event),
-            Self::Sentry(s) => s.emit(event),
+            Self::Report(s) => s.emit(event),
             #[cfg(feature = "bedrock-protocol")]
             Self::Bedrock(s) => s.emit(event),
         }

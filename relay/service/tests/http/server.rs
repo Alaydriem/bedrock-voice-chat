@@ -116,7 +116,7 @@ impl Running {
             hostname: name.to_string(),
             page_origin: "https://page.example".to_string(),
             port: 0,
-            bind: "::".to_string(),
+            bind: "127.0.0.1".to_string(),
             acme: Default::default(),
         }
     }
@@ -159,10 +159,14 @@ impl Running {
             .expect("a client")
     }
 
-    // The handle reports the bind address, which is the wildcard. A client has to be
-    // pointed at a loopback on that port instead — the wildcard is not connectable.
+    // The handle reports the bind address. A wildcard is not connectable, so a client is
+    // pointed at a loopback on that port instead.
     fn connect_addr(&self) -> SocketAddr {
-        SocketAddr::from((std::net::Ipv6Addr::LOCALHOST, self.addr.port()))
+        if self.addr.ip().is_unspecified() {
+            SocketAddr::from((std::net::Ipv6Addr::LOCALHOST, self.addr.port()))
+        } else {
+            self.addr
+        }
     }
 
     fn client_at(&self, ip: std::net::IpAddr) -> reqwest::Client {
@@ -330,8 +334,12 @@ async fn a_reloaded_certificate_keeps_tls13_only() {
 // connection refused that names nothing, and it looks identical to a server that never
 // started. Linux defaults the flag off, so this only ever breaks on some machines.
 #[tokio::test]
+#[cfg_attr(
+    all(windows, not(ci_build)),
+    ignore = "opens a wildcard address: runs in CI, or set CI=true"
+)]
 async fn an_ipv4_client_reaches_the_listener() {
-    let running = Running::start(SERVED_NAME).await;
+    let running = Running::start_bound(SERVED_NAME, "::").await;
 
     let over_v4 = reqwest::Client::builder()
         .add_root_certificate(
@@ -358,6 +366,10 @@ async fn an_ipv4_client_reaches_the_listener() {
 // `http.bind` is the override, and `0.0.0.0` has to mean IPv4 alone. Widening it back
 // to dual-stack would ignore an operator who deliberately kept the listener off IPv6.
 #[tokio::test]
+#[cfg_attr(
+    all(windows, not(ci_build)),
+    ignore = "opens a wildcard address: runs in CI, or set CI=true"
+)]
 async fn binding_ipv4_only_serves_ipv4_and_not_ipv6() {
     let running = Running::start_bound(SERVED_NAME, "0.0.0.0").await;
 

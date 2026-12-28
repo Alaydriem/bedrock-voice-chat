@@ -449,6 +449,7 @@ fn main() {
                             certificate_ca,
                             certificate,
                             certificate_key,
+                            quic_port,
                         }) => {
                             let server = connect_server.clone();
                             OpDriver::run(&stdin_handle, "seed_credentials", move |h| async move {
@@ -458,6 +459,7 @@ fn main() {
                                     certificate_ca,
                                     certificate,
                                     certificate_key,
+                                    quic_port,
                                 )
                                 .await
                             });

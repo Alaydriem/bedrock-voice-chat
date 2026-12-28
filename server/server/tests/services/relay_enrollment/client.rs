@@ -108,8 +108,9 @@ impl ScriptedRegistry {
         let registry_identity =
             NodeIdentity::load_or_create(registry_dir.path().to_str().expect("utf-8 path"))
                 .expect("identity");
-        let registry = PeerEndpoint::bind_with_alpns(
+        let registry = PeerEndpoint::bind_at(
             &registry_identity,
+            Some(std::net::Ipv4Addr::LOCALHOST.into()),
             None,
             vec![RelayEnrollmentClient::ALPN.to_vec()],
         )
@@ -142,9 +143,14 @@ impl ScriptedRegistry {
         let client_identity =
             NodeIdentity::load_or_create(client_dir.path().to_str().expect("utf-8 path"))
                 .expect("identity");
-        let client = RelayEnrollmentClient::new(&client_identity, addr, None)
-            .await
-            .expect("client");
+        let client = RelayEnrollmentClient::new_at(
+            &client_identity,
+            addr,
+            Some(std::net::Ipv4Addr::LOCALHOST.into()),
+            None,
+        )
+        .await
+        .expect("client");
 
         let seen = Arc::new(Mutex::new(None));
         let reply = client

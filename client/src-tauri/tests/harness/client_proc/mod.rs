@@ -650,6 +650,7 @@ impl ClientProc {
         certificate_ca: &str,
         certificate: &str,
         certificate_key: &str,
+        quic_port: Option<u16>,
         timeout: Duration,
     ) -> Result<(), String> {
         self.channel_op(
@@ -657,6 +658,7 @@ impl ClientProc {
                 certificate_ca: certificate_ca.to_string(),
                 certificate: certificate.to_string(),
                 certificate_key: certificate_key.to_string(),
+                quic_port,
             },
             "seed_credentials",
             timeout,

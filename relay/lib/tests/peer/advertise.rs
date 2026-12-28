@@ -7,7 +7,14 @@ use tempfile::TempDir;
 async fn endpoint(dir: &TempDir) -> PeerEndpoint {
     let identity =
         NodeIdentity::load_or_create(dir.path().to_str().expect("path")).expect("identity");
-    PeerEndpoint::bind(&identity).await.expect("bind")
+    PeerEndpoint::bind_at(
+        &identity,
+        Some(std::net::Ipv4Addr::LOCALHOST.into()),
+        None,
+        vec![PeerEndpoint::ALPN.to_vec()],
+    )
+    .await
+    .expect("bind")
 }
 
 // A server behind NAT sees only its LAN address, so the address it was observed at

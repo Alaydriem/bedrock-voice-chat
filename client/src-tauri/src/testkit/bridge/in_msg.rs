@@ -108,6 +108,9 @@ pub enum InMsg {
         certificate_ca: String,
         certificate: String,
         certificate_key: String,
+        // Replaces the stored QUIC port, which the client dials when the config fetch fails.
+        #[serde(default)]
+        quic_port: Option<u16>,
     },
     // Ask the server for its state through the production `refresh_server_state` command.
     // Replies with OutMsg::ServerStateRefreshed, or ChannelOpFailed under "refresh_server_state".

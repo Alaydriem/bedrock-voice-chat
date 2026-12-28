@@ -6,9 +6,10 @@ use tauri::async_runtime::Mutex;
 use tauri::{Manager, State};
 use tauri_plugin_curia::curia;
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_store::StoreExt;
 
 use crate::analytics::sentry::SentryEnricher;
-use crate::analytics::{AnalyticsService, PlatformId};
+use crate::analytics::{AnalyticsService, PlatformId, TelemetryPreference};
 use crate::commands::env::get_variant;
 use crate::feature_flags::FeatureFlagService;
 use crate::logging::Telemetry;
@@ -35,19 +36,33 @@ pub(crate) async fn get_telemetry(telemetry: State<'_, Arc<Telemetry>>) -> Resul
 #[tauri::command]
 pub(crate) async fn set_telemetry(
     value: bool,
-    telemetry: State<'_, Arc<Telemetry>>,
-    state: State<'_, Mutex<AppState>>,
+    app_handle: tauri::AppHandle,
+    preference: State<'_, TelemetryPreference>,
 ) -> Result<(), String> {
-    // SentrySink reads Telemetry live on every emit, so there is nothing else
-    // to flip here.
-    telemetry.set(value);
+    preference
+        .choose(value, || {
+            // Taken from the app handle: the one in AppState waits behind server requests.
+            let store = app_handle
+                .store("store.json")
+                .map_err(|e| format!("Failed to open the store: {}", e))?;
 
-    let store = state.lock().await.get_store().clone();
-    store.set("telemetry", value);
-    store
-        .save()
-        .map_err(|e| format!("Failed to save telemetry setting: {}", e))?;
-    Ok(())
+            let previous = store.get("telemetry");
+            store.set("telemetry", value);
+            store.save().map_err(|e| {
+                // The window reads the same store, so it must agree with the live switch. A
+                // "No" stays in both. A "Yes" that was not applied is taken out again.
+                if value {
+                    match previous {
+                        Some(previous) => store.set("telemetry", previous),
+                        None => {
+                            store.delete("telemetry");
+                        }
+                    }
+                }
+                format!("Failed to save telemetry setting: {}", e)
+            })
+        })
+        .await
 }
 
 #[tauri::command]

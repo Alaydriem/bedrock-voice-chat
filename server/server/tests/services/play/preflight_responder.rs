@@ -87,6 +87,10 @@ async fn the_port_is_free_after_stop() {
 // The default `server.listen` is `::`. Windows leaves IPV6_V6ONLY on for a plain bind, which
 // would refuse the IPv4 address the registry probes.
 #[tokio::test]
+#[cfg_attr(
+    all(windows, not(ci_build)),
+    ignore = "opens a wildcard address: runs in CI, or set CI=true"
+)]
 async fn a_wildcard_ipv6_listen_address_also_serves_ipv4() {
     if TcpListener::bind("[::1]:0").is_err() {
         return;

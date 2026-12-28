@@ -30,8 +30,8 @@ describe("NotificationsScreen", () => {
      */
     it("gives background audio as the reason", () => {
         render(NotificationsScreen, { props: props() });
-        expect(screen.getByText(/hold the microphone in the\s+background/i)).toBeInTheDocument();
-        expect(screen.getByText(/background audio depends on it/i)).toBeInTheDocument();
+        expect(screen.getByText(/need a notification to keep voice chat on/i)).toBeInTheDocument();
+        expect(screen.getByText(/required for voice chat in the background/i)).toBeInTheDocument();
     });
 
     it("asks only when the user chooses to", async () => {

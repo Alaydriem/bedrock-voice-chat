@@ -44,14 +44,12 @@
             <MicMeter level={LevelScale.fromRms(inputLevel)} speaking={gateOpen} {available} />
         </div>
         <div class="rad-content-pane rad-content-pane--top">
-            <span class="rad-label rad-rise" style="--d: 50">03 · Devices</span>
+            <span class="rad-label rad-rise" style="--d: 50">04 · Devices</span>
             <h2 class="rad-display rad-rise" style="--d: 120; margin-top: 12px; font-size: 2rem">
                 {I18n.t("Pick your microphone")}<br /><b>and where you listen.</b>
             </h2>
             <p class="rad-body rad-rise" style="--d: 210">
-                {I18n.t(
-                    "Both can be changed later in settings. Talk for a moment and the mark beside this fills out as your voice passes the noise gate.",
-                )}
+                {I18n.t("The sound wave grows when BVC hears you.")}
             </p>
 
             <div class="rad-rise" style="--d: 300; margin-top: 24px">
@@ -67,7 +65,7 @@
     </div>
 
     {#snippet footbar()}
-        <span class="rad-label">{I18n.t("Changeable any time in settings")}</span>
+        <span class="rad-label">{I18n.t("You can change these later in Settings")}</span>
         <button class="rad-btn rad-btn--lg rad-btn--primary" onclick={oncontinue}>
             {I18n.t("Finish setup")}
         </button>

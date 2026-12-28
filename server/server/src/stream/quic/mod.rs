@@ -225,14 +225,17 @@ impl StreamTrait for QuicServerManager {
         // A failed v6 bind means the host has no IPv6 stack. Falling back keeps
         // those installs serving IPv4 across an upgrade instead of failing to
         // start, at the cost of being unreachable for IPv6-only clients — which is
-        // what the warning says out loud.
+        // what the warning says out loud. A loopback listen has no fallback and fails.
         let (server, bind_addr) = match self.build_endpoint(&preferred).await {
             Ok(server) => (server, preferred),
             Err(e) => {
-                let fallback = format!(
-                    "{}:{}",
-                    crate::config::Server::FALLBACK_LISTEN, self.config.server.quic_port
-                );
+                let Some(fallback) = self
+                    .config
+                    .server
+                    .quic_fallback_addr(self.config.server.quic_port)
+                else {
+                    return Err(e.into());
+                };
                 curia::warn!(
                     "QUIC bind to {} failed ({}); falling back to {}. IPv6-only clients cannot reach this server.",
                     preferred,

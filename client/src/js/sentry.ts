@@ -4,6 +4,8 @@ import type { AppInfo } from "./bindings/AppInfo";
 import type { DeviceInfo } from "./bindings/DeviceInfo";
 
 export class SentryManager {
+    private static initialized = false;
+
     static initialize(): void {
         const dsn = import.meta.env.SENTRY_DSN as string | undefined;
         if (!dsn) return;
@@ -11,18 +13,40 @@ export class SentryManager {
         Sentry.init({
             dsn,
             environment: import.meta.env.MODE,
+            // Session counts are usage data, and the SDK would send them without asking.
+            integrations: (defaults) => defaults.filter((i) => i.name !== "BrowserSession"),
+            // Control labels and console text can hold gamertags and server names.
+            beforeBreadcrumb: (breadcrumb) =>
+                breadcrumb.category?.startsWith("ui.") || breadcrumb.category === "console"
+                    ? null
+                    : breadcrumb,
         });
+        SentryManager.initialized = true;
 
         void SentryManager.applyAppInfoTags();
         void SentryManager.applyIdentity();
     }
 
+    /** Whether reports can be sent: a DSN is set and `initialize` has run. */
+    static isAvailable(): boolean {
+        return SentryManager.initialized;
+    }
+
     /**
      * A condition worth counting in the field, from code that recovered and has nothing
      * to throw. No-op until `initialize` has run, which mirrors every other capture.
+     *
+     * A captured message is usage data: it is sent only while the usage switch is on, and
+     * not at all when the switch cannot be read.
      */
-    static warning(message: string): void {
-        Sentry.captureMessage(message, "warning");
+    static async warning(message: string): Promise<void> {
+        try {
+            if (await invoke<boolean>("get_telemetry")) {
+                Sentry.captureMessage(message, "warning");
+            }
+        } catch {
+            return;
+        }
     }
 
     /**

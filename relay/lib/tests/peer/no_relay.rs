@@ -11,7 +11,14 @@ async fn a_minted_ticket_never_carries_a_relay_url() {
     let identity =
         NodeIdentity::load_or_create(dir.path().to_str().expect("path")).expect("identity");
 
-    let endpoint = PeerEndpoint::bind(&identity).await.expect("bind");
+    let endpoint = PeerEndpoint::bind_at(
+        &identity,
+        Some(std::net::Ipv4Addr::LOCALHOST.into()),
+        None,
+        vec![PeerEndpoint::ALPN.to_vec()],
+    )
+    .await
+    .expect("bind");
     let addr = PeerTicket::parse(&endpoint.ticket().await.expect("ticket")).expect("parse");
 
     assert_eq!(
@@ -29,7 +36,14 @@ async fn an_endpoint_binds_without_a_relay() {
     let identity =
         NodeIdentity::load_or_create(dir.path().to_str().expect("path")).expect("identity");
 
-    let endpoint = PeerEndpoint::bind(&identity).await.expect("bind");
+    let endpoint = PeerEndpoint::bind_at(
+        &identity,
+        Some(std::net::Ipv4Addr::LOCALHOST.into()),
+        None,
+        vec![PeerEndpoint::ALPN.to_vec()],
+    )
+    .await
+    .expect("bind");
 
     assert_eq!(endpoint.node_id(), identity.node_id());
 }

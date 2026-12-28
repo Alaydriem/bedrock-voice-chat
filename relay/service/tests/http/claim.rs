@@ -31,7 +31,7 @@ async fn app_with_claim() -> (axum::Router, String) {
             hostname: "registry.example".to_string(),
             page_origin: "https://page.example".to_string(),
             port: 443,
-            bind: "::".to_string(),
+            bind: "127.0.0.1".to_string(),
             acme: Default::default(),
         },
         discord,

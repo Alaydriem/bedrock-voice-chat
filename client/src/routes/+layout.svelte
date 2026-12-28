@@ -19,6 +19,7 @@
     import UpdateOfferDialog from "../components/shell/UpdateOfferDialog.svelte";
     import { UpdateOffer } from "../js/app/shell/UpdateOffer";
     import { SentryManager } from "../js/sentry";
+    import { WebErrorReporter } from "../js/app/reporting/WebErrorReporter";
     import Analytics from "../js/app/analytics";
     import { ReactivityProbe } from "../js/app/services/ReactivityProbe.svelte";
     import { ReactivityWatchdog } from "../js/app/services/ReactivityWatchdog";
@@ -48,6 +49,8 @@
         // last one to run. This marks the whole tree being up, not the layout alone.
         BootTimeline.shared().mark("svelte tree mounted");
         SentryManager.initialize();
+        const webErrors = new WebErrorReporter();
+        webErrors.start();
 
         // A webview reload is not a launch: the Rust side keeps running, so AppStarted does
         // not fire and every timing after this point is measured from a process that has
@@ -70,12 +73,13 @@
         const probe = new ReactivityProbe();
         const watchdog = new ReactivityWatchdog(probe, flushSync, (message) => {
             void warn(message);
-            SentryManager.warning(message);
+            void SentryManager.warning(message);
         });
         watchdog.start();
 
         return () => {
             unsubscribeOffer();
+            webErrors.stop();
             watchdog.cleanup();
             probe.cleanup();
         };

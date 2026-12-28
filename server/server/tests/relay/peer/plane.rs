@@ -122,6 +122,7 @@ async fn peered(world: &str) -> Pair {
         Arc::new(ChannelSink(tx)),
         Arc::new(moka::future::Cache::new(16)),
         None,
+        Some(std::net::Ipv4Addr::LOCALHOST.into()),
     )
     .await
     .expect("bind acceptor");
@@ -134,6 +135,7 @@ async fn peered(world: &str) -> Pair {
         Arc::new(ChannelSink(dead_tx)),
         Arc::new(moka::future::Cache::new(16)),
         None,
+        Some(std::net::Ipv4Addr::LOCALHOST.into()),
     )
     .await
     .expect("bind dialer");
@@ -225,8 +227,9 @@ async fn the_advertised_link_does_not_wait_on_a_silent_registry() {
     let registry_identity =
         NodeIdentity::load_or_create(registry_dir.path().to_str().expect("path"))
             .expect("identity");
-    let registry = PeerEndpoint::bind_with_alpns(
+    let registry = PeerEndpoint::bind_at(
         &registry_identity,
+        Some(std::net::Ipv4Addr::LOCALHOST.into()),
         None,
         vec![bvc_relay::peer::AddressObserver::ALPN.to_vec()],
     )
@@ -254,6 +257,7 @@ async fn the_advertised_link_does_not_wait_on_a_silent_registry() {
         Arc::new(ChannelSink(tx)),
         Arc::new(moka::future::Cache::new(16)),
         None,
+        Some(std::net::Ipv4Addr::LOCALHOST.into()),
     )
     .await
     .expect("bind plane");

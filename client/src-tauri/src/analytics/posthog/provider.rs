@@ -6,6 +6,7 @@ use crate::analytics::AnalyticsLevel;
 use crate::analytics::dtos::QueuedEvent;
 use crate::analytics::posthog::{BatchRequest, CaptureEvent, CaptureEventProperties};
 use crate::analytics::provider::AnalyticsProvider;
+use crate::logging::Telemetry;
 use tauri_plugin_curia::curia;
 
 pub struct Provider {
@@ -72,13 +73,12 @@ impl AnalyticsProvider for Provider {
 
     fn breadcrumb(&self, _category: &str, _message: &str, _level: AnalyticsLevel) {}
 
-    fn capture_message(&self, _message: &str, _level: AnalyticsLevel, _tags: &[(String, String)]) {}
-
     async fn send_batch(
         &self,
         events: &[QueuedEvent],
         install_id: &str,
         session_id: &str,
+        telemetry: &Telemetry,
     ) -> Result<(), anyhow::Error> {
         if events.is_empty() {
             return Ok(());
@@ -87,6 +87,11 @@ impl AnalyticsProvider for Provider {
         let url = format!("{}/batch/", self.host);
 
         for chunk in events.chunks(25) {
+            // Read before each request: a "no" that arrives during a send wins.
+            if !telemetry.is_enabled() {
+                break;
+            }
+
             let batch: Vec<CaptureEvent<CaptureEventProperties>> = chunk
                 .iter()
                 .map(|e| CaptureEvent {

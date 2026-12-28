@@ -5,17 +5,23 @@ use crate::analytics::AnalyticsProviderType;
 use crate::analytics::PlatformId;
 use crate::analytics::dtos::QueuedEvent;
 use crate::logging::Telemetry;
+use crate::reporting::{ErrorKind, ErrorReport, Report, ReportHub};
 use chrono::Utc;
 use common::structs::{AnalyticsEvent, AnalyticsEventData};
 use futures_util::future::join_all;
+use std::panic::Location;
 use std::sync::Arc;
 use tauri_plugin_curia::curia;
+// How many events are held while the usage choice is not made.
+const WAITING_LIMIT: usize = 200;
+
 pub struct AnalyticsService {
     providers: Vec<AnalyticsProviderType>,
     queue: parking_lot::Mutex<Vec<QueuedEvent>>,
     context: Arc<AnalyticsContext>,
     telemetry: Arc<Telemetry>,
     platform_id: Arc<PlatformId>,
+    report_hub: Option<Arc<ReportHub>>,
 }
 
 impl AnalyticsService {
@@ -30,11 +36,17 @@ impl AnalyticsService {
             context,
             telemetry,
             platform_id,
+            report_hub: None,
         }
     }
 
     pub fn add_provider(&mut self, provider: AnalyticsProviderType) {
         self.providers.push(provider);
+    }
+
+    // Where captured messages go. Without one they go nowhere.
+    pub fn set_report_hub(&mut self, report_hub: Arc<ReportHub>) {
+        self.report_hub = Some(report_hub);
     }
 
     pub fn set_connected_server(&self, server: Option<String>) {
@@ -68,6 +80,16 @@ impl AnalyticsService {
         self.queue.lock().clone()
     }
 
+    // "No" drops every event that is not sent. "Yes" leaves them for the next flush. The queue
+    // is locked across the change so that no event is added under the old answer.
+    pub fn set_choice(&self, share: bool) {
+        let mut queue = self.queue.lock();
+        self.telemetry.set(share);
+        if !share {
+            queue.clear();
+        }
+    }
+
     pub fn set_user(&self, user_id: &str) {
         for provider in &self.providers {
             provider.set_user(user_id);
@@ -83,20 +105,27 @@ impl AnalyticsService {
         }
     }
 
+    // The hub drops it while the telemetry switch is off.
+    #[track_caller]
     pub fn capture_message(&self, message: &str, level: AnalyticsLevel, tags: &[(String, String)]) {
-        if !self.telemetry.is_enabled() {
+        let Some(report_hub) = &self.report_hub else {
             return;
-        }
-        for provider in &self.providers {
-            provider.capture_message(message, level, tags);
-        }
+        };
+
+        let caller = Location::caller();
+        let mut report = ErrorReport::new(
+            ErrorKind::Message,
+            "message".to_string(),
+            message.to_string(),
+        );
+        report.level = level.into();
+        report.tags = tags.to_vec();
+        report.location = Some(format!("{}:{}", caller.file(), caller.line()));
+        report_hub.report(Report::Error(report));
     }
 
+    // While the usage choice is not made, events wait here and the oldest goes first.
     pub fn track(&self, event: AnalyticsEvent, data: Option<AnalyticsEventData>) {
-        if !self.telemetry.is_enabled() {
-            return;
-        }
-
         let queued = QueuedEvent {
             event,
             properties: data,
@@ -106,12 +135,23 @@ impl AnalyticsService {
             player_ref: self.context.player_ref(),
         };
 
-        self.queue.lock().push(queued);
+        let mut queue = self.queue.lock();
+        if !self.telemetry.is_chosen() {
+            if queue.len() >= WAITING_LIMIT {
+                queue.remove(0);
+            }
+        } else if !self.telemetry.is_enabled() {
+            return;
+        }
+        queue.push(queued);
     }
 
     pub async fn flush(&self) -> Result<(), anyhow::Error> {
         let events: Vec<QueuedEvent> = {
             let mut queue = self.queue.lock();
+            if !self.telemetry.is_enabled() {
+                return Ok(());
+            }
             queue.drain(..).collect()
         };
 
@@ -132,11 +172,14 @@ impl AnalyticsService {
         // Read at send time rather than held, so a batch queued before an identity
         // change is not attributed to the retired id.
         let platform_id = self.platform_id.get();
-        let results = join_all(
-            batch_providers
-                .iter()
-                .map(|p| p.send_batch(&events, &platform_id, self.context.session_id())),
-        )
+        let results = join_all(batch_providers.iter().map(|p| {
+            p.send_batch(
+                &events,
+                &platform_id,
+                self.context.session_id(),
+                &self.telemetry,
+            )
+        }))
         .await;
 
         let any_success = results.iter().any(|r| r.is_ok());
@@ -149,6 +192,9 @@ impl AnalyticsService {
         if !any_success {
             let requeue_count = events.len();
             let mut queue = self.queue.lock();
+            if !self.telemetry.is_enabled() {
+                return Ok(());
+            }
             queue.extend(events);
             curia::warn!("all analytics providers failed; events re-queued", {
                 events: requeue_count,

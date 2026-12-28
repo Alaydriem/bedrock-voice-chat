@@ -52,7 +52,13 @@ impl PeerSession {
 
         let identity = NodeIdentity::load_or_create(&config.node_dir)
             .map_err(|e| PeerError::Bind(e.to_string()))?;
-        let endpoint = PeerEndpoint::bind(&identity).await?;
+        let endpoint = PeerEndpoint::bind_at(
+            &identity,
+            config.local_address,
+            None,
+            vec![PeerEndpoint::ALPN.to_vec()],
+        )
+        .await?;
 
         let session = Arc::new(Self {
             endpoint,

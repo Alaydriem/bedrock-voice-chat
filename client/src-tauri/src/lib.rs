@@ -77,6 +77,7 @@ pub use keyring::{
     VaultStore,
 };
 pub mod logging;
+pub mod reporting;
 // Public for the one behavioural seam the integration tests need: `TransportVerdict`,
 // whose contract is that a demotion outlives the reconnect that produced it. That cannot
 // be observed from outside the crate any other way.
@@ -330,6 +331,8 @@ pub fn run() {
             crate::commands::websocket::publish_voice_roster,
             // Analytics
             crate::commands::analytics::track_event,
+            // Error reports
+            crate::commands::reporting::report_web_error,
             // Keybinds
             crate::commands::keybinds::start_keybind_listener,
             crate::commands::keybinds::set_ptt,
@@ -484,11 +487,9 @@ pub fn run() {
             }
             let store = app.store("store.json")?;
 
-            let telemetry = Arc::new(crate::logging::Telemetry::new(store.get("telemetry").and_then(|v| v.as_bool()).unwrap_or(true)));
+            let telemetry = Arc::new(crate::logging::Telemetry::from_choice(store.get("telemetry").and_then(|v| v.as_bool())));
 
             app.manage(sentry_enricher.clone());
-
-            let log_context = crate::logging::LogContext::new_shared();
 
             let mut sinks = vec![crate::logging::LogSinkType::Console(
                 tauri_plugin_curia::ConsoleSink::new(
@@ -521,15 +522,37 @@ pub fn run() {
                 Err(e) => eprintln!("log file unavailable, continuing without it: {e}"),
             }
 
+            let mut report_handlers = Vec::new();
             if sentry_enabled {
-                let sentry_sink = Arc::new(crate::logging::SentrySink::new(
-                    telemetry.clone(),
-                    log_context.clone(),
-                    curia::Level::Info,
+                report_handlers.push(crate::reporting::ReportHandlerType::Sentry(
+                    crate::reporting::SentryHandler::new(),
                 ));
-                app.manage(sentry_sink.clone());
-                sinks.push(crate::logging::LogSinkType::Sentry(sentry_sink));
             }
+            if let (Some(key), Some(host)) =
+                (option_env!("POSTHOG_KEY"), option_env!("POSTHOG_HOST"))
+            {
+                if !key.is_empty() {
+                    report_handlers.push(crate::reporting::ReportHandlerType::PostHog(
+                        crate::reporting::PostHogHandler::new(
+                            host.to_string(),
+                            key.to_string(),
+                            telemetry.clone(),
+                            platform_id.clone(),
+                            analytics_context.clone(),
+                            analytics::DeviceProbe::current(),
+                        ),
+                    ));
+                }
+            }
+            let report_hub = Arc::new(crate::reporting::ReportHub::new(
+                telemetry.clone(),
+                curia::Level::Info,
+                report_handlers,
+            ));
+            app.manage(report_hub.clone());
+            // After Sentry's hook, which this one calls.
+            crate::reporting::PanicReporter::install(report_hub.clone());
+            sinks.push(crate::logging::LogSinkType::Report(report_hub));
 
             // Feeds the Connect pane's log view. Registered at Debug so the
             // buffer holds everything and the view decides what to show.
@@ -578,7 +601,7 @@ pub fn run() {
                 ("hyper", curia::Level::Warn),
                 ("rustls", curia::Level::Warn),
                 ("tokio_util", curia::Level::Warn),
-                // The Connect pane wants this traffic in full; the Sentry sink
+                // The Connect pane wants this traffic in full; the report hub
                 // excludes it by target rather than by level.
                 ("bedrock_protocol", curia::Level::Debug),
                 ("bedrock_client", curia::Level::Debug),
@@ -742,6 +765,12 @@ pub fn run() {
                 curia::debug!("Sentry analytics provider configured");
             }
 
+            analytics_service.set_report_hub(
+                app.state::<Arc<crate::reporting::ReportHub>>()
+                    .inner()
+                    .clone(),
+            );
+
             let analytics_service = Arc::new(analytics_service);
             analytics_service.set_user(&install_id);
             analytics_service.track(common::structs::AnalyticsEvent::AppStarted, None);
@@ -807,6 +836,7 @@ pub fn run() {
                 }
             });
 
+            app.manage(analytics::TelemetryPreference::new(analytics_service.clone()));
             app.manage(analytics_service);
 
             let handle = app.handle().clone();
@@ -1031,7 +1061,13 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 let analytics = app_handle.state::<Arc<analytics::AnalyticsService>>();
                 analytics.track(common::structs::AnalyticsEvent::AppExited, None);
-                tauri::async_runtime::block_on(analytics.flush())
+                // The app is closing, and a network that does not answer must not hold it open.
+                let flushed = tauri::async_runtime::block_on(async {
+                    tokio::time::timeout(std::time::Duration::from_secs(3), analytics.flush()).await
+                });
+                flushed
+                    .map_err(anyhow::Error::from)
+                    .and_then(|sent| sent)
                     .unwrap_or_else(|e| {
                         curia::warn!("final analytics flush failed", {
                             error: e.to_string(),
@@ -1055,9 +1091,10 @@ pub fn run() {
 
                 // Drains the queued tail before the Sentry guard drops. Last
                 // events of a session are the ones worth having.
-                if let Some(sentry_sink) = app_handle.try_state::<Arc<crate::logging::SentrySink>>()
+                if let Some(report_hub) =
+                    app_handle.try_state::<Arc<crate::reporting::ReportHub>>()
                 {
-                    sentry_sink.shutdown();
+                    report_hub.shutdown();
                 }
             }
         });

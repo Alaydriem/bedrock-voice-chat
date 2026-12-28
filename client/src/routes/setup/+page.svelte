@@ -3,6 +3,7 @@
     import { onMount, onDestroy } from "svelte";
     import { PermissionType } from "tauri-plugin-audio-permissions";
     import RadFrame from "../../components/shell/RadFrame.svelte";
+    import UsageScreen from "../../components/setup/UsageScreen.svelte";
     import MicrophoneScreen from "../../components/setup/MicrophoneScreen.svelte";
     import NotificationsScreen from "../../components/setup/NotificationsScreen.svelte";
     import DevicesScreen from "../../components/setup/DevicesScreen.svelte";
@@ -17,7 +18,7 @@
     import BootOverlay from "../../js/app/shell/BootOverlay";
     import { error } from "@charlesportwoodii/tauri-plugin-curia";
 
-    const SCREENS = ["microphone", "notifications", "devices"] as const;
+    const SCREENS = ["usage", "microphone", "notifications", "devices"] as const;
     const TOTAL = SCREENS.length;
 
     let setup: SetupFlow | null = null;
@@ -25,7 +26,7 @@
     let permissions: PermissionRequestManager | null = null;
     const unsubs: Array<() => void> = [];
 
-    let screen = $state("microphone");
+    let screen = $state("usage");
     let permissionState = $state<PermissionFlowState>("idle");
     let ready = $state(false);
     let inputLevel = $state(0);
@@ -135,7 +136,7 @@
 
     async function complete(name: string): Promise<void> {
         if (!setup || !flow) return;
-        await setup.completeStep(name as "microphone" | "notifications" | "devices");
+        await setup.completeStep(name as (typeof SCREENS)[number]);
 
         const next = setup.nextScreen();
         if (next === null) {
@@ -150,7 +151,9 @@
 
 {#if ready}
     <RadFrame>
-        {#if screen === "microphone"}
+        {#if screen === "usage"}
+            <UsageScreen {step} total={TOTAL} oncontinue={() => complete("usage")} />
+        {:else if screen === "microphone"}
             <MicrophoneScreen
                 state={permissionState}
                 {step}

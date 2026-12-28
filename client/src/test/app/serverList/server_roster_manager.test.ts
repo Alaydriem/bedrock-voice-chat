@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { get } from "svelte/store";
 import { ServerRosterManager } from "../../../js/app/serverList/ServerRosterManager";
+import { AppStore } from "../../../js/app/services/AppStore";
 import { PreflightRunner } from "../../../js/app/serverList/preflight/PreflightRunner";
 import type { PreflightOutcome } from "../../../js/app/serverList/preflight/PreflightOutcome";
 
@@ -612,5 +613,44 @@ describe("rechecking everything", () => {
         await manager.refreshAll();
 
         expect(flag).toEqual([false, true, false]);
+    });
+});
+
+// The default read of the setup state, over the store itself.
+describe("whether setup is complete, read from the store", () => {
+    async function destination(choice: boolean | undefined) {
+        const store = await AppStore.load();
+        await store.set("setup_state", {
+            microphone: true,
+            notifications: true,
+            devices: true,
+        });
+        if (choice === undefined) await store.delete("telemetry");
+        else await store.set("telemetry", choice);
+
+        const manager = new ServerRosterManager({
+            serverList: {
+                getServerList: async () => [
+                    { server: "https://a.example", player: "Alaydriem", game: "minecraft" },
+                ],
+                setCurrent: async () => {},
+            } as never,
+            imageCache: { getImage: async () => "" } as never,
+            credentials: async () => ({ gamertag: "Alaydriem" }) as never,
+            isCertificateExpired: async () => false,
+        });
+        await manager.load();
+        return manager.soleDestination();
+    }
+
+    it("an old install with no choice is not complete", async () => {
+        expect(await destination(undefined)).toEqual({ kind: "navigate", href: "/setup" });
+    });
+
+    it.each([true, false])("a stored choice of %s is complete", async (choice) => {
+        expect(await destination(choice)).toEqual({
+            kind: "navigate",
+            href: "/dashboard?server=https://a.example",
+        });
     });
 });

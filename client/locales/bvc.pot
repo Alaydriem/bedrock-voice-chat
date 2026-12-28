@@ -142,7 +142,7 @@ msgstr ""
 msgid "19132 is the Minecraft game port. Ask the server owner for the voice server address"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:413
+#: src/components/login/IntroScreen.svelte:415
 msgid "A Bedrock add-on, or the Fabric or Paper mod for Java"
 msgstr ""
 
@@ -247,7 +247,7 @@ msgstr ""
 msgid "Add player"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:410
+#: src/components/login/IntroScreen.svelte:412
 msgid "Add the mod to your world"
 msgstr ""
 
@@ -320,13 +320,18 @@ msgstr ""
 msgid "Allow external connections"
 msgstr ""
 
-#: src/components/setup/MicrophoneScreen.svelte:73
-#: src/components/setup/MicrophoneScreen.svelte:81
+#: src/components/setup/MicrophoneScreen.svelte:66
+#: src/components/setup/NotificationsScreen.svelte:72
+msgid "Allow it in your system settings, then try again."
+msgstr ""
+
+#: src/components/setup/MicrophoneScreen.svelte:71
+#: src/components/setup/MicrophoneScreen.svelte:79
 msgid "Allow microphone access"
 msgstr ""
 
-#: src/components/setup/NotificationsScreen.svelte:79
-#: src/components/setup/NotificationsScreen.svelte:86
+#: src/components/setup/NotificationsScreen.svelte:77
+#: src/components/setup/NotificationsScreen.svelte:84
 msgid "Allow notifications"
 msgstr ""
 
@@ -351,11 +356,11 @@ msgid "An unknown error occurred"
 msgstr ""
 
 #: src/components/setup/NotificationsScreen.svelte:61
-msgid "Android and iOS both require a notification to let an app hold the microphone in the background. Without it your voice cuts out the moment BVC leaves the screen — which is every moment you are actually playing."
+msgid "Android and iOS need a notification to keep voice chat on while you are in Minecraft."
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:191
-msgid "Anonymous usage statistics and crash reports help us improve the app. No personal data is sent."
+#: src/components/setup/UsageScreen.svelte:62
+msgid "Anonymous usage data shows us which features people use and what to fix. Crash and error reports are always sent."
 msgstr ""
 
 #: src/js/app/error/FaultCatalog.ts:133
@@ -370,8 +375,8 @@ msgstr ""
 msgid "Ask to join"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:226
-msgid "Aternos — free hosting"
+#: src/components/login/IntroScreen.svelte:290
+msgid "Aternos also needs a domain name."
 msgstr ""
 
 #: src/js/app/error/FaultCatalog.ts:139
@@ -433,7 +438,7 @@ msgstr ""
 msgid "Available now"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:475
+#: src/components/login/IntroScreen.svelte:477
 #: src/components/login/NoServerScreen.svelte:143
 #: src/components/settings/SettingsScreen.svelte:173
 #: src/routes/login/+page.svelte:421
@@ -521,11 +526,7 @@ msgstr ""
 msgid "Blocked"
 msgstr ""
 
-#: src/components/setup/DevicesScreen.svelte:52
-msgid "Both can be changed later in settings. Talk for a moment and the mark beside this fills out as your voice passes the noise gate."
-msgstr ""
-
-#: src/components/settings/panes/AboutPane.svelte:144
+#: src/components/settings/panes/AboutPane.svelte:171
 msgid "Build"
 msgstr ""
 
@@ -543,6 +544,14 @@ msgstr ""
 
 #: src/components/login/NoServerScreen.svelte:66
 msgid "BVC needs the Pro plan and its dedicated IP"
+msgstr ""
+
+#: src/components/login/IntroScreen.svelte:287
+msgid "BVC server runs separately, on"
+msgstr ""
+
+#: src/components/setup/MicrophoneScreen.svelte:57
+msgid "BVC uses your microphone during voice sessions so that other players can hear you."
 msgstr ""
 
 #: src/components/settings/panes/ManagePlayersPane.svelte:475
@@ -573,6 +582,7 @@ msgstr ""
 #: src/components/dashboard/JoinProtectedDialog.svelte:91
 #: src/components/dashboard/JoinProtectedDialog.svelte:94
 #: src/components/dashboard/LeavePrivateGroupDialog.svelte:41
+#: src/components/feedback/FeedbackDialog.svelte:164
 #: src/components/settings/panes/ManagePlayersPane.svelte:454
 #: src/components/settings/panes/ManagePlayersPane.svelte:486
 #: src/components/settings/panes/PlayersPane.svelte:342
@@ -611,10 +621,6 @@ msgstr ""
 msgid "Change your device to 48kHz"
 msgstr ""
 
-#: src/components/setup/DevicesScreen.svelte:70
-msgid "Changeable any time in settings"
-msgstr ""
-
 #: src/components/login/IntroScreen.svelte:198
 msgid "Channel"
 msgstr ""
@@ -645,7 +651,7 @@ msgstr ""
 msgid "CHECK ADDRESS"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:136
+#: src/components/settings/panes/AboutPane.svelte:163
 #: src/components/settings/panes/ConnectPane.svelte:250
 msgid "Check again"
 msgstr ""
@@ -659,12 +665,16 @@ msgstr ""
 msgid "Check failed"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:243
+#: src/components/settings/panes/AboutPane.svelte:273
 msgid "Check for new features and entitlements"
 msgstr ""
 
 #: src/js/app/error/FaultCatalog.ts:201
 msgid "Check the name, and that your server is online and running."
+msgstr ""
+
+#: src/components/feedback/FeedbackDialog.svelte:157
+msgid "Check your connection and try again. Your message is still here."
 msgstr ""
 
 #: src/js/app/managers/bedrock/connection/BedrockConnectErrorMapper.ts:90
@@ -676,7 +686,7 @@ msgstr ""
 msgid "checking"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:128
+#: src/components/settings/panes/AboutPane.svelte:155
 msgid "Checking"
 msgstr ""
 
@@ -801,11 +811,11 @@ msgstr ""
 msgid "Commands"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:152
+#: src/components/settings/panes/AboutPane.svelte:179
 msgid "Commit"
 msgstr ""
 
-#: src/js/app/managers/settings/AboutManager.ts:67
+#: src/js/app/managers/settings/AboutManager.ts:70
 msgid "Community discussions and help"
 msgstr ""
 
@@ -885,12 +895,16 @@ msgstr ""
 msgid "Contact your server operator."
 msgstr ""
 
-#: src/routes/uireview/+page.svelte:202
+#: src/routes/uireview/+page.svelte:203
 msgid "Container queries, so these are faithful. Scroll each frame — the footbar must stay on screen at every step."
 msgstr ""
 
-#: src/components/setup/MicrophoneScreen.svelte:89
-#: src/components/setup/NotificationsScreen.svelte:93
+#: src/components/setup/UsageScreen.svelte:102
+msgid "Continue"
+msgstr ""
+
+#: src/components/setup/MicrophoneScreen.svelte:85
+#: src/components/setup/NotificationsScreen.svelte:91
 msgid "Continue →"
 msgstr ""
 
@@ -915,7 +929,7 @@ msgstr ""
 msgid "Copy address"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:158
+#: src/components/settings/panes/AboutPane.svelte:185
 msgid "Copy commit"
 msgstr ""
 
@@ -935,7 +949,7 @@ msgstr ""
 msgid "Copy overlay URL"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:210
+#: src/components/settings/panes/AboutPane.svelte:240
 msgid "Copy platform ID"
 msgstr ""
 
@@ -1049,7 +1063,7 @@ msgstr ""
 msgid "Deny"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:262
+#: src/components/settings/panes/AboutPane.svelte:292
 msgid "Developer"
 msgstr ""
 
@@ -1062,11 +1076,11 @@ msgstr ""
 msgid "Devices"
 msgstr ""
 
-#: src/components/setup/NotificationsScreen.svelte:102
+#: src/components/setup/NotificationsScreen.svelte:100
 msgid "Devices come next"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:187
+#: src/components/settings/panes/AboutPane.svelte:214
 msgid "Diagnostics and privacy"
 msgstr ""
 
@@ -1083,7 +1097,7 @@ msgstr ""
 msgid "Dismiss"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:169
+#: src/components/settings/panes/AboutPane.svelte:196
 msgid "Display language"
 msgstr ""
 
@@ -1096,6 +1110,7 @@ msgid "DNS Resolution Failed"
 msgstr ""
 
 #: src/components/dashboard/SafetyCodeDialog.svelte:58
+#: src/components/feedback/FeedbackDialog.svelte:110
 #: src/components/settings/panes/ManagePlayersPane.svelte:523
 msgid "Done"
 msgstr ""
@@ -1120,7 +1135,7 @@ msgstr ""
 msgid "Edit {name}"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:267
+#: src/components/settings/panes/AboutPane.svelte:297
 msgid "Emits one line per logging invariant, from the webview and from Rust."
 msgstr ""
 
@@ -1175,11 +1190,11 @@ msgstr ""
 msgid "Even the unmodified login chain was rejected{kick}."
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:439
+#: src/components/login/IntroScreen.svelte:441
 msgid "Every voice lands on its own timecoded track, ready to drop straight into the edit — and the controls reach the desk beside your keyboard."
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:426
+#: src/components/login/IntroScreen.svelte:428
 msgid "Everyone signs in with the account they already play on"
 msgstr ""
 
@@ -1192,7 +1207,7 @@ msgstr ""
 msgid "Export {count} track{plural}"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:460
+#: src/components/login/IntroScreen.svelte:462
 msgid "Export to WAV or MP4"
 msgstr ""
 
@@ -1228,11 +1243,11 @@ msgstr ""
 msgid "Favourite {name}"
 msgstr ""
 
-#: src/js/app/managers/settings/AboutManager.ts:199
+#: src/js/app/managers/settings/AboutManager.ts:204
 msgid "Feature flags refreshed."
 msgstr ""
 
-#: src/components/setup/DevicesScreen.svelte:72
+#: src/components/setup/DevicesScreen.svelte:70
 msgid "Finish setup"
 msgstr ""
 
@@ -1240,7 +1255,7 @@ msgstr ""
 msgid "Follow the Nodecraft guide"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:227
+#: src/components/settings/panes/AboutPane.svelte:257
 msgid "For a bug report. Written to your Documents folder."
 msgstr ""
 
@@ -1290,14 +1305,6 @@ msgstr ""
 msgid "Getting your audio devices."
 msgstr ""
 
-#: src/components/setup/NotificationsScreen.svelte:72
-msgid "Grant it in your system settings, then come back and try again. Voice cannot survive leaving the screen without it."
-msgstr ""
-
-#: src/components/setup/MicrophoneScreen.svelte:66
-msgid "Grant it in your system settings, then come back and try again. Voice chat cannot work without it."
-msgstr ""
-
 #: src/components/dashboard/GroupRow.svelte:328
 msgid "Group id"
 msgstr ""
@@ -1337,6 +1344,14 @@ msgstr ""
 msgid "Held under the level that opens it, so a steady voice at the edge does not stutter."
 msgstr ""
 
+#: src/components/setup/UsageScreen.svelte:59
+msgid "Help us"
+msgstr ""
+
+#: src/components/settings/panes/AboutPane.svelte:218
+msgid "Helps us improve the app. Crash and error reports are always sent."
+msgstr ""
+
 #: src/js/app/login/InviteMessage.ts:18
 msgid "Hey — I'd like to use proximity voice chat on our Minecraft world."
 msgstr ""
@@ -1373,9 +1388,17 @@ msgstr ""
 msgid "I have an address — sign in"
 msgstr ""
 
+#: src/components/feedback/FeedbackDialog.svelte:33
+msgid "Idea"
+msgstr ""
+
 #: src/js/app/error/FaultCatalog.ts:246
 #: src/js/app/error/FaultCatalog.ts:310
 msgid "Identity"
+msgstr ""
+
+#: src/components/setup/UsageScreen.svelte:59
+msgid "improve BVC."
 msgstr ""
 
 #: src/components/dashboard/DashboardScreen.svelte:332
@@ -1432,7 +1455,7 @@ msgstr ""
 msgid "Input device"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:132
+#: src/components/settings/panes/AboutPane.svelte:159
 msgid "Install"
 msgstr ""
 
@@ -1464,12 +1487,12 @@ msgstr ""
 msgid "It matches"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:389
+#: src/components/login/IntroScreen.svelte:391
 msgid "It works with"
 msgstr ""
 
 #: src/js/app/login/InviteMessage.ts:20
-msgid "It's a one-time setup on your side: run the BVC server on any machine you control, and add a small mod to the world. The guide walks through both:"
+msgid "It's a one-time setup on your side: run BVC server on any machine you control, and add a small mod to the world. The guide walks through both:"
 msgstr ""
 
 #: src/js/app/dashboard/DiagnosticsCopy.ts:36
@@ -1480,7 +1503,7 @@ msgstr ""
 msgid "Join {name}"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:372
+#: src/components/login/IntroScreen.svelte:374
 msgid "Join from in-game"
 msgstr ""
 
@@ -1510,11 +1533,19 @@ msgstr ""
 msgid "Keep it"
 msgstr ""
 
+#: src/components/setup/NotificationsScreen.svelte:52
+msgid "Keep voice chat running"
+msgstr ""
+
 #: src/js/app/settings/SettingsCatalogue.ts:33
 msgid "Keybinds"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:167
+#: src/components/feedback/FeedbackDialog.svelte:118
+msgid "Kind of feedback"
+msgstr ""
+
+#: src/components/settings/panes/AboutPane.svelte:194
 msgid "Language"
 msgstr ""
 
@@ -1579,7 +1610,7 @@ msgstr ""
 msgid "Locked"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:265
+#: src/components/settings/panes/AboutPane.svelte:295
 msgid "Logging smoke test"
 msgstr ""
 
@@ -1617,7 +1648,7 @@ msgstr ""
 msgid "Manage Players"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:177
+#: src/components/settings/panes/AboutPane.svelte:204
 msgid "Match my system"
 msgstr ""
 
@@ -1636,6 +1667,10 @@ msgstr ""
 
 #: src/components/setup/MicrophoneScreen.svelte:64
 msgid "Microphone access was refused"
+msgstr ""
+
+#: src/components/setup/UsageScreen.svelte:100
+msgid "Microphone comes next"
 msgstr ""
 
 #: src/js/app/dashboard.ts:367
@@ -1663,7 +1698,7 @@ msgstr ""
 msgid "Mode"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:383
+#: src/components/login/IntroScreen.svelte:385
 msgid "Moderator controls"
 msgstr ""
 
@@ -1713,6 +1748,10 @@ msgstr ""
 
 #: src/js/app/serverList/PlateView.ts:138
 msgid "need sign-in"
+msgstr ""
+
+#: src/components/login/IntroScreen.svelte:26
+msgid "Needs a server or a Realm. No separate accounts"
 msgstr ""
 
 #: src/js/app/error/FaultCatalog.ts:358
@@ -1870,7 +1909,7 @@ msgstr ""
 msgid "No speakers or headphones were detected on your system. Connect an audio output device, verify it appears in your system sound settings, then try again."
 msgstr ""
 
-#: src/js/app/serverList/ServerRosterManager.ts:310
+#: src/js/app/serverList/ServerRosterManager.ts:307
 msgid "No update has been published yet. That server is ahead of every build of the app."
 msgstr ""
 
@@ -1924,7 +1963,7 @@ msgstr ""
 msgid "Noise gate"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:454
+#: src/components/login/IntroScreen.svelte:456
 msgid "Noise gate & gain"
 msgstr ""
 
@@ -1948,7 +1987,7 @@ msgstr ""
 msgid "not answering right now"
 msgstr ""
 
-#: src/routes/uireview/+page.svelte:197
+#: src/routes/uireview/+page.svelte:198
 msgid "Not available in a release build."
 msgstr ""
 
@@ -2047,10 +2086,6 @@ msgstr ""
 msgid "Nothing is connected yet."
 msgstr ""
 
-#: src/components/setup/MicrophoneScreen.svelte:57
-msgid "Nothing is recorded or sent anywhere until you are in a voice session, and the noise gate keeps silence off the wire entirely."
-msgstr ""
-
 #: src/js/app/error/FaultCatalog.ts:360
 msgid "Nothing is wrong with your setup"
 msgstr ""
@@ -2080,7 +2115,7 @@ msgstr ""
 msgid "Notifications"
 msgstr ""
 
-#: src/components/setup/MicrophoneScreen.svelte:98
+#: src/components/setup/MicrophoneScreen.svelte:94
 msgid "Notifications and devices come next"
 msgstr ""
 
@@ -2108,7 +2143,7 @@ msgstr ""
 msgid "Offline"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:436
+#: src/components/login/IntroScreen.svelte:438
 msgid "On separate tracks."
 msgstr ""
 
@@ -2118,10 +2153,6 @@ msgstr ""
 
 #: src/js/app/dashboard/DiagnosticsCopy.ts:46
 msgid "on, open (passing audio)"
-msgstr ""
-
-#: src/components/setup/NotificationsScreen.svelte:88
-msgid "One quiet ongoing notification while you are in a session, plus people arriving and channels you are part of."
 msgstr ""
 
 #: src/js/app/settings/ManagePlayersView.ts:149
@@ -2144,7 +2175,7 @@ msgstr ""
 msgid "Open {name}"
 msgstr ""
 
-#: src/js/app/managers/settings/AboutManager.ts:61
+#: src/js/app/managers/settings/AboutManager.ts:64
 msgid "Open a bug report on GitHub"
 msgstr ""
 
@@ -2218,7 +2249,7 @@ msgstr ""
 msgid "People appear here once you have been near them on this server."
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:378
+#: src/components/login/IntroScreen.svelte:380
 msgid "Per-player volume 0–150%"
 msgstr ""
 
@@ -2231,7 +2262,7 @@ msgstr ""
 msgid "Permissions for {name} — {state}"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:369
+#: src/components/login/IntroScreen.svelte:371
 msgid "Persistent groups"
 msgstr ""
 
@@ -2243,7 +2274,7 @@ msgstr ""
 msgid "Places each voice where it was standing and writes every track in stereo. Off writes each track flat and centred, straight from the recording with nothing re-encoded."
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:205
+#: src/components/settings/panes/AboutPane.svelte:235
 msgid "Platform ID"
 msgstr ""
 
@@ -2293,6 +2324,10 @@ msgstr ""
 msgid "Please enter your code."
 msgstr ""
 
+#: src/components/feedback/FeedbackDialog.svelte:150
+msgid "Please leave out names, emails and passwords."
+msgstr ""
+
 #: src/components/settings/panes/WebSocketPane.svelte:123
 msgid "Point your plugin here."
 msgstr ""
@@ -2310,7 +2345,7 @@ msgstr ""
 msgid "Port must be between 1 and 65535"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:337
+#: src/components/login/IntroScreen.svelte:339
 msgid "Positional audio"
 msgstr ""
 
@@ -2327,16 +2362,21 @@ msgid "Previous page"
 msgstr ""
 
 #: src/components/login/SignInScreen.svelte:121
+#: src/components/setup/UsageScreen.svelte:93
 msgid "Privacy notice"
 msgstr ""
 
-#: src/js/app/managers/settings/AboutManager.ts:72
+#: src/js/app/managers/settings/AboutManager.ts:75
 msgid "Privacy Notice"
 msgstr ""
 
 #: src/components/dashboard/GroupRow.svelte:338
 #: src/components/dashboard/GroupRow.svelte:339
 msgid "Private Group"
+msgstr ""
+
+#: src/components/feedback/FeedbackDialog.svelte:27
+msgid "Problem"
 msgstr ""
 
 #: src/components/dashboard/SelfControls.svelte:76
@@ -2348,7 +2388,7 @@ msgid "Protected"
 msgstr ""
 
 #: src/components/serverList/PreflightPanel.svelte:142
-#: src/components/settings/panes/AboutPane.svelte:148
+#: src/components/settings/panes/AboutPane.svelte:175
 #: src/js/app/dashboard/DiagnosticsCopy.ts:41
 #: src/js/app/serverList/preflight/PreflightStepLabel.ts:13
 msgid "Protocol"
@@ -2366,7 +2406,7 @@ msgstr ""
 msgid "Proximity range"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:121
+#: src/components/settings/panes/AboutPane.svelte:132
 msgid "Proximity voice for Minecraft Bedrock. Source available."
 msgstr ""
 
@@ -2391,7 +2431,7 @@ msgstr ""
 msgid "push-to-talk"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:451
+#: src/components/login/IntroScreen.svelte:453
 msgid "Push-to-talk & hotkeys"
 msgstr ""
 
@@ -2412,7 +2452,7 @@ msgstr ""
 msgid "QUIC port"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:293
+#: src/components/login/IntroScreen.svelte:295
 msgid "Reach"
 msgstr ""
 
@@ -2501,7 +2541,7 @@ msgstr ""
 msgid "Reconstructed, worst speaker"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:436
+#: src/components/login/IntroScreen.svelte:438
 msgid "Record everyone."
 msgstr ""
 
@@ -2521,8 +2561,8 @@ msgstr ""
 msgid "Recordings"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:218
-#: src/components/settings/panes/AboutPane.svelte:254
+#: src/components/settings/panes/AboutPane.svelte:248
+#: src/components/settings/panes/AboutPane.svelte:284
 msgid "Refresh"
 msgstr ""
 
@@ -2534,7 +2574,7 @@ msgstr ""
 msgid "Regenerate"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:150
+#: src/components/settings/panes/AboutPane.svelte:177
 msgid "Release"
 msgstr ""
 
@@ -2566,12 +2606,20 @@ msgstr ""
 msgid "Rendering {track} — {index} of {total}"
 msgstr ""
 
-#: src/js/app/managers/settings/AboutManager.ts:60
+#: src/js/app/managers/settings/AboutManager.ts:63
 msgid "Report a Bug"
 msgstr ""
 
-#: src/components/setup/NotificationsScreen.svelte:101
-msgid "Required · background audio depends on it"
+#: src/components/settings/panes/AboutPane.svelte:139
+msgid "Report a problem, share an idea, or tell us what you like."
+msgstr ""
+
+#: src/components/setup/MicrophoneScreen.svelte:93
+msgid "Required for voice chat"
+msgstr ""
+
+#: src/components/setup/NotificationsScreen.svelte:99
+msgid "Required for voice chat in the background"
 msgstr ""
 
 #: src/components/settings/panes/WebSocketPane.svelte:201
@@ -2642,12 +2690,12 @@ msgstr ""
 msgid "Round trip · last 72 s"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:272
+#: src/components/settings/panes/AboutPane.svelte:302
 msgid "Run"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:400
-msgid "Run the BVC server"
+#: src/components/login/IntroScreen.svelte:402
+msgid "Run BVC server"
 msgstr ""
 
 #: src/components/login/NoServerScreen.svelte:110
@@ -2658,7 +2706,7 @@ msgstr ""
 msgid "Running for {clock}"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:363
+#: src/components/login/IntroScreen.svelte:365
 msgid "Running something across the whole map? Drop into a channel and everyone stays at full volume however far apart you get. Proximity keeps running underneath the entire time."
 msgstr ""
 
@@ -2681,7 +2729,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:226
+#: src/components/settings/panes/AboutPane.svelte:256
 msgid "Save the logs to a file"
 msgstr ""
 
@@ -2712,15 +2760,28 @@ msgid "Self meter"
 msgstr ""
 
 #: src/components/dashboard/ChatComposer.svelte:101
+#: src/components/feedback/FeedbackDialog.svelte:172
 msgid "Send"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:190
-#: src/components/settings/panes/AboutPane.svelte:198
-msgid "Send anonymous usage and crash reports"
+#: src/components/settings/panes/AboutPane.svelte:217
+#: src/components/settings/panes/AboutPane.svelte:223
+#: src/components/setup/UsageScreen.svelte:71
+#: src/components/setup/UsageScreen.svelte:76
+msgid "Send anonymous usage"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:272
+#: src/components/feedback/FeedbackDialog.svelte:114
+#: src/components/feedback/FeedbackDialog.svelte:96
+#: src/components/settings/panes/AboutPane.svelte:138
+#: src/components/settings/panes/AboutPane.svelte:144
+#: src/routes/error/+page.svelte:224
+msgid "Send feedback"
+msgstr ""
+
+#: src/components/feedback/FeedbackDialog.svelte:101
+#: src/components/feedback/FeedbackDialog.svelte:172
+#: src/components/settings/panes/AboutPane.svelte:302
 #: src/js/app/dashboard/DiagnosticsCopy.ts:30
 msgid "Sending"
 msgstr ""
@@ -2733,7 +2794,7 @@ msgstr ""
 msgid "sent from the app, not in game"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:50
+#: src/components/settings/panes/AboutPane.svelte:57
 msgid "Sent. Check Sentry and the log file."
 msgstr ""
 
@@ -2827,7 +2888,7 @@ msgstr ""
 msgid "Server Update Required"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:375
+#: src/components/login/IntroScreen.svelte:377
 msgid "Server-wide broadcast"
 msgstr ""
 
@@ -2843,7 +2904,7 @@ msgstr ""
 msgid "SERVICE STOPPED"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:317
+#: src/components/login/IntroScreen.svelte:319
 #: src/components/settings/panes/RecordingsPane.svelte:219
 #: src/js/app/dashboard/DiagnosticsCopy.ts:24
 msgid "Session"
@@ -2863,8 +2924,16 @@ msgstr ""
 msgid "Settings for {name}"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:423
+#: src/components/login/IntroScreen.svelte:425
 msgid "Share the address and talk"
+msgstr ""
+
+#: src/components/setup/UsageScreen.svelte:51
+msgid "SHARING IS OFF"
+msgstr ""
+
+#: src/components/setup/UsageScreen.svelte:51
+msgid "SHARING IS ON"
 msgstr ""
 
 #: src/components/dashboard/AdmissionCard.svelte:121
@@ -2966,7 +3035,7 @@ msgstr ""
 msgid "Size"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:471
+#: src/components/login/IntroScreen.svelte:473
 msgid "Skip"
 msgstr ""
 
@@ -3008,15 +3077,15 @@ msgstr ""
 msgid "Spatial panning"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:343
+#: src/components/login/IntroScreen.svelte:345
 msgid "Spectator support"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:360
+#: src/components/login/IntroScreen.svelte:362
 msgid "Split off into"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:445
+#: src/components/login/IntroScreen.svelte:447
 msgid "Split-track recording"
 msgstr ""
 
@@ -3024,7 +3093,7 @@ msgstr ""
 msgid "START FAILED"
 msgstr ""
 
-#: src/routes/uireview/+page.svelte:466
+#: src/routes/uireview/+page.svelte:472
 msgid "Starting up"
 msgstr ""
 
@@ -3047,8 +3116,8 @@ msgid "Stay on This Version"
 msgstr ""
 
 #: src/components/login/ConnectErrorScreen.svelte:70
-#: src/routes/error/+page.svelte:199
-#: src/routes/uireview/+page.svelte:426
+#: src/routes/error/+page.svelte:213
+#: src/routes/uireview/+page.svelte:432
 msgid "Still stuck?"
 msgstr ""
 
@@ -3068,7 +3137,7 @@ msgstr ""
 msgid "Stored in"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:448
+#: src/components/login/IntroScreen.svelte:450
 #: src/components/settings/panes/WebSocketPane.svelte:279
 msgid "Stream Deck plugin"
 msgstr ""
@@ -3109,6 +3178,10 @@ msgstr ""
 msgid "Test your devices"
 msgstr ""
 
+#: src/components/feedback/FeedbackDialog.svelte:103
+msgid "Thank you for your feedback."
+msgstr ""
+
 #: src/js/app/login/ServerCheckMessage.ts:32
 msgid "That address answered, but it is not a BVC server"
 msgstr ""
@@ -3119,6 +3192,10 @@ msgstr ""
 
 #: src/js/app/loginCode.ts:105
 msgid "That code was not accepted. Check it and try again."
+msgstr ""
+
+#: src/components/feedback/FeedbackDialog.svelte:156
+msgid "That didn't send."
 msgstr ""
 
 #: src/js/app/login/ServerAddressFormat.ts:46
@@ -3145,7 +3222,7 @@ msgstr ""
 msgid "That player is no longer on this server."
 msgstr ""
 
-#: src/js/app/serverList/ServerRosterManager.ts:202
+#: src/js/app/serverList/ServerRosterManager.ts:199
 msgid "That server could not be removed. Try again."
 msgstr ""
 
@@ -3158,10 +3235,6 @@ msgstr ""
 #: src/js/app/deepLinkHandlers/authCallbackHandler.ts:242
 #: src/js/app/deepLinkHandlers/authCallbackHandler.ts:249
 msgid "That sign-in could not be completed. Please sign in again."
-msgstr ""
-
-#: src/components/login/IntroScreen.svelte:287
-msgid "The BVC server runs separately, on"
 msgstr ""
 
 #: src/components/dashboard/JoinProtectedDialog.svelte:65
@@ -3177,8 +3250,16 @@ msgstr ""
 msgid "The device list is incomplete."
 msgstr ""
 
+#: src/components/feedback/FeedbackDialog.svelte:148
+msgid "The error code {code} goes with it."
+msgstr ""
+
 #: src/components/settings/panes/RecordingsPane.svelte:131
 msgid "The export could not run."
+msgstr ""
+
+#: src/components/login/IntroScreen.svelte:394
+msgid "The mod goes on your server or Realm, and BVC server runs on a machine you control. Bedrock Voice Chat does not run on local worlds."
 msgstr ""
 
 #: src/components/settings/panes/RecordingsPane.svelte:190
@@ -3219,7 +3300,11 @@ msgstr ""
 msgid "The server sent a Disconnect packet during fallback that could not be decoded."
 msgstr ""
 
-#: src/routes/error/+page.svelte:192
+#: src/components/setup/DevicesScreen.svelte:52
+msgid "The sound wave grows when BVC hears you."
+msgstr ""
+
+#: src/routes/error/+page.svelte:206
 msgid "The update could not be installed. Try again, or download the new version by hand."
 msgstr ""
 
@@ -3253,6 +3338,10 @@ msgstr ""
 
 #: src/js/app/login/AddressResolver.ts:189
 msgid "This device has no route to that address"
+msgstr ""
+
+#: src/components/feedback/FeedbackDialog.svelte:115
+msgid "This goes straight to the developer. It is not a public review."
 msgstr ""
 
 #: src/components/settings/RecordingDetail.svelte:77
@@ -3391,7 +3480,7 @@ msgstr ""
 msgid "UNEXPECTED"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:207
+#: src/components/settings/panes/AboutPane.svelte:237
 msgid "Uniquely identifies your build for experimental features + analytics."
 msgstr ""
 
@@ -3456,11 +3545,11 @@ msgstr ""
 msgid "Update Now"
 msgstr ""
 
-#: src/js/app/serverList/ServerRosterManager.ts:317
+#: src/js/app/serverList/ServerRosterManager.ts:314
 msgid "Updates are installed from wherever you got the app."
 msgstr ""
 
-#: src/routes/error/+page.svelte:94
+#: src/routes/error/+page.svelte:105
 msgid "Updating…"
 msgstr ""
 
@@ -3480,6 +3569,12 @@ msgstr ""
 msgid "Uploaded sounds can be played on a Jukeboxes"
 msgstr ""
 
+#: src/components/setup/UsageScreen.svelte:39
+#: src/components/setup/UsageScreen.svelte:49
+#: src/components/setup/UsageScreen.svelte:57
+msgid "Usage"
+msgstr ""
+
 #: src/js/app/error/FaultCatalog.ts:421
 msgid "v{version}"
 msgstr ""
@@ -3488,7 +3583,7 @@ msgstr ""
 msgid "Verifying the signature…"
 msgstr ""
 
-#: src/components/settings/panes/AboutPane.svelte:146
+#: src/components/settings/panes/AboutPane.svelte:173
 msgid "Version"
 msgstr ""
 
@@ -3500,7 +3595,7 @@ msgstr ""
 msgid "View FAQ"
 msgstr ""
 
-#: src/js/app/managers/settings/AboutManager.ts:73
+#: src/js/app/managers/settings/AboutManager.ts:76
 msgid "View privacy statement"
 msgstr ""
 
@@ -3517,10 +3612,6 @@ msgstr ""
 msgid "Voice blocked"
 msgstr ""
 
-#: src/components/setup/MicrophoneScreen.svelte:97
-msgid "Voice chat cannot work without a microphone"
-msgstr ""
-
 #: src/components/dashboard/DashboardScreen.svelte:298
 #: src/js/app/settings/SettingsCatalogue.ts:45
 msgid "Voice Chat Connect"
@@ -3533,10 +3624,6 @@ msgstr ""
 
 #: src/js/app/error/FaultCatalog.ts:208
 msgid "Voice Connection Blocked"
-msgstr ""
-
-#: src/components/setup/NotificationsScreen.svelte:52
-msgid "Voice has to keep running"
 msgstr ""
 
 #: src/components/settings/panes/AudioPane.svelte:107
@@ -3554,7 +3641,7 @@ msgstr ""
 msgid "Voice path is blocked"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:331
+#: src/components/login/IntroScreen.svelte:333
 msgid "Voices get louder as players come toward you and fade as they leave. No lobbies, no invites, and nobody shouting over a call from three biomes away."
 msgstr ""
 
@@ -3586,12 +3673,16 @@ msgstr ""
 msgid "WAITING ON YOUR ANSWER"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:328
+#: src/components/login/IntroScreen.svelte:330
 msgid "Walk up to someone."
 msgstr ""
 
 #: src/components/settings/XboxSignIn.svelte:90
 msgid "Watching for your sign-in."
+msgstr ""
+
+#: src/components/feedback/FeedbackDialog.svelte:146
+msgid "We also send your app version, operating system, device model, language, time zone, platform ID and a record of recent app activity."
 msgstr ""
 
 #: src/components/settings/panes/ConnectPane.svelte:238
@@ -3606,7 +3697,7 @@ msgstr ""
 msgid "We need a grown-ups help to get started"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:457
+#: src/components/login/IntroScreen.svelte:459
 #: src/components/settings/panes/WebSocketPane.svelte:271
 msgid "WebSocket API"
 msgstr ""
@@ -3621,6 +3712,26 @@ msgstr ""
 
 #: src/components/login/SignInScreen.svelte:124
 msgid "What is this?"
+msgstr ""
+
+#: src/components/feedback/FeedbackDialog.svelte:40
+msgid "What is working well?"
+msgstr ""
+
+#: src/components/feedback/FeedbackDialog.svelte:35
+msgid "What should BVC do, and how would it help?"
+msgstr ""
+
+#: src/components/feedback/FeedbackDialog.svelte:28
+msgid "What went wrong?"
+msgstr ""
+
+#: src/components/feedback/FeedbackDialog.svelte:29
+msgid "What were you doing, and what happened?"
+msgstr ""
+
+#: src/components/feedback/FeedbackDialog.svelte:34
+msgid "What would you like to see?"
 msgstr ""
 
 #: src/js/app/dashboard/DiagnosticsCopy.ts:22
@@ -3647,6 +3758,10 @@ msgstr ""
 msgid "Where your world can live — the mod goes here"
 msgstr ""
 
+#: src/components/feedback/FeedbackDialog.svelte:41
+msgid "Which part works well, and what should we keep as it is?"
+msgstr ""
+
 #: src/components/settings/panes/PlayersPane.svelte:195
 msgid "Which players"
 msgstr ""
@@ -3655,7 +3770,11 @@ msgstr ""
 msgid "Which server are you joining?"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:340
+#: src/components/setup/NotificationsScreen.svelte:52
+msgid "while you play."
+msgstr ""
+
+#: src/components/login/IntroScreen.svelte:342
 msgid "Whisper & shout"
 msgstr ""
 
@@ -3664,14 +3783,18 @@ msgid "Who can join"
 msgstr ""
 
 #: src/components/login/ConnectErrorScreen.svelte:74
-#: src/components/settings/panes/AboutPane.svelte:290
-#: src/routes/error/+page.svelte:203
-#: src/routes/uireview/+page.svelte:430
+#: src/components/settings/panes/AboutPane.svelte:317
+#: src/routes/error/+page.svelte:217
+#: src/routes/uireview/+page.svelte:436
 msgid "Wiki"
 msgstr ""
 
 #: src/components/login/NoServerScreen.svelte:89
 msgid "with your address, then share it with your friends"
+msgstr ""
+
+#: src/components/feedback/FeedbackDialog.svelte:39
+msgid "Working well"
 msgstr ""
 
 #: src/js/app/dashboard/DiagnosticsView.ts:415
@@ -3714,6 +3837,14 @@ msgstr ""
 msgid "You are the last member. Leaving closes the group."
 msgstr ""
 
+#: src/components/setup/DevicesScreen.svelte:68
+msgid "You can change these later in Settings"
+msgstr ""
+
+#: src/components/setup/UsageScreen.svelte:73
+msgid "You can change this later in Settings, under About."
+msgstr ""
+
 #: src/components/settings/panes/ConnectPane.svelte:242
 msgid "You can connect anyway — if position is refused, this is why."
 msgstr ""
@@ -3734,8 +3865,16 @@ msgstr ""
 msgid "You don't have permission to access this server."
 msgstr ""
 
+#: src/components/setup/NotificationsScreen.svelte:86
+msgid "You get one silent notification during a voice session, and alerts for players who join and for your channels."
+msgstr ""
+
 #: src/components/dashboard/ChatComposer.svelte:66
 msgid "You moved out of {world} — that message was not sent"
+msgstr ""
+
+#: src/components/login/GateScreen.svelte:58
+msgid "You need a Minecraft server or a Realm, plus BVC server. Bedrock Voice Chat does not run on local worlds."
 msgstr ""
 
 #: src/components/settings/panes/ManagePlayersPane.svelte:218
@@ -3753,7 +3892,7 @@ msgstr ""
 msgid "You signed in, but this device has no unlocked keyring to store your credentials in, so the sign-in could not be completed. On Linux, open Passwords and Keys, create a password keyring named Login, and set it as the default. If your system signs you in automatically, turning that off and signing in with your password will create the keyring for you."
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:328
+#: src/components/login/IntroScreen.svelte:330
 msgid "You're already talking."
 msgstr ""
 
@@ -3763,6 +3902,14 @@ msgstr ""
 
 #: src/js/app/dashboard/DiagnosticsCopy.ts:76
 msgid "Your audio is not reaching the server. Try reconnecting."
+msgstr ""
+
+#: src/components/setup/UsageScreen.svelte:83
+msgid "Your choice could not be saved. Press Continue to try again."
+msgstr ""
+
+#: src/js/app/managers/settings/AboutManager.ts:241
+msgid "Your choice could not be saved. Try again."
 msgstr ""
 
 #: src/js/app/error/FaultCatalog.ts:165
@@ -3775,6 +3922,10 @@ msgstr ""
 
 #: src/js/app/error/FaultCatalog.ts:134
 msgid "Your device did not let Bedrock Voice Chat use the microphone and speaker. This usually means that a call or another app is using them. End the call or close the other app, then try again."
+msgstr ""
+
+#: src/components/setup/MicrophoneScreen.svelte:82
+msgid "Your device will ask for permission."
 msgstr ""
 
 #: src/js/app/error/FaultCatalog.ts:282
@@ -3797,16 +3948,12 @@ msgstr ""
 msgid "Your microphone configuration is not supported. Make sure your input device on Windows is running at 48kHz sample rate, or change to a different input device"
 msgstr ""
 
-#: src/components/setup/MicrophoneScreen.svelte:84
-msgid "Your operating system will ask. BVC never listens outside a session."
-msgstr ""
-
 #: src/components/login/IntroScreen.svelte:216
 #: src/components/login/NoServerScreen.svelte:108
 msgid "Your own server"
 msgstr ""
 
-#: src/components/login/IntroScreen.svelte:402
+#: src/components/login/IntroScreen.svelte:404
 msgid "Your PC, a VPS, or a home box"
 msgstr ""
 
@@ -3826,24 +3973,20 @@ msgstr ""
 msgid "Your server operator needs to update BVC"
 msgstr ""
 
+#: src/components/login/IntroScreen.svelte:391
+msgid "your server or Realm."
+msgstr ""
+
+#: src/components/login/IntroScreen.svelte:297
+msgid "YOUR SERVER STAYS WHERE IT IS"
+msgstr ""
+
 #: src/js/app/error/FaultCatalog.ts:320
 msgid "Your sign-in for this server is still valid, but its voice connection presented a certificate this device cannot verify. Only the server operator can fix this. Your saved sign-in has been kept."
 msgstr ""
 
 #: src/components/login/GateScreen.svelte:46
 msgid "Your world"
-msgstr ""
-
-#: src/components/login/GateScreen.svelte:58
-msgid "Your world needs a BVC server running somewhere before anyone can talk. If that is already done, all you need is its address."
-msgstr ""
-
-#: src/components/login/IntroScreen.svelte:392
-msgid "Your world stays exactly where it is. The mod goes on it; the BVC server runs on a machine you control."
-msgstr ""
-
-#: src/components/login/IntroScreen.svelte:295
-msgid "YOUR WORLD STAYS WHERE IT IS"
 msgstr ""
 
 #: src/js/app/managers/bedrock/connection/BedrockConnectErrorMapper.ts:81

@@ -18,15 +18,21 @@ async fn a_node_is_told_the_address_it_was_seen_at() {
     let client_identity =
         NodeIdentity::load_or_create(client_dir.path().to_str().expect("path")).expect("identity");
 
-    let registry = PeerEndpoint::bind_with_alpns(
+    let registry = PeerEndpoint::bind_at(
         &registry_identity,
+        Some(std::net::Ipv4Addr::LOCALHOST.into()),
         None,
         vec![AddressObserver::ALPN.to_vec()],
     )
     .await
     .expect("bind registry");
     let client =
-        PeerEndpoint::bind_with_alpns(&client_identity, None, vec![AddressObserver::ALPN.to_vec()])
+        PeerEndpoint::bind_at(
+            &client_identity,
+            Some(std::net::Ipv4Addr::LOCALHOST.into()),
+            None,
+            vec![AddressObserver::ALPN.to_vec()],
+        )
             .await
             .expect("bind client");
 
@@ -80,15 +86,21 @@ async fn a_registry_that_never_answers_fails_within_the_budget() {
     let client_identity =
         NodeIdentity::load_or_create(client_dir.path().to_str().expect("path")).expect("identity");
 
-    let registry = PeerEndpoint::bind_with_alpns(
+    let registry = PeerEndpoint::bind_at(
         &registry_identity,
+        Some(std::net::Ipv4Addr::LOCALHOST.into()),
         None,
         vec![AddressObserver::ALPN.to_vec()],
     )
     .await
     .expect("bind registry");
     let client =
-        PeerEndpoint::bind_with_alpns(&client_identity, None, vec![AddressObserver::ALPN.to_vec()])
+        PeerEndpoint::bind_at(
+            &client_identity,
+            Some(std::net::Ipv4Addr::LOCALHOST.into()),
+            None,
+            vec![AddressObserver::ALPN.to_vec()],
+        )
             .await
             .expect("bind client");
 

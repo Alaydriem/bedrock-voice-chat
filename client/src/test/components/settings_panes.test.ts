@@ -12,11 +12,18 @@ vi.mock("@tauri-apps/plugin-store", () => ({
     },
 }));
 
+vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => "windows" }));
+const openUrl = vi.fn(async (_url: string) => {});
+vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl }));
+
+const { default: AboutPane } = await import("../../components/settings/panes/AboutPane.svelte");
 const { default: RecordingsPane } =
     await import("../../components/settings/panes/RecordingsPane.svelte");
 const { default: LibraryPane } = await import("../../components/settings/panes/LibraryPane.svelte");
 const { default: WebSocketPane } =
     await import("../../components/settings/panes/WebSocketPane.svelte");
+const { SentryManager } = await import("../../js/sentry");
+const { default: HelpLinks } = await import("../../js/app/HelpLinks");
 
 function mount(component: unknown, props: Record<string, unknown> = {}) {
     const host = document.createElement("div");
@@ -504,5 +511,138 @@ describe("WebSocketPane", () => {
         server();
         const view = mount(WebSocketPane);
         await waitFor(() => expect(view.text()).toContain("Nothing is connected yet"));
+    });
+});
+
+describe("AboutPane", () => {
+    it("the switch covers usage only", async () => {
+        mockInvoke({
+            i18n_locales: () => [],
+            i18n_load: () => null,
+            get_app_info: () => ({ app_version: "1.0.0", protocol_version: "3.0.0" }),
+            get_telemetry: () => true,
+            get_platform_id: () => "b6f1c0e2-4d33-4a71-9c58-2f0e9a71d55c",
+        });
+        const view = mount(AboutPane, {
+            updates: {
+                state: {
+                    subscribe: (run: (v: unknown) => void) => (run({ kind: "idle" }), () => {}),
+                },
+            },
+        });
+
+        await waitFor(() =>
+            expect(
+                view.host.querySelector('[role="switch"][aria-label="Send anonymous usage"]'),
+            ).not.toBeNull(),
+        );
+        expect(view.text()).toContain("Crash and error reports are always sent.");
+        expect(view.host.innerHTML).not.toContain("usage and crash reports");
+    });
+
+    it.each([true, false])(
+        "says when a press from %s is not saved and shows the real value",
+        async (stored) => {
+            mockInvoke({
+                i18n_locales: () => [],
+                i18n_load: () => null,
+                get_app_info: () => ({ app_version: "1.0.0", protocol_version: "3.0.0" }),
+                get_telemetry: () => stored,
+                get_platform_id: () => "b6f1c0e2-4d33-4a71-9c58-2f0e9a71d55c",
+                track_event: () => null,
+                set_telemetry: () => {
+                    throw new Error("disk full");
+                },
+            });
+            const view = mount(AboutPane, {
+                updates: {
+                    state: {
+                        subscribe: (run: (v: unknown) => void) => (
+                            run({ kind: "idle" }),
+                            () => {}
+                        ),
+                    },
+                },
+            });
+            const toggle = () =>
+                view.host.querySelector<HTMLButtonElement>(
+                    '[role="switch"][aria-label="Send anonymous usage"]',
+                )!;
+            await waitFor(() => expect(toggle().getAttribute("aria-checked")).toBe(`${stored}`));
+
+            toggle().click();
+
+            await waitFor(() =>
+                expect(view.host.querySelector('[role="alert"]')?.textContent).toContain(
+                    "Your choice could not be saved. Try again.",
+                ),
+            );
+            expect(toggle().getAttribute("aria-checked")).toBe(`${stored}`);
+        },
+    );
+
+    function about() {
+        mockInvoke({
+            i18n_locales: () => [],
+            i18n_load: () => null,
+            get_app_info: () => ({ app_version: "1.0.0", protocol_version: "3.0.0" }),
+            get_telemetry: () => true,
+            get_platform_id: () => "b6f1c0e2-4d33-4a71-9c58-2f0e9a71d55c",
+        });
+        return mount(AboutPane, {
+            updates: {
+                state: {
+                    subscribe: (run: (v: unknown) => void) => (run({ kind: "idle" }), () => {}),
+                },
+            },
+        });
+    }
+
+    const labelled = (view: ReturnType<typeof mount>, label: string) =>
+        [...view.host.querySelectorAll<HTMLButtonElement>("button")].find(
+            (b) => b.textContent?.trim() === label,
+        );
+
+    it("About opens the feedback form", async () => {
+        vi.spyOn(SentryManager, "isAvailable").mockReturnValue(true);
+        const view = about();
+        await waitFor(() => expect(labelled(view, "Send feedback")).toBeDefined());
+        expect(view.host.querySelector('[role="dialog"]')).toBeNull();
+
+        labelled(view, "Send feedback")!.click();
+
+        await waitFor(() => expect(view.host.querySelector('[role="dialog"]')).not.toBeNull());
+        expect(view.host.querySelector("textarea")).not.toBeNull();
+    });
+
+    // The root layout mounts last, so reporting starts after a screen that loads with it.
+    it("offers feedback when error reporting starts just after the pane mounts", async () => {
+        const available = vi.spyOn(SentryManager, "isAvailable").mockReturnValue(false);
+        const view = about();
+        available.mockReturnValue(true);
+
+        await waitFor(() => expect(labelled(view, "Send feedback")).toBeDefined());
+    });
+
+    it("no Sentry key hides the About entry", async () => {
+        vi.spyOn(SentryManager, "isAvailable").mockReturnValue(false);
+        const view = about();
+        await waitFor(() => expect(view.host.querySelector('[role="switch"]')).not.toBeNull());
+
+        expect(labelled(view, "Send feedback")).toBeUndefined();
+    });
+
+    it("About links open in the browser", async () => {
+        openUrl.mockClear();
+        const view = about();
+        const cards = [...view.host.querySelectorAll<HTMLButtonElement>(".rad-link-card")];
+        for (const card of cards) card.click();
+
+        expect(openUrl.mock.calls.map(([url]) => url)).toEqual([
+            "https://github.com/alaydriem/bedrock-voice-chat/issues",
+            "https://discord.gg/CdtchD5zxr",
+            HelpLinks.PRIVACY,
+            HelpLinks.WIKI,
+        ]);
     });
 });

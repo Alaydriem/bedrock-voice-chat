@@ -5,3 +5,4 @@ mod platform_id;
 mod player_identity;
 mod sentry;
 mod service;
+mod telemetry_preference;

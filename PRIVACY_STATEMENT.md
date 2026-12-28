@@ -2,7 +2,7 @@
 
   <h1>Bedrock Voice Chat Privacy Statement</h1>
 
-<a href="https://discord.gg/MAHckcEATj"><img src="https://raw.githubusercontent.com/Alaydriem/bedrock-voice-chat/master/client/static/images/app-logo-transparent.png" width="140"/></a>
+<a href="https://discord.gg/CdtchD5zxr"><img src="https://raw.githubusercontent.com/Alaydriem/bedrock-voice-chat/master/client/static/images/app-logo-transparent.png" width="140"/></a>
 
   <p>
     <strong>A High Performance, Low Latency, Secure Voice Chat server for Minecraft Bedrock Dedicated Servers</strong>
@@ -10,7 +10,7 @@
   <hr />
 </div>
 
-**Last Updated: December 7 2025**
+**Last Updated: December 26 2026**
 
 ## Introduction
 
@@ -24,24 +24,21 @@ This policy explains what data we, Alaydriem ("Developer," "we," "us," or "our")
 
 ## Data We Collect
 
-**We do not collect any personal data.**
+BVC collects anonymous usage data and analytics, used exclusively to improve BVC. You can turn this off during first setup, or at any time in Settings, under About.
 
-The app functions solely as a client that connects you to third-party servers. We do not receive, store, or process:
+Crashes, panics, faults, and hard errors are also collected to improve BVC. These are always sent.
 
-- Your voice or audio
-- Your IP address
-- Your username or account information
-- Your messages or communications
-- Analytics or usage data
-- Crash reports
+These reports can include your app version, device model, operating system, a random ID for your installation, your BVC server address, and diagnostic logs. If you send feedback, we receive your message with the same kind of details.
 
-The app operates entirely on your device and communicates directly with the servers you choose to connect to.
+We use Sentry and PostHog to process this data. We do not sell it or use it for advertising.
+
+We do not receive your voice or audio, or your messages to other players. On desktop, a crash report includes a small part of the app's memory, which could contain fragments of them.
 
 ---
 
 ## Data Collected by Server Operators
 
-When you connect to a voice chat server, the Server Operator — not us — may collect data such as:
+When you connect to a voice chat server, the Server Operator may collect data such as:
 
 - Your IP address
 - Voice and audio transmissions
@@ -62,7 +59,7 @@ Before connecting to any server, we recommend:
 
 ## Children's Privacy
 
-Bedrock Voice Chat is not directed at children under 13. We do not knowingly collect personal data from anyone, including children.
+Bedrock Voice Chat is not directed at children under 13. We do not knowingly collect personal data from children under 13.
 
 Because we do not operate voice chat servers, we cannot control whether Server Operators comply with child protection laws such as COPPA (U.S.), GDPR-K (EU), or similar regulations. Parents and guardians should evaluate whether a particular server is appropriate before allowing their child to connect.
 
@@ -74,9 +71,9 @@ If you are a parent or guardian and believe your child has provided personal dat
 
 If you are located in the EEA, UK, or Switzerland:
 
-Since we do not collect or process any personal data, GDPR obligations regarding data collection do not apply to our operation of the app. We have no personal data to access, correct, delete, or port.
+Contact us to ask about, or request deletion of, data linked to your installation ID (shown as Platform ID in Settings, under About).
 
-However, Server Operators may be data controllers with respect to information they collect when you connect. You should direct any GDPR-related requests (access, erasure, portability, etc.) to the relevant Server Operator.
+Server Operators may be data controllers with respect to information they collect when you connect. You should direct any GDPR-related requests (access, erasure, portability, etc.) to the relevant Server Operator.
 
 ---
 
@@ -84,7 +81,7 @@ However, Server Operators may be data controllers with respect to information th
 
 If you are a California resident:
 
-We do not collect, sell, or share personal information as defined under the California Consumer Privacy Act. Because we collect no data, there is no personal information for you to request access to or deletion of.
+We do not sell or share personal information as defined under the California Consumer Privacy Act. Contact us to ask about, or request deletion of, data linked to your installation ID (shown as Platform ID in Settings, under About).
 
 Server Operators may independently collect personal information when you connect to their servers. Contact the Server Operator directly regarding any CCPA rights.
 
@@ -98,7 +95,7 @@ The app may contain links to external resources or require you to enter server a
 
 ## Changes to This Policy
 
-We may update this policy if our practices change (for example, if we add crash reporting or analytics in the future). We will update the "Last Updated" date and, where feasible, notify users through the app or app store listing.
+We may update this policy if our practices change. We will update the "Last Updated" date and, where feasible, notify users through the app or app store listing.
 
 ---
 

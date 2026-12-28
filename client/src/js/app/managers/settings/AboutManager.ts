@@ -11,6 +11,7 @@ import FeatureFlagService from "../../services/FeatureFlagService";
 import type { AppInfo } from "../../../bindings/AppInfo";
 import type { DiscordLinkStatus } from "../../../bindings/DiscordLinkStatus";
 import type { AboutLink } from "./AboutLink";
+import HelpLinks from "../../HelpLinks";
 
 type DiscordCommand = "discord_link" | "discord_resync" | "discord_unlink";
 
@@ -34,6 +35,8 @@ export class AboutManager {
 
     private telemetryStore: Writable<boolean>;
     public readonly telemetry: Readable<boolean>;
+    private telemetryErrorStore: Writable<string>;
+    public readonly telemetryError: Readable<string>;
 
     private platformIdStore: Writable<string>;
     public readonly platformId: Readable<string>;
@@ -62,13 +65,13 @@ export class AboutManager {
             icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>`,
         },
         {
-            url: "https://discord.gg/MAHckcEATj",
+            url: HelpLinks.DISCORD,
             title: "Discussions",
             description: I18n.t("Community discussions and help"),
             icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/>`,
         },
         {
-            url: "https://raw.githubusercontent.com/Alaydriem/bedrock-voice-chat/refs/heads/master/PRIVACY_STATEMENT.md",
+            url: HelpLinks.PRIVACY,
             title: I18n.t("Privacy Notice"),
             description: I18n.t("View privacy statement"),
             icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>`,
@@ -95,8 +98,10 @@ export class AboutManager {
         this.exportErrorStore = writable("");
         this.exportError = { subscribe: this.exportErrorStore.subscribe };
 
-        this.telemetryStore = writable(true);
+        this.telemetryStore = writable(false);
         this.telemetry = { subscribe: this.telemetryStore.subscribe };
+        this.telemetryErrorStore = writable("");
+        this.telemetryError = { subscribe: this.telemetryErrorStore.subscribe };
 
         this.platformIdStore = writable("");
         this.platformId = { subscribe: this.platformIdStore.subscribe };
@@ -219,20 +224,35 @@ export class AboutManager {
     }
 
     async handleTelemetryToggle(): Promise<void> {
-        let current = true;
+        let current = false;
         this.telemetryStore.update((value) => {
             current = value;
             return value;
         });
 
-        if (current) {
-            Analytics.track("AnalyticsToggled", { enabled: 0 });
-        }
         const next = !current;
+        this.telemetryErrorStore.set("");
         this.telemetryStore.set(next);
-        await invoke("set_telemetry", { value: next });
+        try {
+            await invoke("set_telemetry", { value: next });
+        } catch (e) {
+            error(`Failed to save the usage choice: ${e}`);
+            this.telemetryStore.set(await this.readTelemetry(current));
+            this.telemetryErrorStore.set(I18n.t("Your choice could not be saved. Try again."));
+            return;
+        }
+        // Only turning on is counted: an event for turning off is dropped with the rest.
         if (next) {
             Analytics.track("AnalyticsToggled", { enabled: 1 });
+        }
+    }
+
+    private async readTelemetry(fallback: boolean): Promise<boolean> {
+        try {
+            return await invoke<boolean>("get_telemetry");
+        } catch (e) {
+            error(`Failed to read the usage choice: ${e}`);
+            return fallback;
         }
     }
 

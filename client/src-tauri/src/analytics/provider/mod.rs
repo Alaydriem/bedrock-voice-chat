@@ -5,6 +5,7 @@ use crate::analytics::AnalyticsLevel;
 use crate::analytics::dtos::QueuedEvent;
 use crate::analytics::posthog::Provider as PostHogProvider;
 use crate::analytics::sentry::Provider as SentryProvider;
+use crate::logging::Telemetry;
 
 #[async_trait]
 #[enum_dispatch]
@@ -18,6 +19,7 @@ pub trait AnalyticsProvider {
         events: &[QueuedEvent],
         install_id: &str,
         session_id: &str,
+        telemetry: &Telemetry,
     ) -> Result<(), anyhow::Error>;
 
     fn set_tag(&self, key: &str, value: &str);
@@ -27,8 +29,6 @@ pub trait AnalyticsProvider {
     fn set_user(&self, user_id: &str);
 
     fn breadcrumb(&self, category: &str, message: &str, level: AnalyticsLevel);
-
-    fn capture_message(&self, message: &str, level: AnalyticsLevel, tags: &[(String, String)]);
 }
 
 #[enum_dispatch(AnalyticsProvider)]

@@ -56,7 +56,7 @@
             </h2>
             <p class="rad-body rad-rise" style="--d: 200">
                 {I18n.t(
-                    "Your world needs a BVC server running somewhere before anyone can talk. If that is already done, all you need is its address.",
+                    "You need a Minecraft server or a Realm, plus BVC server. Bedrock Voice Chat does not run on local worlds.",
                 )}
             </p>
 

@@ -82,4 +82,20 @@ describe("IntroScreen", () => {
         await userEvent.click(screen.getByLabelText("Step 1"));
         expect(onstep).toHaveBeenCalledWith(1);
     });
+
+    it("step 3 names a server or Realm", () => {
+        render(IntroScreen, { props: props({ step: 3 }) });
+        expect(screen.getByText("your server or Realm.")).toBeInTheDocument();
+        expect(screen.getByText(/The mod goes on your server or Realm/)).toHaveTextContent(
+            "The mod goes on your server or Realm, and BVC server runs on a machine you control. Bedrock Voice Chat does not run on local worlds.",
+        );
+        expect(screen.getByText("YOUR SERVER STAYS WHERE IT IS")).toBeInTheDocument();
+        expect(screen.getByText("Aternos also needs a domain name.")).toBeInTheDocument();
+        expect(
+            screen.getByText("Needs a server or a Realm. No separate accounts"),
+        ).toBeInTheDocument();
+        expect(screen.getByText("Aternos").nextElementSibling).toHaveTextContent("Supported");
+        expect(screen.queryByText(/free hosting/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/already have/)).not.toBeInTheDocument();
+    });
 });

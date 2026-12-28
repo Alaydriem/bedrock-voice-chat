@@ -9,6 +9,7 @@
     import CodeScreen from "../../components/login/CodeScreen.svelte";
     import NoServerScreen from "../../components/login/NoServerScreen.svelte";
     import ConnectErrorScreen from "../../components/login/ConnectErrorScreen.svelte";
+    import UsageScreen from "../../components/setup/UsageScreen.svelte";
     import MicrophoneScreen from "../../components/setup/MicrophoneScreen.svelte";
     import NotificationsScreen from "../../components/setup/NotificationsScreen.svelte";
     import DevicesScreen from "../../components/setup/DevicesScreen.svelte";
@@ -369,21 +370,26 @@
             />
         {/snippet}
 
+        {@render pair("Setup · usage", usageBody)}
+        {#snippet usageBody()}
+            <UsageScreen step={1} total={4} oncontinue={noop} />
+        {/snippet}
+
         {@render pair("Setup · microphone", micBody)}
         {#snippet micBody()}
-            <MicrophoneScreen state="idle" step={1} total={3} onrequest={noop} />
+            <MicrophoneScreen state="idle" step={2} total={4} onrequest={noop} />
         {/snippet}
 
         {@render pair("Setup · notifications", notifyBody)}
         {#snippet notifyBody()}
-            <NotificationsScreen state="idle" step={2} total={3} onrequest={noop} />
+            <NotificationsScreen state="idle" step={3} total={4} onrequest={noop} />
         {/snippet}
 
         {@render pair("Setup · devices", devicesBody)}
         {#snippet devicesBody()}
             <DevicesScreen
-                step={3}
-                total={3}
+                step={4}
+                total={4}
                 inputLevel={0.42}
                 gateOpen={true}
                 ontestspeaker={async () => true}

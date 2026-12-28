@@ -20,12 +20,12 @@
 
     const TOTAL = 4;
 
-    const CAPTIONS = [
+    const CAPTIONS = $derived([
         "Four things worth knowing before you sign in",
         "Proximity keeps running underneath channels",
-        "No special hosting, no separate accounts",
+        I18n.t("Needs a server or a Realm. No separate accounts"),
         "Everything here works on desktop and phone",
-    ];
+    ]);
 
     /**
      * Eight people, placed on the ring and moving.
@@ -223,7 +223,7 @@
                                     ><i style="background:#28bae1"></i><i style="background:#21d8d8"
                                     ></i><i style="background:#26ddcd"></i></span
                                 >
-                                <span>{I18n.t("Aternos — free hosting")}</span><span
+                                <span>Aternos</span><span
                                     class="rad-matrix__tag rad-matrix__tag--yes"
                                     >{I18n.t("Supported")}</span
                                 >
@@ -284,15 +284,17 @@
                         </div>
                         <p class="rad-matrix__note">
                             <span
-                                >{I18n.t("The BVC server runs separately, on")}
-                                <b>any machine you control</b> — your gaming PC, a VPS, or a home box.</span
+                                >{I18n.t("BVC server runs separately, on")}
+                                <b>any machine you control</b> — your gaming PC, a VPS, or a home
+                                box.
+                                <span>{I18n.t("Aternos also needs a domain name.")}</span></span
                             >
                         </p>
                     </div>
                     <span class="rad-caption">
                         <span class="rad-label">{I18n.t("Reach")}</span>
                         <span class="rad-caption__value"
-                            >{I18n.t("YOUR WORLD STAYS WHERE IT IS")}</span
+                            >{I18n.t("YOUR SERVER STAYS WHERE IT IS")}</span
                         >
                     </span>
                 </div>
@@ -386,18 +388,18 @@
             {:else if step === 3}
                 <span class="rad-label rad-rise" style="--d: 50">03 · Anywhere you play</span>
                 <h2 class="rad-display rad-rise" style="--d: 120; margin-top: 12px">
-                    {I18n.t("It works with")}<br /><b>the world you already have.</b>
+                    {I18n.t("It works with")}<br /><b>{I18n.t("your server or Realm.")}</b>
                 </h2>
                 <p class="rad-body rad-rise" style="--d: 210">
                     {I18n.t(
-                        "Your world stays exactly where it is. The mod goes on it; the BVC server runs on a machine you control.",
+                        "The mod goes on your server or Realm, and BVC server runs on a machine you control. Bedrock Voice Chat does not run on local worlds.",
                     )}
                 </p>
                 <div class="rad-steps rad-rise" style="--d: 300">
                     <div class="rad-step">
                         <span class="rad-step__n">1</span>
                         <span>
-                            <span class="rad-step__title">{I18n.t("Run the BVC server")}</span>
+                            <span class="rad-step__title">{I18n.t("Run BVC server")}</span>
                             <span class="rad-step__note"
                                 >{I18n.t("Your PC, a VPS, or a home box")}</span
                             >

@@ -9,7 +9,6 @@ import FaultCatalog from "../error/FaultCatalog";
 import { AppStore } from "../services/AppStore";
 import { ServerListStore } from "../services/ServerListStore";
 import SetupFlow from "../setup/SetupFlow";
-import type { SetupState } from "../../bindings/SetupState";
 import { BootTimeline } from "../shell/BootTimeline";
 import type { NextAction } from "../shell/NextAction";
 import { PlateView } from "./PlateView";
@@ -63,10 +62,8 @@ export class ServerRosterManager {
             isSetupComplete:
                 deps?.isSetupComplete ??
                 (async () => {
-                    const store = await AppStore.load();
-                    const state = await store.get<SetupState>(SetupFlow.STORE_KEY);
-                    const flow = new SetupFlow();
-                    if (state) flow.hydrate(state);
+                    const flow = new SetupFlow(await AppStore.load());
+                    await flow.initialize();
                     return flow.isComplete();
                 }),
         };

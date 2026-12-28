@@ -14,7 +14,7 @@ use crate::logging::Vocabulary;
 
 use window_state::WindowState;
 
-const THROTTLE_WINDOW: Duration = Duration::from_secs(30);
+const THROTTLE_WINDOW: Duration = Duration::from_secs(LogThrottle::WINDOW_SECS);
 const THROTTLE_CAPACITY: u64 = 512;
 
 pub struct LogThrottle {
@@ -23,6 +23,8 @@ pub struct LogThrottle {
 }
 
 impl LogThrottle {
+    pub const WINDOW_SECS: u64 = 30;
+
     pub fn new() -> Self {
         Self::with(THROTTLE_WINDOW, THROTTLE_CAPACITY)
     }
@@ -41,7 +43,7 @@ impl LogThrottle {
         self.window.as_secs()
     }
 
-    /// Decide whether an error record should reach Sentry. The first occurrence of
+    /// Decide whether an error record should be reported. The first occurrence of
     /// a fingerprint in a window is emitted; identical records within the same
     /// window are dropped and counted, and the count rides along on the next emit.
     pub fn evaluate(&self, event: &LogEvent) -> ThrottleDecision {

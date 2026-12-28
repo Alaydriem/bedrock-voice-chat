@@ -321,6 +321,34 @@ impl Server {
         true
     }
 
+    // The local address the peer endpoint opens on. A loopback `listen` keeps the server on
+    // this machine, so the peer endpoint follows it. Every other value leaves the endpoint
+    // on every interface.
+    pub fn peer_bind_address(&self) -> Option<std::net::IpAddr> {
+        self.unbracketed_listen()
+            .parse::<std::net::IpAddr>()
+            .ok()
+            .filter(std::net::IpAddr::is_loopback)
+    }
+
+    // The address the QUIC listener retries on when `quic_bind_addr` cannot be bound. A
+    // loopback `listen` has none: the wildcard would open this server to the network.
+    pub fn quic_fallback_addr(&self, port: u32) -> Option<String> {
+        match self.peer_bind_address() {
+            Some(_) => None,
+            None => Some(format!("{}:{}", Self::FALLBACK_LISTEN, port)),
+        }
+    }
+
+    // The registry to ask what address this server is seen at. A loopback `listen` asks
+    // none: no peer beyond this machine can dial the answer.
+    pub fn peer_address_registry(&self, registry: Option<String>) -> Option<String> {
+        match self.peer_bind_address() {
+            Some(_) => None,
+            None => registry,
+        }
+    }
+
     pub fn unbracketed_listen(&self) -> &str {
         self.listen.trim_start_matches('[').trim_end_matches(']')
     }

@@ -6,7 +6,7 @@ use tempfile::TempDir;
 // A port nothing else holds. Bound and released rather than picked from a range,
 // because a hardcoded one collides with whatever else this machine runs.
 fn free_udp_port() -> u16 {
-    let socket = std::net::UdpSocket::bind("0.0.0.0:0").expect("bind a probe socket");
+    let socket = std::net::UdpSocket::bind("127.0.0.1:0").expect("bind a probe socket");
     socket.local_addr().expect("probe address").port()
 }
 
@@ -65,7 +65,13 @@ async fn a_pinned_port_is_the_port_the_ticket_advertises() {
     let identity = identity(&dir).await;
 
     on_a_free_port(async |port| {
-        let endpoint = PeerEndpoint::bind_on(&identity, Some(port)).await?;
+        let endpoint = PeerEndpoint::bind_at(
+            &identity,
+            Some(std::net::Ipv4Addr::LOCALHOST.into()),
+            Some(port),
+            vec![PeerEndpoint::ALPN.to_vec()],
+        )
+        .await?;
 
         let addr =
             PeerTicket::parse(&endpoint.ticket().await.expect("ticket")).expect("parse ticket");
@@ -90,7 +96,13 @@ async fn a_pinned_port_survives_a_restart_on_the_same_identity() {
     let identity = identity(&dir).await;
 
     on_a_free_port(async |port| {
-        let first = PeerEndpoint::bind_on(&identity, Some(port)).await?;
+        let first = PeerEndpoint::bind_at(
+            &identity,
+            Some(std::net::Ipv4Addr::LOCALHOST.into()),
+            Some(port),
+            vec![PeerEndpoint::ALPN.to_vec()],
+        )
+        .await?;
         let before = first.ticket().await.expect("first ticket");
 
         // Closed rather than dropped. Dropping schedules iroh's teardown without waiting
@@ -99,7 +111,13 @@ async fn a_pinned_port_survives_a_restart_on_the_same_identity() {
         first.endpoint().close().await;
         drop(first);
 
-        let second = PeerEndpoint::bind_on(&identity, Some(port)).await?;
+        let second = PeerEndpoint::bind_at(
+            &identity,
+            Some(std::net::Ipv4Addr::LOCALHOST.into()),
+            Some(port),
+            vec![PeerEndpoint::ALPN.to_vec()],
+        )
+        .await?;
         let after = second.ticket().await.expect("second ticket");
 
         let before = PeerTicket::parse(&before).expect("parse the first ticket");
@@ -123,9 +141,14 @@ async fn no_pinned_port_still_binds() {
     let dir = TempDir::new().expect("temp dir");
     let identity = identity(&dir).await;
 
-    let endpoint = PeerEndpoint::bind_on(&identity, None)
-        .await
-        .expect("bind without a pinned port");
+    let endpoint = PeerEndpoint::bind_at(
+        &identity,
+        Some(std::net::Ipv4Addr::LOCALHOST.into()),
+        None,
+        vec![PeerEndpoint::ALPN.to_vec()],
+    )
+    .await
+    .expect("bind without a pinned port");
 
     assert!(
         endpoint
@@ -135,4 +158,92 @@ async fn no_pinned_port_still_binds() {
             .any(|s| s.port() != 0),
         "an unpinned endpoint reported no bound port"
     );
+}
+
+// A loopback address is the whole of what the endpoint opens: no second socket for the
+// other family and none on the wildcard, with a port named or without one.
+#[tokio::test]
+async fn a_loopback_address_opens_only_a_loopback_socket() {
+    let dir = TempDir::new().expect("temp dir");
+    let identity = identity(&dir).await;
+    let loopback = std::net::IpAddr::from(std::net::Ipv4Addr::LOCALHOST);
+
+    for port in [None, Some(free_udp_port())] {
+        let endpoint = PeerEndpoint::bind_at(
+            &identity,
+            Some(loopback),
+            port,
+            vec![PeerEndpoint::ALPN.to_vec()],
+        )
+        .await
+        .expect("bind on loopback");
+
+        let sockets = endpoint.endpoint().bound_sockets();
+        assert_eq!(
+            sockets.len(),
+            1,
+            "one socket for port {port:?}: {sockets:?}"
+        );
+        assert_eq!(sockets[0].ip(), loopback);
+
+        let ticket = tokio::time::timeout(std::time::Duration::from_secs(1), endpoint.ticket())
+            .await
+            .expect("a loopback endpoint has an address to report at once")
+            .expect("ticket");
+        let addr = PeerTicket::parse(&ticket).expect("parse ticket");
+        assert!(
+            addr.ip_addrs().all(|socket| socket.ip() == loopback),
+            "the ticket offers an address this endpoint does not hold: {addr:?}"
+        );
+        assert!(ip_ports(&addr).contains(&sockets[0].port()));
+
+        endpoint.close().await;
+    }
+}
+
+// A caller that names no address keeps every interface, which a peer on another host needs.
+#[tokio::test]
+#[cfg_attr(
+    all(windows, not(ci_build)),
+    ignore = "opens a wildcard address: runs in CI, or set CI=true"
+)]
+async fn a_caller_that_names_no_address_gets_every_interface() {
+    let dir = TempDir::new().expect("temp dir");
+    let identity = identity(&dir).await;
+
+    let endpoint = PeerEndpoint::bind(&identity).await.expect("bind");
+
+    let sockets = endpoint.endpoint().bound_sockets();
+    assert!(
+        sockets.iter().all(|socket| socket.ip().is_unspecified()),
+        "{sockets:?}"
+    );
+}
+
+// A pinned port with no named address is the server's ordinary case: one IPv4 socket on
+// every interface, on that port.
+#[tokio::test]
+#[cfg_attr(
+    all(windows, not(ci_build)),
+    ignore = "opens a wildcard address: runs in CI, or set CI=true"
+)]
+async fn a_pinned_port_with_no_address_opens_one_wildcard_socket_on_it() {
+    let dir = TempDir::new().expect("temp dir");
+    let identity = identity(&dir).await;
+
+    on_a_free_port(async |port| {
+        let endpoint = PeerEndpoint::bind_on(&identity, Some(port)).await?;
+
+        assert_eq!(
+            endpoint.endpoint().bound_sockets(),
+            vec![std::net::SocketAddr::from((
+                std::net::Ipv4Addr::UNSPECIFIED,
+                port
+            ))]
+        );
+
+        endpoint.close().await;
+        Ok(())
+    })
+    .await;
 }
