@@ -113,6 +113,11 @@ macro_rules! ffi_guard {
     };
 }
 
+// Declared after `ffi_guard!`, which is in scope only for the modules that follow it.
+mod update;
+
+pub use update::bvc_update_check;
+
 /// Platform initialization. Called automatically by `bvc_server_create`.
 /// Kept for backward compatibility — safe to call multiple times.
 #[unsafe(no_mangle)]

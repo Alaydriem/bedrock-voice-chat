@@ -1,5 +1,6 @@
 package com.alaydriem.bedrockvoicechat.server
 
+import com.alaydriem.bedrockvoicechat.update.UpdateStatus
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -238,6 +239,18 @@ class StatusFormatterTest {
             listOf("Bedrock Voice Chat is not configured. See embedded-config in config.yml."),
             StatusFormatter.notConfigured()
         )
+    }
+
+    @Test
+    fun `status ends with the update line`() {
+        val running = status("running")
+        val update = UpdateStatus("1.0.0-beta.37", "1.0.0-beta.38")
+
+        val report = StatusReport.build(running, null, null, update)
+
+        assertEquals("Update:   1.0.0-beta.38 is available (you have 1.0.0-beta.37)", report.lines.last())
+        assertEquals(StatusColour.GREEN, report.colour)
+        assertFalse(StatusReport.build(running, null, null).lines.any { it.startsWith("Update:") })
     }
 
     // The status points to the wiki. The native report's own Fix line stays in the banner.

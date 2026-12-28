@@ -1,5 +1,5 @@
 mod access_token_service;
-mod acme;
+pub(crate) mod acme;
 mod admin_permission_service;
 mod admin_user_service;
 mod audio_file_service;
@@ -28,3 +28,4 @@ mod relay_enrollment;
 mod position_service;
 mod route_frame_report;
 mod session_authorization_service;
+mod update_service;

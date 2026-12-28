@@ -31,6 +31,7 @@ pub mod server;
 pub mod server_list_entry;
 pub mod setup;
 pub mod spatial_audio_config;
+pub mod update;
 pub mod voice;
 pub mod websocket;
 

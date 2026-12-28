@@ -51,6 +51,7 @@ import com.alaydriem.bedrockvoicechat.paper.commands.DiscCommand
 import com.alaydriem.bedrockvoicechat.paper.commands.StatusCommand
 import com.alaydriem.bedrockvoicechat.server.BvcServerManager
 import com.alaydriem.bedrockvoicechat.server.StatusReport
+import com.alaydriem.bedrockvoicechat.update.UpdateMonitor
 import io.papermc.paper.command.brigadier.Commands
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -94,6 +95,7 @@ class PaperPlugin : JavaPlugin(), Listener {
     private var chatSocket: ChatChannel? = null
     private var audioPlayerManager: JukeboxPlaybackService? = null
     private var tickTask: BukkitTask? = null
+    private var updateMonitor: UpdateMonitor? = null
     private var minimumPlayers = 1
 
     @Suppress("UnstableApiUsage")
@@ -237,7 +239,18 @@ class PaperPlugin : JavaPlugin(), Listener {
         )
     }
 
+    // The update check starts last, because it shares the native library's load lock and a slow
+    // download would hold up the server. It starts on every exit, because an update may be what
+    // fixes a failed start.
     override fun onEnable() {
+        try {
+            startPlugin()
+        } finally {
+            updateMonitor?.start()
+        }
+    }
+
+    private fun startPlugin() {
         logger.info("Initializing Bedrock Voice Chat")
 
         // Create default config if missing
@@ -273,6 +286,7 @@ class PaperPlugin : JavaPlugin(), Listener {
             fetcher = HttpLibraryFetcher()
         )
         BvcNative.configure(provider)
+        updateMonitor = UpdateMonitor(!config.useEmbeddedServer, logger::warning)
 
         // The relay SDK is loaded by bare name by uniffi's generated bindings, so
         // its directory has to be on JNA's search path before the first one runs.
@@ -437,6 +451,8 @@ class PaperPlugin : JavaPlugin(), Listener {
     }
 
     override fun onDisable() {
+        updateMonitor?.close()
+        updateMonitor = null
         chatChannel?.stop()
         chatChannel = null
         tickTask?.cancel()
@@ -474,11 +490,19 @@ class PaperPlugin : JavaPlugin(), Listener {
             embeddedServer?.notRunningNotice?.let {
                 event.player.sendMessage(Component.text(it, NamedTextColor.RED))
             }
+            updateMonitor?.notice?.let {
+                event.player.sendMessage(Component.text(it, NamedTextColor.YELLOW))
+            }
         }
     }
 
     private fun statusReport(): StatusReport =
-        StatusReport.build(embeddedServer?.status(), externalLink?.server, externalLink?.handler?.health)
+        StatusReport.build(
+            embeddedServer?.status(),
+            externalLink?.server,
+            externalLink?.handler?.health,
+            updateMonitor?.available,
+        )
 
     @EventHandler
     fun onPlayerQuit(event: PlayerQuitEvent) {

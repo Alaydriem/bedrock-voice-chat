@@ -57,6 +57,7 @@ object BvcNative {
         fun bvc_get_last_error(): String?
         fun bvc_version(): String
         fun bvc_protocol_version(): String
+        fun bvc_update_check(): Pointer?
     }
 
     const val LIBRARY_NAME: String = "bvc_server_lib"
@@ -310,6 +311,22 @@ object BvcNative {
      */
     fun getProtocolVersion(): String {
         return getLib().bvc_protocol_version()
+    }
+
+    /**
+     * Asks whether a newer BVC release has been published. Needs no server or client handle.
+     * Blocks on the network; never call it from the game server thread.
+     *
+     * @return the update status JSON, or null when the check failed or the library predates
+     *   the export
+     */
+    fun updateCheck(): String? = try {
+        readOwned(getLib().bvc_update_check()).also {
+            if (it == null) logger.debug("Update check failed: {}", getLastError())
+        }
+    } catch (e: UnsatisfiedLinkError) {
+        logger.debug("Update check is not available from the native library: {}", e.message)
+        null
     }
 
     /** Registers the embedded mod as this world's chat channel. */

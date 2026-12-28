@@ -34,6 +34,7 @@ import com.alaydriem.bedrockvoicechat.server.BvcServerManager
 import com.alaydriem.bedrockvoicechat.server.StatusColour
 import com.alaydriem.bedrockvoicechat.server.StatusReport
 import com.alaydriem.bedrockvoicechat.svc.RelayWorld
+import com.alaydriem.bedrockvoicechat.update.UpdateMonitor
 import org.powernukkitx.event.EventHandler
 import org.powernukkitx.event.Listener
 import org.powernukkitx.event.player.PlayerDeathEvent
@@ -61,9 +62,21 @@ class PnxPlugin : PluginBase(), Listener {
     private var audioEventSender: AudioEventSender? = null
     private var jukeboxPlayback: JukeboxPlaybackService? = null
     private var hopperTask: TaskHandler? = null
+    private var updateMonitor: UpdateMonitor? = null
     private var minimumPlayers = 1
 
+    // The update check starts last, because it shares the native library's load lock and a slow
+    // download would hold up the server. It starts on every exit, because an update may be what
+    // fixes a failed start.
     override fun onEnable() {
+        try {
+            startPlugin()
+        } finally {
+            updateMonitor?.start()
+        }
+    }
+
+    private fun startPlugin() {
         getLogger().info("Initializing Bedrock Voice Chat")
 
         configProvider.createDefaultIfMissing()
@@ -97,6 +110,7 @@ class PnxPlugin : PluginBase(), Listener {
                 fetcher = HttpLibraryFetcher()
             )
         )
+        updateMonitor = UpdateMonitor(!config.useEmbeddedServer, { getLogger().warning(it) })
 
         var httpHandler: HttpRequestHandler? = null
         if (config.useEmbeddedServer) {
@@ -176,7 +190,12 @@ class PnxPlugin : PluginBase(), Listener {
             onlinePlayers = { getServer().getOnlinePlayers().values },
             onServerThread = { task -> getServer().getScheduler().scheduleTask(this, task) },
             statusReport = {
-                StatusReport.build(embeddedServer?.status(), externalLink?.server, externalLink?.handler?.health)
+                StatusReport.build(
+                    embeddedServer?.status(),
+                    externalLink?.server,
+                    externalLink?.handler?.health,
+                    updateMonitor?.available,
+                )
             },
         )
         if (!getServer().getCommandMap().register("bedrockvoicechat", command)) {
@@ -252,6 +271,8 @@ class PnxPlugin : PluginBase(), Listener {
     }
 
     override fun onDisable() {
+        updateMonitor?.close()
+        updateMonitor = null
         chatChannel?.stop()
         chatChannel = null
         tickTask?.cancel()
@@ -320,6 +341,9 @@ class PnxPlugin : PluginBase(), Listener {
         if (player.isOp()) {
             embeddedServer?.notRunningNotice?.let {
                 player.sendMessage(BvcCommand.formatting(StatusColour.RED) + it)
+            }
+            updateMonitor?.notice?.let {
+                player.sendMessage(BvcCommand.formatting(StatusColour.YELLOW) + it)
             }
         }
     }
