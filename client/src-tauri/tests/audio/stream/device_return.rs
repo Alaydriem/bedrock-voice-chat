@@ -1,11 +1,11 @@
-use bvc_client_lib::audio::DeviceReturn;
+use bvc_client_lib::audio::{DeviceReturn, NativeDeviceId};
 use common::structs::audio::AudioDeviceType;
 
 const INPUT: AudioDeviceType = AudioDeviceType::InputDevice;
 const OUTPUT: AudioDeviceType = AudioDeviceType::OutputDevice;
 
-fn id(name: &str) -> Option<String> {
-    Some(name.to_string())
+fn id(name: &str) -> Option<NativeDeviceId> {
+    Some(NativeDeviceId::new(name))
 }
 
 #[test]

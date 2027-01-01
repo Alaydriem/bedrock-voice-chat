@@ -11,6 +11,7 @@ pub(crate) mod device;
 mod device_cpal;
 mod device_lookup;
 pub mod encode;
+mod native_device_id;
 pub mod recording;
 mod resampling;
 pub mod spatial;
@@ -32,6 +33,7 @@ pub use default_endpoint::DefaultEndpoint;
 pub use device::AudioDeviceEnumerator;
 pub use device_cpal::AudioDeviceCpal;
 pub use device_lookup::DeviceLookup;
+pub use native_device_id::NativeDeviceId;
 #[allow(unused_imports)]
 pub use resampling::AudioResampling;
 // Re-exported for the same reason as the watchdog below: the cue a mute change earns is a

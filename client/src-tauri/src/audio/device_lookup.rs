@@ -5,7 +5,7 @@ use rodio::cpal::{
 
 #[cfg(target_os = "windows")]
 use crate::audio::AudioDeviceHost;
-use crate::audio::{AudioDevice, AudioDeviceType};
+use crate::audio::{AudioDevice, AudioDeviceType, NativeDeviceId};
 
 /// Which native device a selected [`AudioDevice`] stands for at this moment.
 ///
@@ -23,7 +23,7 @@ impl DeviceLookup {
     ///
     /// Reads IDs only and opens nothing, so it can be asked repeatedly. ASIO always answers
     /// `None`: listing its devices loads the drivers.
-    pub fn present_id(device: &AudioDevice) -> Option<String> {
+    pub fn present_id(device: &AudioDevice) -> Option<NativeDeviceId> {
         #[cfg(target_os = "windows")]
         if matches!(device.host, AudioDeviceHost::Asio) {
             return None;
@@ -41,6 +41,9 @@ impl DeviceLookup {
             host.device_by_id(&device.id.parse::<cpal::DeviceId>().ok()?)?
         };
 
-        native.id().ok().map(|id| id.to_string())
+        native
+            .id()
+            .ok()
+            .map(|id| NativeDeviceId::new(id.to_string()))
     }
 }

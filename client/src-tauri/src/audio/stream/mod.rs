@@ -37,7 +37,11 @@ use stream_manager::{AudioInputSource, AudioOutputSink, StreamTrait, StreamTrait
 
 pub(crate) use activity_detector::ActivityUpdate;
 
-/// Event sent when a stream encounters an error requiring recovery
+/// How often a device that failed to open is looked for. Only IDs are read, and only while there is
+/// a device to look for.
+const RETURN_POLL: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// What the recovery monitor acts on: a stream error, or a reason to try a device again.
 #[derive(Debug, Clone)]
 pub enum StreamRecoveryEvent {
     DeviceError {
@@ -46,6 +50,8 @@ pub enum StreamRecoveryEvent {
     },
     /// Something changed that could make a device openable again. Clears an open breaker.
     Rearm { device_type: AudioDeviceType },
+    /// Time to look whether a device that failed to open is there again.
+    LookForReturns,
 }
 
 /// Sender type for recovery events (used by streams to signal errors)
@@ -232,34 +238,12 @@ impl AudioStreamManager {
             let availability = self.capture_availability.clone();
             tokio::spawn(async move {
                 let mut breaker = RebuildBreaker::new();
-                let mut ticker = tokio::time::interval(Self::RETURN_POLL);
+                let mut ticker = tokio::time::interval(RETURN_POLL);
                 ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
 
-                loop {
-                    let event = tokio::select! {
-                        event = recovery_rx.recv() => match event {
-                            Some(event) => event,
-                            None => break,
-                        },
-                        _ = ticker.tick() => {
-                            for device_type in Self::returned_devices(&app_handle).await {
-                                curia::info!("audio device is available again", {
-                                    device_type: format!("{device_type:?}"),
-                                });
-                                breaker.rearm(&device_type);
-                                Self::recover(
-                                    &app_handle,
-                                    &availability,
-                                    &mut breaker,
-                                    device_type,
-                                    "the audio device is available again".to_string(),
-                                )
-                                .await;
-                            }
-                            continue;
-                        }
-                    };
-
+                while let Some(event) =
+                    Self::next_recovery_event(&mut recovery_rx, &mut ticker).await
+                {
                     match event {
                         StreamRecoveryEvent::DeviceError { device_type, error } => {
                             Self::recover(
@@ -277,15 +261,38 @@ impl AudioStreamManager {
                                 availability.set(true);
                             }
                         }
+                        StreamRecoveryEvent::LookForReturns => {
+                            for device_type in Self::returned_devices(&app_handle).await {
+                                curia::info!("audio device is available again", {
+                                    device_type: format!("{device_type:?}"),
+                                });
+                                breaker.rearm(&device_type);
+                                Self::recover(
+                                    &app_handle,
+                                    &availability,
+                                    &mut breaker,
+                                    device_type,
+                                    "the audio device is available again".to_string(),
+                                )
+                                .await;
+                            }
+                        }
                     }
                 }
             });
         }
     }
 
-    /// How often a device that failed to open is looked for. Only IDs are read, and only while
-    /// there is a device to look for.
-    const RETURN_POLL: std::time::Duration = std::time::Duration::from_secs(2);
+    /// The next thing the recovery monitor has to do. `None` once every sender is gone.
+    async fn next_recovery_event(
+        recovery_rx: &mut mpsc::UnboundedReceiver<StreamRecoveryEvent>,
+        ticker: &mut tokio::time::Interval,
+    ) -> Option<StreamRecoveryEvent> {
+        tokio::select! {
+            event = recovery_rx.recv() => event,
+            _ = ticker.tick() => Some(StreamRecoveryEvent::LookForReturns),
+        }
+    }
 
     /// The waited-for devices that appeared since the last look.
     ///
@@ -308,12 +315,12 @@ impl AudioStreamManager {
         let mut returned = Vec::new();
         for device in waited {
             let io = device.io.clone();
-            let Ok(now) =
+            let Ok(present) =
                 tokio::task::spawn_blocking(move || DeviceLookup::present_id(&device)).await
             else {
                 continue;
             };
-            if state.lock().await.device_return.observe(&io, now) {
+            if state.lock().await.device_return.observe(&io, present) {
                 returned.push(io);
             }
         }
@@ -721,7 +728,7 @@ impl AudioStreamManager {
 
         // Read before the try, so a device that appears during it still counts as a return.
         let has_device = selected.is_some();
-        let seen = match selected {
+        let last_seen = match selected {
             Some(selected) => {
                 tokio::task::spawn_blocking(move || DeviceLookup::present_id(&selected))
                     .await
@@ -739,7 +746,7 @@ impl AudioStreamManager {
 
         match started {
             Ok(()) => self.device_return.opened(&device),
-            Err(_) if has_device => self.device_return.wait(&device, seen),
+            Err(_) if has_device => self.device_return.wait(&device, last_seen),
             Err(_) => {}
         }
         started

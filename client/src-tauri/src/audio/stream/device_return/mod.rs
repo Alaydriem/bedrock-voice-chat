@@ -1,3 +1,4 @@
+use crate::audio::NativeDeviceId;
 use common::structs::audio::AudioDeviceType;
 
 mod waiting;
@@ -29,10 +30,10 @@ impl DeviceReturn {
         Self::default()
     }
 
-    /// Starts to wait. `seen` is the native device that was there before the failed try, so a
-    /// device that appears during the try still counts as a change.
-    pub fn wait(&mut self, io: &AudioDeviceType, seen: Option<String>) {
-        *self.slot(io) = Some(Waiting { seen });
+    /// Starts to wait. `last_seen` is the device that was there before the failed try, so a device
+    /// that appears during the try still counts as a change.
+    pub fn wait(&mut self, io: &AudioDeviceType, last_seen: Option<NativeDeviceId>) {
+        *self.slot(io) = Some(Waiting::new(last_seen));
     }
 
     /// The stream was stopped or replaced on purpose. Nothing may bring it back.
@@ -53,17 +54,19 @@ impl DeviceReturn {
         }
     }
 
-    /// Whether `now` is a device that was not there at the last look.
+    /// Whether a waited-for device is worth another try. `present` is the device the selection
+    /// stands for at this moment, or `None` when there is none.
+    ///
+    /// The ID is needed, not only whether there is a device: when the system default changes,
+    /// there is one both before and after.
     ///
     /// The wait continues after a report: only a stream that opens or a stop ends it.
-    pub fn observe(&mut self, io: &AudioDeviceType, now: Option<String>) -> bool {
+    pub fn observe(&mut self, io: &AudioDeviceType, present: Option<NativeDeviceId>) -> bool {
         let Some(waiting) = self.slot(io) else {
             return false;
         };
 
-        let returned = now.is_some() && now != waiting.seen;
-        waiting.seen = now;
-        if !returned || *self.reports(io) >= Self::MAX_REPORTS {
+        if !waiting.look(present) || *self.reports(io) >= Self::MAX_REPORTS {
             return false;
         }
 
