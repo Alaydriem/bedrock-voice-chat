@@ -1,6 +1,9 @@
 use std::collections::HashMap;
 
-use crate::audio::{AudioDevice, AudioDeviceError, AudioDeviceHost, AudioDeviceType, StreamConfig};
+use crate::audio::{
+    AudioDevice, AudioDeviceError, AudioDeviceHost, AudioDeviceType, DefaultEndpoint, DeviceLookup,
+    StreamConfig,
+};
 use tauri_plugin_curia::curia;
 use rodio::cpal::{
     self, HostId, SupportedStreamConfigRange,
@@ -169,8 +172,15 @@ impl AudioDeviceEnumerator {
             }
         };
 
-        let id = device.id.parse::<cpal::DeviceId>().ok()?;
-        let cpal_device = host.device_by_id(&id)?;
+        // The stored ID of a default selection names an older default. Its format can be one that
+        // the present default refuses. Android is left alone: its default has one fixed ID that is
+        // not enumerated, and the caller then reads the live default config.
+        let cpal_device = if DeviceLookup::is_default(device) && !cfg!(target_os = "android") {
+            DefaultEndpoint::open(&host, &device.io)?
+        } else {
+            let id = device.id.parse::<cpal::DeviceId>().ok()?;
+            host.device_by_id(&id)?
+        };
 
         let configs: Vec<SupportedStreamConfigRange> = match device.io {
             AudioDeviceType::InputDevice => cpal_device.supported_input_configs().ok()?.collect(),

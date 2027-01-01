@@ -2,6 +2,7 @@ mod activity_detector;
 pub(crate) mod capture_availability;
 pub(crate) mod capture_watchdog;
 pub mod device_fault;
+pub(crate) mod device_return;
 pub mod jitter_buffer;
 pub(crate) mod level_bus;
 pub mod protected_frame_filter;
@@ -10,7 +11,9 @@ pub mod stream_manager;
 
 use crate::NetworkPacket;
 use crate::audio::recording::RecordingManager;
-use crate::audio::{AudioDevice, AudioDeviceError, AudioDeviceType, StreamMetadataStore};
+use crate::audio::{
+    AudioDevice, AudioDeviceError, AudioDeviceType, DeviceLookup, StreamMetadataStore,
+};
 #[cfg(feature = "bedrock-protocol")]
 use crate::bedrock::JukeboxBeaconCache;
 #[cfg(feature = "bedrock-protocol")]
@@ -28,6 +31,7 @@ use tokio::sync::mpsc;
 use super::AudioPacket;
 use capture_watchdog::{CaptureVerdict, CaptureWatchdog};
 use device_fault::DeviceFault;
+use device_return::DeviceReturn;
 use rebuild_breaker::{RebuildBreaker, RebuildVerdict};
 use stream_manager::{AudioInputSource, AudioOutputSink, StreamTrait, StreamTraitType};
 
@@ -66,6 +70,8 @@ pub(crate) struct AudioStreamManager {
     // Written by the recovery monitor when it gives up on a device, read lock-free by the
     // runtime-state poll.
     capture_availability: Arc<capture_availability::CaptureAvailability>,
+    // The devices that failed to open and are wanted again if they come back.
+    device_return: DeviceReturn,
     // Owned here so it outlives the output streams that hand it their mixer. A rebuild
     // replaces the mixer; this instance is what carries the cue across that replacement.
     cue_sink: Arc<crate::audio::CueSink>,
@@ -201,6 +207,7 @@ impl AudioStreamManager {
             level_publisher_started: false,
             input_stats,
             capture_availability,
+            device_return: DeviceReturn::new(),
             cue_sink,
             peer_registry,
             session_config,
@@ -225,8 +232,34 @@ impl AudioStreamManager {
             let availability = self.capture_availability.clone();
             tokio::spawn(async move {
                 let mut breaker = RebuildBreaker::new();
+                let mut ticker = tokio::time::interval(Self::RETURN_POLL);
+                ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
 
-                while let Some(event) = recovery_rx.recv().await {
+                loop {
+                    let event = tokio::select! {
+                        event = recovery_rx.recv() => match event {
+                            Some(event) => event,
+                            None => break,
+                        },
+                        _ = ticker.tick() => {
+                            for device_type in Self::returned_devices(&app_handle).await {
+                                curia::info!("audio device is available again", {
+                                    device_type: format!("{device_type:?}"),
+                                });
+                                breaker.rearm(&device_type);
+                                Self::recover(
+                                    &app_handle,
+                                    &availability,
+                                    &mut breaker,
+                                    device_type,
+                                    "the audio device is available again".to_string(),
+                                )
+                                .await;
+                            }
+                            continue;
+                        }
+                    };
+
                     match event {
                         StreamRecoveryEvent::DeviceError { device_type, error } => {
                             Self::recover(
@@ -248,6 +281,53 @@ impl AudioStreamManager {
                 }
             });
         }
+    }
+
+    /// How often a device that failed to open is looked for. Only IDs are read, and only while
+    /// there is a device to look for.
+    const RETURN_POLL: std::time::Duration = std::time::Duration::from_secs(2);
+
+    /// The waited-for devices that appeared since the last look.
+    ///
+    /// The look itself runs without the manager's lock. A stop in that time cancels the wait, and
+    /// `observe` then reports nothing.
+    async fn returned_devices(app_handle: &tauri::AppHandle) -> Vec<AudioDeviceType> {
+        let Some(state) = app_handle.try_state::<TauriMutex<AudioStreamManager>>() else {
+            return Vec::new();
+        };
+
+        let waited: Vec<AudioDevice> = {
+            let asm = state.lock().await;
+            [&asm.input, &asm.output]
+                .into_iter()
+                .filter_map(|stream| stream.get_device())
+                .filter(|device| asm.device_return.is_waiting(&device.io))
+                .collect()
+        };
+
+        let mut returned = Vec::new();
+        for device in waited {
+            let io = device.io.clone();
+            let Ok(now) =
+                tokio::task::spawn_blocking(move || DeviceLookup::present_id(&device)).await
+            else {
+                continue;
+            };
+            if state.lock().await.device_return.observe(&io, now) {
+                returned.push(io);
+            }
+        }
+        returned
+    }
+
+    /// Whether a rebuild is still wanted. A stream that is stopped without a wait was stopped on
+    /// purpose, and a rebuild would open the microphone of a user who left.
+    fn is_wanted(&self, device: &AudioDeviceType) -> bool {
+        let stopped = match device {
+            AudioDeviceType::InputDevice => self.input.is_stopped(),
+            AudioDeviceType::OutputDevice => self.output.is_stopped(),
+        };
+        !stopped || self.device_return.is_waiting(device)
     }
 
     /// One failed stream, taken as far as the breaker allows.
@@ -331,6 +411,13 @@ impl AudioStreamManager {
 
             let outcome = {
                 let mut asm = state.lock().await;
+                if !asm.is_wanted(&device_type) {
+                    breaker.observe_success(&device_type);
+                    curia::info!("audio stream was stopped; the rebuild is cancelled", {
+                        device_type: format!("{device_type:?}"),
+                    });
+                    break;
+                }
                 asm.restart(device_type.clone()).await
             };
 
@@ -343,6 +430,11 @@ impl AudioStreamManager {
                     curia::info!("audio stream rebuilt", {
                         device_type: format!("{device_type:?}"),
                     });
+                    // A rebuilt output has an empty gain projection, so without this a muted
+                    // player becomes audible. The lock is released: `reseed` takes it itself.
+                    if !is_input {
+                        crate::players::PlayerSettingsCoordinator::reseed(app_handle).await;
+                    }
                     break;
                 }
                 Err(e) => reason = format!("{:?}", e),
@@ -613,30 +705,51 @@ impl AudioStreamManager {
     }
 
     /// Starts the stream for a given audio device type
+    ///
+    /// A device that fails to open is waited for from here on, until a stop: see `DeviceReturn`.
     pub async fn start(&mut self, device: AudioDeviceType) -> Result<(), Error> {
-        // Start the new device
-        match device {
-            AudioDeviceType::InputDevice => match self.input.is_stopped() {
-                true => self.input.start().await,
-                false => Err(AudioDeviceError::AlreadyRunning {
-                    store_key: device.store_key().to_string(),
-                }
-                .into()),
-            },
-            AudioDeviceType::OutputDevice => match self.output.is_stopped() {
-                true => self.output.start().await,
-                false => Err(AudioDeviceError::AlreadyRunning {
-                    store_key: device.store_key().to_string(),
-                }
-                .into()),
-            },
+        let (stopped, selected) = match device {
+            AudioDeviceType::InputDevice => (self.input.is_stopped(), self.input.get_device()),
+            AudioDeviceType::OutputDevice => (self.output.is_stopped(), self.output.get_device()),
+        };
+        if !stopped {
+            return Err(AudioDeviceError::AlreadyRunning {
+                store_key: device.store_key().to_string(),
+            }
+            .into());
         }
+
+        // Read before the try, so a device that appears during it still counts as a return.
+        let has_device = selected.is_some();
+        let seen = match selected {
+            Some(selected) => {
+                tokio::task::spawn_blocking(move || DeviceLookup::present_id(&selected))
+                    .await
+                    .ok()
+                    .flatten()
+            }
+            None => None,
+        };
+
+        // Start the new device
+        let started = match device {
+            AudioDeviceType::InputDevice => self.input.start().await,
+            AudioDeviceType::OutputDevice => self.output.start().await,
+        };
+
+        match started {
+            Ok(()) => self.device_return.opened(&device),
+            Err(_) if has_device => self.device_return.wait(&device, seen),
+            Err(_) => {}
+        }
+        started
     }
 
     /// Stops the audio stream for the given device
     /// This permanently shuts down all associated threads
     /// To restart the device, either call restart(), or re-initialize the device
     pub async fn stop(&mut self, device: AudioDeviceType) -> Result<(), Error> {
+        self.device_return.cancel(&device);
         match device {
             AudioDeviceType::InputDevice => self.input.stop().await?,
             AudioDeviceType::OutputDevice => {
@@ -670,7 +783,7 @@ impl AudioStreamManager {
     /// Stop the metering stream and discard what it counted, so the session's own
     /// capture is measured from zero.
     pub async fn stop_input_metering(&mut self) -> Result<(), Error> {
-        self.input.stop().await?;
+        self.stop(AudioDeviceType::InputDevice).await?;
         self.input.reset_stats();
         Ok(())
     }
@@ -754,7 +867,9 @@ impl AudioStreamManager {
     /// Locks the network manager while holding this one. Nothing else takes both; if something
     /// comes to, it must take them in this order.
     pub async fn restart_session(&mut self) -> Result<(), Error> {
-        self.input.stop().await?;
+        // Both waits end here and not only in `rebuild_streams`, which an error below skips.
+        self.device_return.cancel(&AudioDeviceType::OutputDevice);
+        self.stop(AudioDeviceType::InputDevice).await?;
 
         let discarded_outbound = match self
             .app_handle
@@ -793,6 +908,9 @@ impl AudioStreamManager {
     }
 
     async fn rebuild_streams(&mut self) -> Result<(), Error> {
+        self.device_return.cancel(&AudioDeviceType::InputDevice);
+        self.device_return.cancel(&AudioDeviceType::OutputDevice);
+
         // Get recording producer and flag from manager if available
         let (recording_producer, recording_flag) = if let Some(ref rm) = self.recording_manager {
             let manager = rm.lock().await;

@@ -1,6 +1,7 @@
 use rodio::cpal::{self, HostId, traits::HostTrait};
 
-use common::structs::audio::{AudioDevice, AudioDeviceHost, AudioDeviceType};
+use crate::audio::{DefaultEndpoint, DeviceLookup};
+use common::structs::audio::{AudioDevice, AudioDeviceHost};
 
 /// Extension trait for converting AudioDevice to a raw cpal Device.
 /// This requires runtime host enumeration so it stays in the client crate.
@@ -53,13 +54,8 @@ impl AudioDeviceCpal for AudioDevice {
         // Treat both "default" id and "default" name as the system default device.
         // On AAudio (Android), the default device has id "aaudio:-1" (AAUDIO_UNSPECIFIED)
         // which doesn't appear in device enumeration, so we must use the host's default.
-        let is_default = self.id == "default" || self.name == "default";
-
-        if is_default {
-            return match self.io {
-                AudioDeviceType::InputDevice => host.default_input_device(),
-                AudioDeviceType::OutputDevice => host.default_output_device(),
-            };
+        if DeviceLookup::is_default(&self) {
+            return DefaultEndpoint::open(&host, &self.io);
         }
 
         // The stored id is cpal's `DeviceId` display form ("wasapi:…", "asio:…"). An id that

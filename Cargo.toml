@@ -43,4 +43,8 @@ tauri-plugin-deep-link = { git = "https://github.com/charlesportwoodii/tauri-plu
 sentry = { git = "https://github.com/Alaydriem/sentry-rust", branch = "0.46.x" }
 sentry-rust-minidump = { git = "https://github.com/Alaydriem/sentry-rust-minidump", branch = "master" }
 webrtc = { git = "https://github.com/alaydriem/webrtc", rev = "02f0a2a0" }
+# cpal 0.18.2 rebuilds streams when the Windows default device changes, and can then no longer open
+# the default device: https://github.com/RustAudio/cpal/issues/1402. The fork is the unreleased
+# 0.18.3 plus that fix. Remove it when a 0.18.x release has the fix.
+cpal = { git = "https://github.com/Alaydriem/cpal", rev = "eb10081f5951fdf3b8773adec84452b36de5957e" }
 

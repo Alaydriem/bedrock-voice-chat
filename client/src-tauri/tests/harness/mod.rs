@@ -9,6 +9,8 @@ pub mod insecure_tls;
 pub mod jukebox_fixture;
 pub mod jukebox_world;
 pub mod lossy_relay;
+#[cfg(windows)]
+pub mod native_keychain;
 pub mod note_energy;
 pub mod pqc_ca_fixture;
 pub mod protocol_matrix;

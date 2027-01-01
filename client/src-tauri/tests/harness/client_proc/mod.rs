@@ -34,6 +34,13 @@ pub struct ClientProc {
 }
 
 impl ClientProc {
+    /// Makes the keyring plugin keep a client's credentials in the memory of that client.
+    ///
+    /// Every client gets it except those from `spawn_with_native_keychain`. A suite starts many
+    /// clients at once, and Windows Credential Manager lost some of their concurrent writes and
+    /// deletes: a stored login was missing, and deleted ones stayed on the machine for good.
+    const MOCK_KEYCHAIN: &'static str = "KEYRING_USE_MOCK";
+
     /// Where this client's redb settings file lives.
     ///
     /// Every harness process shares one app identifier and would otherwise resolve one path;
@@ -101,6 +108,28 @@ impl ClientProc {
             None,
             Transport::Quic,
         )
+    }
+
+    /// `spawn` with the operating system's own keychain in place of the mock.
+    ///
+    /// For the one scenario that proves a login fits in it. Add no others: see `MOCK_KEYCHAIN`.
+    pub fn spawn_with_native_keychain(
+        gamertag: &str,
+        login_code: &str,
+        server_url: &str,
+        channel: &str,
+    ) -> ClientProc {
+        let mut cmd = Self::command(
+            Self::bin_path(),
+            gamertag,
+            login_code,
+            server_url,
+            channel,
+            None,
+            Transport::Quic,
+        );
+        cmd.env_remove(Self::MOCK_KEYCHAIN);
+        Self::start(cmd)
     }
 
     /// Where the e2e bin of another source tree lands, given that tree's root. The harness
@@ -214,6 +243,20 @@ impl ClientProc {
         channel_id: Option<&str>,
         transport: Transport,
     ) -> ClientProc {
+        Self::start(Self::command(
+            bin, gamertag, login_code, server_url, channel, channel_id, transport,
+        ))
+    }
+
+    fn command(
+        bin: PathBuf,
+        gamertag: &str,
+        login_code: &str,
+        server_url: &str,
+        channel: &str,
+        channel_id: Option<&str>,
+        transport: Transport,
+    ) -> Command {
         assert!(
             bin.exists(),
             "e2e harness not found at {}; build it first with \
@@ -231,7 +274,8 @@ impl ClientProc {
             .env("BVC_E2E_GAMERTAG", gamertag)
             .env("BVC_E2E_CODE", login_code)
             .env("BVC_E2E_CHANNEL", channel)
-            .env(E2eAppData::ENV_VAR, E2eAppData::namespace(gamertag));
+            .env(E2eAppData::ENV_VAR, E2eAppData::namespace(gamertag))
+            .env(Self::MOCK_KEYCHAIN, "1");
         if let Some(id) = channel_id {
             cmd.env("BVC_E2E_CHANNEL_ID", id);
         }
@@ -242,12 +286,16 @@ impl ClientProc {
             "BVC_PLAYER_SETTINGS_PATH",
             Self::player_settings_path(gamertag),
         );
+        cmd
+    }
+
+    fn start(mut cmd: Command) -> ClientProc {
         let mut child = cmd
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
             .spawn()
-            .unwrap_or_else(|e| panic!("spawn e2e bin {}: {e}", bin.display()));
+            .unwrap_or_else(|e| panic!("spawn e2e bin {:?}: {e}", cmd.get_program()));
 
         let stdin = child.stdin.take().expect("child stdin piped");
         let mut stdout = child.stdout.take().expect("child stdout piped");
@@ -1196,9 +1244,10 @@ impl ClientProc {
 
 impl Drop for ClientProc {
     /// Best-effort cleanup if `shutdown` was never called. The bin is asked to shut down first,
-    /// because its shutdown path deletes the login it wrote to the OS keyring; a killed child
-    /// leaves that entry behind for every later run. It is killed only if it does not exit within
-    /// `FORGET_GRACE`, and the reader is joined so no orphaned process or thread survives the test.
+    /// because its shutdown path deletes the login it wrote to the keyring; a killed child that
+    /// used the native keychain leaves that entry behind for every later run. It is killed only
+    /// if it does not exit within `FORGET_GRACE`, and the reader is joined so no orphaned process
+    /// or thread survives the test.
     fn drop(&mut self) {
         if matches!(self.child.try_wait(), Ok(None)) {
             self.send(&InMsg::Shutdown);

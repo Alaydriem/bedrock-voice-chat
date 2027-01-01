@@ -45,6 +45,15 @@ impl DeviceFault {
         error.contains(Self::IOS_INSUFFICIENT_PRIORITY)
     }
 
+    /// `RPC_E_CHANGED_MODE`. Windows translates the text of the error, but not the number.
+    const WINDOWS_THREAD_MODE: &'static str = "-2147417850";
+
+    /// Whether Windows refused the default device because of the COM mode of one of its own
+    /// threads. It then refuses until BVC restarts, but the device still opens by its ID.
+    pub fn is_thread_mode_conflict(error: &str) -> bool {
+        error.contains(Self::WINDOWS_THREAD_MODE)
+    }
+
     /// Whether a stream build failed because the device refused the requested config, rather
     /// than because the device is gone. WASAPI reports a refused buffer size as `BackendError`
     /// (`E_INVALIDARG`), and a zero channel count, rate or buffer is `InvalidInput`.

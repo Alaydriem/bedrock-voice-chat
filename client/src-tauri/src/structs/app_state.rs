@@ -1,11 +1,8 @@
 use crate::api::{Api, EndpointBreaker};
 use common::structs::network::ServerEndpoint;
-use crate::audio::{AudioDevice, AudioDeviceError, AudioDeviceHost, AudioDeviceType};
+use crate::audio::{AudioDevice, AudioDeviceError, AudioDeviceHost, AudioDeviceType, DefaultEndpoint};
 use crate::structs::StoredAudioDevice;
-use rodio::cpal::{
-    self,
-    traits::{DeviceTrait, HostTrait},
-};
+use rodio::cpal::{self, traits::DeviceTrait};
 use serde_json::json;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -277,14 +274,11 @@ impl AppState {
             )
         } else {
             let default_host = cpal::default_host();
-            let default_device = match io {
-                AudioDeviceType::InputDevice => default_host
-                    .default_input_device()
-                    .ok_or(AudioDeviceError::NoDefaultInput)?,
-                AudioDeviceType::OutputDevice => default_host
-                    .default_output_device()
-                    .ok_or(AudioDeviceError::NoDefaultOutput)?,
-            };
+            let default_device =
+                DefaultEndpoint::open(&default_host, &io).ok_or(match io {
+                    AudioDeviceType::InputDevice => AudioDeviceError::NoDefaultInput,
+                    AudioDeviceType::OutputDevice => AudioDeviceError::NoDefaultOutput,
+                })?;
 
             let default_configs = match io {
                 AudioDeviceType::InputDevice => default_device

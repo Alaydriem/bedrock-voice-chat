@@ -44,6 +44,9 @@ impl BotProc {
             .env("BVC_E2E_GAMERTAG", gamertag)
             .env("BVC_E2E_CODE", code)
             .env("BVC_E2E_CHANNEL", channel)
+            // Many bots start at once, and Windows Credential Manager loses concurrent writes
+            // and deletes. The mock keeps each login in the memory of its own bot.
+            .env("KEYRING_USE_MOCK", "1")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())

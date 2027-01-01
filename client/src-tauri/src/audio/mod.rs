@@ -6,8 +6,10 @@ mod audio_command_error;
 mod audio_device_error;
 pub mod backend;
 pub mod cue;
+mod default_endpoint;
 pub(crate) mod device;
 mod device_cpal;
+mod device_lookup;
 pub mod encode;
 pub mod recording;
 mod resampling;
@@ -26,7 +28,10 @@ pub use audio_command_error::AudioCommandError;
 pub use audio_device_error::AudioDeviceError;
 pub use stream::device_fault::{DeviceFault, DeviceFaultReporter};
 pub use stream::stream_manager::source::CaptureBridge;
+pub use default_endpoint::DefaultEndpoint;
+pub use device::AudioDeviceEnumerator;
 pub use device_cpal::AudioDeviceCpal;
+pub use device_lookup::DeviceLookup;
 #[allow(unused_imports)]
 pub use resampling::AudioResampling;
 // Re-exported for the same reason as the watchdog below: the cue a mute change earns is a
@@ -39,6 +44,7 @@ pub use stream::capture_watchdog::{CaptureVerdict, CaptureWatchdog};
 // Re-exported for the same reason as the watchdog above: how many times a failing stream is
 // rebuilt, and when to give up, is a decision rule worth testing without an audio device.
 pub use stream::capture_availability::CaptureAvailability;
+pub use stream::device_return::DeviceReturn;
 pub use stream::rebuild_breaker::{RebuildBreaker, RebuildVerdict};
 // Same reason: what makes a level worth a webview message, and how a measured RMS becomes a
 // step, are both decision rules worth testing without an audio device or a webview.

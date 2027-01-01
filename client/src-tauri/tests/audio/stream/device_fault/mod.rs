@@ -69,3 +69,19 @@ fn config_rejection_includes_the_wasapi_invalid_argument() {
     assert!(!DeviceFault::is_config_rejection(ErrorKind::DeviceNotAvailable));
     assert!(!DeviceFault::is_config_rejection(ErrorKind::Xrun));
 }
+
+#[test]
+fn a_thread_mode_conflict_is_recognised_by_its_number() {
+    assert!(DeviceFault::is_thread_mode_conflict(
+        "Failed to get audio client: Cannot change thread mode after it is set. \
+            (os error -2147417850)"
+    ));
+    assert!(DeviceFault::is_thread_mode_conflict(
+        "Failed to get audio client: Der Threadmodus kann nicht mehr geändert werden. \
+            (os error -2147417850)"
+    ));
+
+    assert!(!DeviceFault::is_thread_mode_conflict(
+        "Failed to initialize audio client (os error -2004287478)"
+    ));
+}
