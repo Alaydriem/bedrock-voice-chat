@@ -145,9 +145,9 @@ checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 
 [[package]]
 name = "alsa"
-version = "0.11.0"
+version = "0.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "812947049edcd670a82cd5c73c3661d2e58468577ba8489de58e1a73c04cbd5d"
+checksum = "a9ac1191fb06551d826553d32e4eed845bf1a1f94868925580256217364ce001"
 dependencies = [
  "alsa-sys",
  "bitflags 2.13.2",
@@ -157,10 +157,11 @@ dependencies = [
 
 [[package]]
 name = "alsa-sys"
-version = "0.4.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad7569085a265dd3f607ebecce7458eaab2132a84393534c95b18dcbc3f31e04"
+checksum = "f0320138053ef93099f168102c37b46ac0b9c53affc56ef7696633ad5477e2be"
 dependencies = [
+ "cc",
  "libc",
  "pkg-config",
 ]
@@ -461,9 +462,8 @@ dependencies = [
 
 [[package]]
 name = "asio-sys"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "477f1cf5b65679fc2e5422af426f87becba79d1cfa2cd77eff3433e36c8021b9"
+version = "0.4.1"
+source = "git+https://github.com/Alaydriem/cpal?rev=eb10081f5951fdf3b8773adec84452b36de5957e#eb10081f5951fdf3b8773adec84452b36de5957e"
 dependencies = [
  "bindgen",
  "cc",
@@ -859,9 +859,9 @@ checksum = "a0a93751966d264ff220d798e82afa724c395aea266e00ec412b3b0221ec9d00"
 
 [[package]]
 name = "audio_thread_priority"
-version = "0.35.1"
+version = "0.36.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7b1b4a0adbf971420cca66a75361a1190f34a6762d66361e5cde03dda35d1ed3"
+checksum = "6cfcb6d811cb0f94a538f1eb7c85a32aa5e8d64e7e234eac510a3d2ccc4e9f63"
 dependencies = [
  "cfg-if",
  "libc",
@@ -2334,12 +2334,10 @@ dependencies = [
 
 [[package]]
 name = "cpal"
-version = "0.18.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6f02e8d0327b42d3e2e4ab2119af397344eb9fc54a34bf0ddeaa1277af8681f1"
+version = "0.18.3"
+source = "git+https://github.com/Alaydriem/cpal?rev=eb10081f5951fdf3b8773adec84452b36de5957e#eb10081f5951fdf3b8773adec84452b36de5957e"
 dependencies = [
  "alsa",
- "alsa-sys",
  "asio-sys",
  "audio_thread_priority",
  "block2",

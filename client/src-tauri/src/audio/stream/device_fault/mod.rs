@@ -4,6 +4,13 @@ pub use reporter::DeviceFaultReporter;
 
 use rodio::cpal::ErrorKind;
 
+/// `AVAudioSessionErrorInsufficientPriority` (`!pri`), which cpal passes through as the number
+/// inside a `BackendError` message.
+const IOS_INSUFFICIENT_PRIORITY: &str = "561017449";
+
+/// `RPC_E_CHANGED_MODE`. Windows translates the text of the error, but not the number.
+const WINDOWS_THREAD_MODE: &str = "-2147417850";
+
 /// What a cpal stream error means for the stream that raised it.
 ///
 /// cpal delivers glitches, followed default-device switches and refused real-time priority
@@ -36,13 +43,15 @@ impl DeviceFault {
         matches!(self, Self::Rebuild)
     }
 
-    /// `AVAudioSessionErrorInsufficientPriority` (`!pri`), which cpal passes through as the
-    /// number inside a `BackendError` message.
-    const IOS_INSUFFICIENT_PRIORITY: &'static str = "561017449";
-
     /// Whether a stream would not open because a call or another app has the audio.
     pub fn is_held_elsewhere(error: &str) -> bool {
-        error.contains(Self::IOS_INSUFFICIENT_PRIORITY)
+        error.contains(IOS_INSUFFICIENT_PRIORITY)
+    }
+
+    /// Whether Windows refused the default device because of the COM mode of one of its own
+    /// threads. It then refuses until BVC restarts, but the device still opens by its ID.
+    pub fn is_thread_mode_conflict(error: &str) -> bool {
+        error.contains(WINDOWS_THREAD_MODE)
     }
 
     /// Whether a stream build failed because the device refused the requested config, rather
